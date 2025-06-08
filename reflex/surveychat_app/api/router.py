@@ -1,0 +1,11 @@
+from fastapi import APIRouter
+from .endpoints import auth, surveys, admin
+
+api_router = APIRouter()
+
+api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
+api_router.include_router(surveys.router, prefix="/surveys", tags=["surveys"])
+api_router.include_router(admin.router, prefix="/admin", tags=["admin"])
+
+# Future endpoints will be included here
+# Example: api_router.include_router(example_module.router, prefix="/example", tags=["example"]) 

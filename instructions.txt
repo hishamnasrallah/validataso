@@ -1,0 +1,504 @@
+# SurveyChat Developer Instructions
+
+## Overview
+SurveyChat is a full-stack web application that combines AI-powered chat with survey generation capabilities. Users can chat with an AI assistant to create surveys, approve/modify questions in real-time, and export completed surveys.
+
+## Architecture
+
+### Tech Stack
+- **Backend API**: FastAPI (Python) with PostgreSQL database
+- **Frontend**: Streamlit web application
+- **AI Integration**: Ollama (deepseek-r1:latest model) via OpenAI-compatible API
+- **Authentication**: JWT tokens + Google OAuth 2.0
+- **Proxy**: Caddy server (HTTPS, HTTP/2, reverse proxy)
+- **Containerization**: Docker Compose
+
+### Container Architecture
+```
+┌─────────────────┐    ┌──────────────┐    ┌─────────────┐
+│   Caddy Proxy   │────│   Web UI     │────│     API     │
+│  (Port 8000)    │    │ (Streamlit)  │    │  (FastAPI)  │
+│     HTTPS       │    │   Port 8501  │    │  Port 8000  │
+└─────────────────┘    └──────────────┘    └─────────────┘
+                                                   │
+                                           ┌─────────────┐
+                                           │ PostgreSQL  │
+                                           │    DB       │
+                                           │  Port 5432  │
+                                           └─────────────┘
+```
+
+## Quick Start
+
+### Prerequisites
+- Docker and Docker Compose
+- Ollama running locally with deepseek-r1:latest model
+- Google Cloud Console project with OAuth credentials
+
+### Environment Setup
+1. **Clone and navigate to project:**
+   ```bash
+   cd /path/to/surveychat
+   ```
+
+2. **Configure environment variables:**
+   ```bash
+   # Database
+   POSTGRES_USER=postgres
+   POSTGRES_PASSWORD=postgres
+   POSTGRES_DB=surveychat
+   
+   # Google OAuth (REQUIRED)
+   GOOGLE_CLIENT_ID=your-google-client-id
+   GOOGLE_CLIENT_SECRET=your-google-client-secret
+   GOOGLE_REDIRECT_URI=https://localhost:8000/api/v1/auth/google/callback
+   
+   # Ollama Integration
+   OLLAMA_BASE_URL=http://host.docker.internal:11434/v1
+   OLLAMA_MODEL=deepseek-r1:latest
+   ```
+
+3. **Start all services:**
+   ```bash
+   docker-compose -f docker-compose.prod.yml up -d
+   ```
+
+4. **Access application:**
+   - Main app: https://localhost:8000
+   - API docs: https://localhost:8000/docs
+
+## Google OAuth Setup
+
+### Google Cloud Console Configuration
+1. Go to [Google Cloud Console](https://console.cloud.google.com/)
+2. Select your project or create new one
+3. Navigate to **APIs & Services** → **Credentials**
+4. Create OAuth 2.0 Client ID or edit existing:
+   - **Application type**: Web application
+   - **Authorized JavaScript origins**: `https://localhost:8000`
+   - **Authorized redirect URIs**: `https://localhost:8000/api/v1/auth/google/callback`
+
+### Environment Variables for OAuth
+Update `docker-compose.prod.yml` with your real credentials:
+```yaml
+- GOOGLE_CLIENT_ID=213501088356-example.apps.googleusercontent.com
+- GOOGLE_CLIENT_SECRET=GOCSPX-example_secret
+- GOOGLE_REDIRECT_URI=https://localhost:8000/api/v1/auth/google/callback
+```
+
+## Application Features
+
+### Core Functionality
+1. **Authentication System**
+   - Email/password registration and login
+   - Google OAuth 2.0 integration
+   - JWT token-based session management
+
+2. **Chat-Driven Survey Generation**
+   - Natural language survey creation
+   - AI-powered question generation (15 questions by default)
+   - Real-time question approval workflow
+
+3. **Survey Builder Interface**
+   - Interactive question editing
+   - Multiple question types (multiple_choice, text, rating, yes_no)
+   - Question reordering and deletion
+   - Survey export (JSON format)
+
+4. **Question Approval Workflow**
+   - One-by-one question review
+   - Commands: `approve`, `reject`, `modify: [new text]`, `approve all`, `reject all`
+   - Real-time question modification
+
+## Container Management
+
+### Production Deployment
+```bash
+# Start all services
+docker-compose -f docker-compose.prod.yml up -d
+
+# View logs
+docker-compose -f docker-compose.prod.yml logs -f [service_name]
+
+# Restart specific service
+docker-compose -f docker-compose.prod.yml restart [service_name]
+
+# Force recreate container
+docker-compose -f docker-compose.prod.yml up -d --force-recreate [service_name]
+
+# Stop all services
+docker-compose -f docker-compose.prod.yml down
+```
+
+### Container Health Checks
+- **API**: `curl http://localhost:8000/health/live`
+- **Database**: `pg_isready -U postgres`
+- **Web-UI**: Built-in Streamlit health check
+- **Caddy**: HTTP/HTTPS response checks
+
+### Environment Variables by Service
+
+#### API Container
+```yaml
+- POSTGRES_USER=${POSTGRES_USER:-postgres}
+- POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+- POSTGRES_DB=${POSTGRES_DB:-surveychat}
+- POSTGRES_HOST=db
+- JWT_SECRET=${JWT_SECRET:-your-secret-key}
+- GOOGLE_CLIENT_ID=your-client-id
+- GOOGLE_CLIENT_SECRET=your-client-secret
+- GOOGLE_REDIRECT_URI=https://localhost:8000/api/v1/auth/google/callback
+- OLLAMA_BASE_URL=http://host.docker.internal:11434/v1
+- OLLAMA_MODEL=deepseek-r1:latest
+```
+
+#### Web-UI Container
+```yaml
+- API_URL=http://api:8000/api/v1  # Internal communication
+- EXTERNAL_API_URL=https://localhost:8000/api/v1  # Browser URLs
+- ENVIRONMENT=production
+```
+
+## Database Management
+
+### Database Schema
+Key tables:
+- **users**: User accounts (email, hashed_password, role)
+- **oauth_accounts**: OAuth provider linkages (provider, tokens, user_id)
+- **surveys**: Survey metadata (created_by, meta_prompt)
+- **questions**: Survey questions (question_text, question_type, ordinal)
+
+### Database Migrations
+```bash
+# Connect to database
+docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d surveychat
+
+# Example migration - make refresh_token nullable
+ALTER TABLE oauth_accounts ALTER COLUMN refresh_token DROP NOT NULL;
+
+# Check table schema
+\d oauth_accounts
+```
+
+### Database Access
+```bash
+# Execute SQL commands
+docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d surveychat -c "SELECT * FROM users;"
+
+# Database shell
+docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d surveychat
+```
+
+## Testing
+
+### Test Execution
+```bash
+# Run all tests (preferred method)
+pytest -vv --tb=short --maxfail=1
+
+# Alternative if first fails
+pytest -vv -Werror -W error -W always --tb=short --maxfail=1
+
+# Run specific test categories
+pytest tests/api/ -v
+pytest tests/integration/ -v
+```
+
+### Test Structure
+- **tests/api/**: API endpoint tests
+- **tests/integration/**: Integration tests
+- **tests/e2e/**: End-to-end Playwright tests
+- **tests/unit/**: Unit tests for services and utilities
+
+### E2E Testing with Playwright
+```bash
+# Run E2E tests
+docker-compose -f docker-compose.prod.yml run --rm e2e-tests
+
+# E2E tests run in container against caddy:8000
+# Tests include authentication flow, survey creation, OAuth integration
+```
+
+### Test Configuration
+- Database: Uses test database with isolation
+- API: Mocked external dependencies (Google OAuth, Ollama)
+- Authentication: Test fixtures for user creation and login
+
+## API Documentation
+
+### Key Endpoints
+
+#### Authentication
+- `POST /api/v1/auth/token` - Login with email/password
+- `POST /api/v1/auth/users/` - Register new user
+- `GET /api/v1/auth/google/login` - Google OAuth login
+- `GET /api/v1/auth/google/callback` - OAuth callback
+- `GET /api/v1/auth/users/me` - Get current user
+
+#### Surveys
+- `POST /api/v1/surveys/meta-prompt` - Create survey meta prompt
+- `GET /api/v1/surveys/{survey_id}` - Get survey details
+- `POST /api/v1/surveys/{survey_id}/questions` - Save survey questions
+
+#### Chat
+- `POST /api/v1/chat/completions` - Chat completion via Ollama
+
+#### Health
+- `GET /health/live` - Liveness check
+- `GET /health/ready` - Readiness check
+
+### API Client Configuration
+Internal vs External URLs:
+- **Internal** (container-to-container): `http://api:8000/api/v1`
+- **External** (browser access): `https://localhost:8000/api/v1`
+
+## Caddy Configuration
+
+### Routing Rules (ORDER MATTERS)
+```caddyfile
+localhost:8000 {
+    tls internal  # Self-signed certificates
+    
+    # API routes MUST come first
+    reverse_proxy /api/* api:8000
+    reverse_proxy /docs api:8000
+    reverse_proxy /openapi.json api:8000
+    reverse_proxy /health/* api:8000
+    reverse_proxy /v1/* api:8000
+    
+    # WebSocket support for Streamlit
+    @websockets {
+        header Connection *Upgrade*
+        header Upgrade websocket
+    }
+    reverse_proxy @websockets web-ui:8501
+    
+    # Catch-all for Streamlit (MUST be last)
+    reverse_proxy /* web-ui:8501
+}
+```
+
+### HTTPS Configuration
+- Self-signed certificates via `tls internal`
+- HTTP/2 support enabled
+- Security headers (HSTS, XSS protection, etc.)
+- Automatic HTTP to HTTPS redirect
+
+## Development Workflow
+
+### Making Code Changes
+
+1. **API Changes:**
+   ```bash
+   # Edit code in app/
+   docker-compose -f docker-compose.prod.yml restart api
+   ```
+
+2. **UI Changes:**
+   ```bash
+   # Edit code in web-ui/
+   docker-compose -f docker-compose.prod.yml restart web-ui
+   ```
+
+3. **Database Schema Changes:**
+   ```bash
+   # Update model in app/models/
+   # Create migration
+   docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d surveychat -c "ALTER TABLE..."
+   # Restart API
+   docker-compose -f docker-compose.prod.yml restart api
+   ```
+
+### Code Structure
+
+#### Backend (API)
+```
+app/
+├── api/endpoints/    # FastAPI route handlers
+├── core/            # Configuration, security, OAuth
+├── db/              # Database connection and session
+├── models/          # SQLAlchemy models
+├── schemas/         # Pydantic schemas
+├── services/        # Business logic
+└── main.py          # FastAPI application entry point
+```
+
+#### Frontend (Web-UI)
+```
+web-ui/
+├── utils/api.py     # API client functions
+├── main.py          # Main Streamlit application
+├── main_working.py  # Simple working version
+└── requirements.txt # Python dependencies
+```
+
+## Troubleshooting
+
+### Common Issues
+
+#### 1. Google OAuth "redirect_uri_mismatch"
+**Problem**: OAuth redirect URI doesn't match Google Cloud Console config
+**Solution**: Ensure Google Cloud Console has exact URI: `https://localhost:8000/api/v1/auth/google/callback`
+
+#### 2. OAuth redirects to wrong URL (8501 instead of 8000)
+**Problem**: API redirecting to raw Streamlit port instead of Caddy proxy
+**Solution**: All OAuth redirects in `app/api/endpoints/auth.py` should use `https://localhost:8000`
+
+#### 3. API routes return 404
+**Problem**: Caddy routing order incorrect
+**Solution**: API routes must come before catch-all Streamlit route in Caddyfile
+
+#### 4. Database constraint violations
+**Problem**: Database schema doesn't match model requirements
+**Solution**: Run migration to update schema:
+```bash
+docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d surveychat -c "ALTER TABLE oauth_accounts ALTER COLUMN refresh_token DROP NOT NULL;"
+```
+
+#### 5. "Unable to connect" to localhost:8501
+**Problem**: Browser trying to access raw Streamlit port
+**Solution**: Ensure `EXTERNAL_API_URL=https://localhost:8000/api/v1` in web-ui environment
+
+#### 6. Containers fail to start
+**Problem**: Port conflicts or missing environment variables
+**Solution**: 
+```bash
+# Check container status
+docker-compose -f docker-compose.prod.yml ps
+
+# Check logs
+docker-compose -f docker-compose.prod.yml logs [service_name]
+
+# Recreate containers
+docker-compose -f docker-compose.prod.yml up -d --force-recreate
+```
+
+### Debug Tools
+
+#### Container Inspection
+```bash
+# Check environment variables
+docker-compose -f docker-compose.prod.yml exec [service] env
+
+# Shell access
+docker-compose -f docker-compose.prod.yml exec [service] /bin/bash
+
+# Network connectivity test
+docker-compose -f docker-compose.prod.yml exec web-ui curl http://api:8000/health/live
+```
+
+#### API Testing
+```bash
+# Test API endpoints
+curl -k https://localhost:8000/api/v1/health/live
+curl -k https://localhost:8000/api/v1/auth/google/login
+curl -k -I https://localhost:8000/
+
+# Check OAuth redirect URL
+curl -k -v https://localhost:8000/api/v1/auth/google/login 2>&1 | grep location
+```
+
+#### Database Access
+```bash
+# Query users
+docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d surveychat -c "SELECT email, role FROM users;"
+
+# Check OAuth accounts
+docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d surveychat -c "SELECT provider, provider_uid, refresh_token IS NULL as no_refresh FROM oauth_accounts;"
+```
+
+### Logs and Monitoring
+```bash
+# Real-time logs for all services
+docker-compose -f docker-compose.prod.yml logs -f
+
+# Specific service logs
+docker-compose -f docker-compose.prod.yml logs -f api
+docker-compose -f docker-compose.prod.yml logs -f web-ui
+docker-compose -f docker-compose.prod.yml logs -f caddy
+
+# Last N lines
+docker-compose -f docker-compose.prod.yml logs --tail=50 api
+```
+
+## Security Considerations
+
+### Environment Variables
+- Never commit real credentials to version control
+- Use strong JWT secrets in production
+- Rotate Google OAuth credentials regularly
+
+### HTTPS Requirements
+- Google OAuth requires HTTPS redirect URIs
+- Caddy provides automatic HTTPS with self-signed certs for localhost
+- For production, configure real domain and certificates
+
+### Database Security
+- Use strong database passwords
+- Limit database access to application containers only
+- Regular database backups
+
+## Performance
+
+### Ollama Integration
+- Uses host.docker.internal to access local Ollama instance
+- Requires deepseek-r1:latest model to be pulled: `ollama pull deepseek-r1:latest`
+- Fallback OpenAI API compatibility for easy model switching
+
+### Container Resources
+- API container: CPU and memory efficient
+- Database: Configure appropriate shared_buffers for production
+- Streamlit: Single-threaded, consider scaling for high traffic
+
+## Production Deployment
+
+### For Real Domain Deployment
+1. Update Caddyfile with real domain
+2. Configure real SSL certificates
+3. Update Google OAuth redirect URIs
+4. Set proper environment variables
+5. Use production-grade database
+6. Implement proper logging and monitoring
+
+### Scaling Considerations
+- API can be horizontally scaled behind load balancer
+- Database: Consider read replicas for high read loads
+- Streamlit: Multiple instances with session affinity
+- Caddy: Can handle significant load with proper configuration
+
+---
+
+## Quick Reference
+
+### Essential Commands
+```bash
+# Start everything
+docker-compose -f docker-compose.prod.yml up -d
+
+# Check status
+docker-compose -f docker-compose.prod.yml ps
+
+# View logs
+docker-compose -f docker-compose.prod.yml logs -f
+
+# Test API
+curl -k https://localhost:8000/api/v1/health/live
+
+# Database shell
+docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d surveychat
+
+# Stop everything
+docker-compose -f docker-compose.prod.yml down
+```
+
+### URLs
+- **Main App**: https://localhost:8000
+- **API Docs**: https://localhost:8000/docs
+- **Direct Streamlit**: http://localhost:8501 (for debugging only)
+
+### Default Credentials
+- **Database**: postgres/postgres
+- **Google OAuth**: Configure your own credentials
+- **JWT Secret**: Change in production
+
+This documentation should enable any developer to understand, deploy, debug, and extend the SurveyChat application. 

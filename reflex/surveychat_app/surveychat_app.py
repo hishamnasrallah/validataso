@@ -1,0 +1,469 @@
+import reflex as rx
+from fastapi import FastAPI, HTTPException, Depends
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.sessions import SessionMiddleware
+from rxconfig import config
+from .state import AppState
+from .core.config import settings
+from .db.session import init_db, check_db_health, get_db
+from .api.router import api_router
+from .api.surveys import router as surveys_router
+from .api.chat import router as chat_router
+from .components import auth_page, survey_builder, chat_interface, debug_panel
+from .components.sidebar import sidebar
+from .components.pages import surveys_page, responses_page, analysis_page, settings_page, profile_page
+from .pages import responses, survey_public
+
+from contextlib import asynccontextmanager
+from openai import OpenAI
+from sqlalchemy.orm import Session
+from sqlalchemy import text
+import logging
+import sys
+import os
+
+# Configure logging to stdout
+logging.basicConfig(
+    level=logging.DEBUG,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    handlers=[logging.StreamHandler(sys.stdout)]
+)
+
+logger = logging.getLogger(__name__)
+
+# Global OpenAI client
+client = None
+
+def initialize_openai_client():
+    """Initialize database and OpenAI client (currently using direct Ollama calls)"""
+    global client
+    try:
+        # Initialize database first
+        init_db()
+        
+        # For now, use direct Ollama calls which are more reliable
+        # OpenAI client integration can be added later if needed
+        logger.info("Database initialized successfully")
+        logger.info(f"Chat system will use direct Ollama calls to {settings.OLLAMA_BASE_URL} with model {settings.OLLAMA_MODEL}")
+        client = None  # Use direct calls instead of OpenAI client wrapper
+        return True
+        
+    except Exception as e:
+        logger.error(f"Failed to initialize database: {str(e)}")
+        client = None
+        return False
+
+# Initialize client at module level
+logger.info("Initializing OpenAI client at module level...")
+initialize_openai_client()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan management"""
+    global client
+    try:
+        if client is None:
+            logger.info("OpenAI client not initialized, attempting initialization...")
+            initialize_openai_client()
+    except Exception as e:
+        logger.error(f"Failed to initialize during lifespan: {str(e)}")
+    yield
+    # Cleanup on shutdown
+    pass
+
+fastapi_app = FastAPI(
+    title="Survey & Chat Platform",
+    description="Reflex-based Survey & Chat Platform API",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+# Add session middleware for OAuth
+fastapi_app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.JWT_SECRET_KEY,
+    max_age=3600,  # 1 hour session lifetime
+    same_site="lax",
+)
+
+# Set all CORS enabled origins
+if settings.CORS_ORIGINS:
+    fastapi_app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[str(origin) for origin in settings.CORS_ORIGINS],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+# Register API routers
+fastapi_app.include_router(api_router, prefix="/api/v1")
+# Add simple survey and chat endpoints for testing
+fastapi_app.include_router(surveys_router, prefix="/api/v1/simple")
+fastapi_app.include_router(chat_router, prefix="/api/v1")
+
+@fastapi_app.get("/liveness")
+def liveness():
+    """Simple liveness check that doesn't depend on any external services"""
+    try:
+        return {"status": "alive", "message": "Service is running"}
+    except Exception as e:
+        logger.error(f"Liveness check failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Liveness check failed: {str(e)}")
+
+@fastapi_app.get("/readiness")
+def readiness():
+    """Readiness check that verifies database connectivity"""
+    try:
+        is_healthy = check_db_health()
+        if not is_healthy:
+            raise HTTPException(status_code=503, detail="Database is not ready")
+        return {"status": "ready", "message": "Service is ready to handle requests"}
+    except Exception as e:
+        logger.error(f"Readiness check failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"Readiness check failed: {str(e)}")
+
+@fastapi_app.get("/health/live")
+def health_liveness():
+    """Alternative health check endpoint for compatibility"""
+    return liveness()
+
+@fastapi_app.get("/health/ready")
+def health_readiness():
+    """Alternative health check endpoint for compatibility"""
+    return readiness()
+
+@fastapi_app.get("/db-test")
+def db_test():
+    """Test database connectivity"""
+    try:
+        with next(get_db()) as db:
+            db.execute(text("SELECT 1"))
+            return {
+                "message": "Hello World",
+                "database": "connected"
+            }
+    except Exception as e:
+        logger.error(f"DB test failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"DB test failed: {str(e)}")
+
+@fastapi_app.post("/initialize")
+def initialize():
+    """Initialize the application state"""
+    try:
+        success = initialize_openai_client()
+        if success:
+            return {"status": f"Successfully initialized database and client with base_url: {settings.OLLAMA_BASE_URL}"}
+        else:
+            return {"status": "Database initialized successfully, OpenAI client initialization failed"}
+    except Exception as e:
+        logger.error(f"Initialization failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Initialization failed: {str(e)}")
+
+@fastapi_app.get("/")
+def root(db: Session = Depends(get_db)):
+    """Root endpoint with database dependency to test connection"""
+    try:
+        db.execute(text("SELECT 1"))
+        return {"message": "Hello World", "database": "connected"}
+    except Exception as e:
+        logger.error(f"Database error in root endpoint: {str(e)}")
+        raise HTTPException(status_code=503, detail="Database error")
+
+# OpenAI-compatible models endpoint (nested under /api/v1)
+@fastapi_app.get("/api/v1/v1/models")
+def list_models_nested():
+    return {
+        "object": "list",
+        "data": [
+            {
+                "id": settings.OLLAMA_MODEL,
+                "object": "model",
+                "created": 1677610602,
+                "owned_by": "ollama",
+            }
+        ],
+    }
+
+# OpenAI-compatible models endpoint (root level)
+@fastapi_app.get("/v1/models")
+def list_models():
+    return {
+        "object": "list",
+        "data": [
+            {
+                "id": settings.OLLAMA_MODEL,
+                "object": "model",
+                "created": 1677610602,
+                "owned_by": "ollama",
+            }
+        ],
+    }
+
+# Reflex UI Components and Pages
+
+def index() -> rx.Component:
+    """Main application page"""
+    return rx.cond(
+        AppState.is_authenticated,
+        main_app(),
+        auth_page(),
+    )
+
+def main_app() -> rx.Component:
+    """Main application layout with responsive design"""
+    return rx.box(
+        rx.hstack(
+            # Sidebar
+            sidebar(),
+            
+            # Main content container - full height, responsive layout
+            rx.box(
+                # Page content based on current_page
+                rx.cond(
+                    AppState.current_page == "surveys",
+                    rx.hstack(
+                        # Survey builder area
+                        rx.box(
+                            survey_builder(),
+                            flex="1",
+                            min_width="400px",
+                            max_width="60%",
+                            height="100vh",
+                            overflow_y="auto",
+                            padding="1rem",
+                            border_right=f"1px solid {rx.color('gray', 6)}",
+                        ),
+                        # Chat interface area
+                        rx.box(
+                            chat_interface(),
+                            flex="1", 
+                            min_width="350px",
+                            height="100vh",
+                            overflow_y="auto",
+                            padding="1rem",
+                        ),
+                        width="100%",
+                        height="100vh",
+                        spacing="0",
+                    ),
+                    rx.cond(
+                        AppState.current_page == "responses",
+                        rx.hstack(
+                            # Responses view area
+                            rx.box(
+                                responses_view(),
+                                flex="1",
+                                min_width="400px",
+                                max_width="60%",
+                                height="100vh",
+                                overflow_y="auto",
+                                padding="1rem",
+                                border_right=f"1px solid {rx.color('gray', 6)}",
+                            ),
+                            # Chat interface area
+                            rx.box(
+                                chat_interface(),
+                                flex="1",
+                                min_width="350px", 
+                                height="100vh",
+                                overflow_y="auto",
+                                padding="1rem",
+                            ),
+                            width="100%",
+                            height="100vh",
+                            spacing="0",
+                        ),
+                        rx.cond(
+                            AppState.current_page == "analysis",
+                            # Full width for analysis page (no chat needed)
+                            rx.box(
+                                analysis_page(),
+                                width="100%",
+                                height="100vh",
+                                overflow_y="auto",
+                                padding="2rem",
+                            ),
+                            rx.cond(
+                                AppState.current_page == "settings",
+                                # Full width for settings page
+                                rx.box(
+                                    settings_page(),
+                                    width="100%",
+                                    height="100vh",
+                                    overflow_y="auto",
+                                    padding="2rem",
+                                ),
+                                rx.cond(
+                                    AppState.current_page == "profile",
+                                    # Full width for profile page
+                                    rx.box(
+                                        profile_page(),
+                                        width="100%",
+                                        height="100vh",
+                                        overflow_y="auto",
+                                        padding="2rem",
+                                    ),
+                                    # Default fallback to surveys
+                                    rx.hstack(
+                                        rx.box(
+                                            survey_builder(),
+                                            flex="1",
+                                            min_width="400px",
+                                            max_width="60%", 
+                                            height="100vh",
+                                            overflow_y="auto",
+                                            padding="1rem",
+                                            border_right=f"1px solid {rx.color('gray', 6)}",
+                                        ),
+                                        rx.box(
+                                            chat_interface(),
+                                            flex="1",
+                                            min_width="350px",
+                                            height="100vh",
+                                            overflow_y="auto",
+                                            padding="1rem",
+                                        ),
+                                        width="100%",
+                                        height="100vh",
+                                        spacing="0",
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+                
+                # Responsive margin for sidebar
+                margin_left=rx.cond(AppState.sidebar_collapsed, "60px", "280px"),
+                transition="margin-left 0.3s ease",
+                width=rx.cond(AppState.sidebar_collapsed, "calc(100vw - 60px)", "calc(100vw - 280px)"),
+                height="100vh",
+                background_color=rx.color("gray", 1),
+            ),
+            
+            width="100vw",
+            height="100vh",
+            spacing="0",
+        ),
+        
+        # Debug panel (floating)
+        debug_panel(),
+        
+        width="100vw",
+        height="100vh",
+        overflow="hidden",  # Prevent overall page scroll
+        on_mount=AppState.load_saved_surveys,  # Load data when app mounts
+    )
+
+def responses_view() -> rx.Component:
+    """Responses view for the selected survey"""
+    return rx.vstack(
+        rx.heading("💬 Survey Responses", size="6", margin_bottom="1rem"),
+        
+        # Survey selector
+        rx.cond(
+            AppState.saved_surveys.length() > 0,
+            rx.hstack(
+                rx.text("Survey:", size="3", weight="medium"),
+                rx.select(
+                    [],
+                    value=rx.cond(AppState.current_survey.title != "", AppState.current_survey.title, ""),
+                    placeholder="Select survey",
+                    size="2",
+                    on_change=lambda title: AppState.select_survey_by_title(title),
+                ),
+                width="100%",
+                align_items="center",
+                spacing="3",
+                margin_bottom="1rem",
+            ),
+        ),
+        
+        # Responses table
+        rx.cond(
+            AppState.response_data.length() > 0,
+            rx.box(
+                rx.scroll_area(
+                    rx.table.root(
+                        rx.table.header(
+                            rx.table.row(
+                                rx.table.column_header_cell("Response ID", min_width="120px"),
+                                rx.table.column_header_cell("Submitted", min_width="100px"),
+                                rx.table.column_header_cell("Status", min_width="80px"),
+                                rx.table.column_header_cell("Actions", min_width="80px"),
+                            ),
+                        ),
+                        rx.table.body(
+                            rx.foreach(
+                                AppState.response_data,
+                                lambda response, idx: rx.table.row(
+                                    rx.table.row_header_cell(
+                                        response["id"],
+                                        max_width="120px",
+                                        overflow="hidden",
+                                        text_overflow="ellipsis",
+                                    ),
+                                    rx.table.cell(
+                                        response["submitted_at"],
+                                        white_space="nowrap",
+                                    ),
+                                    rx.table.cell(
+                                        rx.badge("Complete", color_scheme="green", variant="soft"),
+                                    ),
+                                    rx.table.cell(
+                                        rx.button(
+                                            "View",
+                                            size="1",
+                                            variant="outline",
+                                            on_click=AppState.view_response_details(response["id"]),
+                                        ),
+                                    ),
+                                ),
+                            ),
+                        ),
+                        width="100%",
+                        size="2",
+                    ),
+                    type="auto",
+                    scrollbars="horizontal",
+                ),
+                border=f"1px solid {rx.color('gray', 6)}",
+                border_radius="8px",
+                overflow="hidden",
+                width="100%",
+            ),
+            rx.box(
+                rx.vstack(
+                    rx.icon("message-square", size=48, color=rx.color("gray", 8)),
+                    rx.heading("No responses yet", size="4", color=rx.color("gray", 10)),
+                    rx.text("Select a survey to view its responses", color=rx.color("gray", 9)),
+                    spacing="3",
+                    align_items="center",
+                ),
+                padding="4rem",
+                text_align="center",
+                width="100%",
+            ),
+        ),
+        
+        width="100%",
+        spacing="4",
+    )
+
+# Create the Reflex app with FastAPI integration
+app = rx.App(
+    api_transformer=fastapi_app,
+    theme=rx.theme(
+        appearance="light",
+        accent_color="blue",
+        gray_color="slate",
+        radius="medium",
+        scaling="100%",
+    ),
+)
+
+# Add the main page
+app.add_page(index, route="/", title="Validata - Create surveys through conversation")
+
+

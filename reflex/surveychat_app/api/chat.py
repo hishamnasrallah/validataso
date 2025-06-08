@@ -1,0 +1,173 @@
+import logging
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+import os
+import requests
+import json
+from ..core.config import settings
+from typing import List
+
+router = APIRouter()
+logger = logging.getLogger(__name__)
+
+# Global OpenAI client reference - will be set during app startup
+client = None
+
+def get_openai_client():
+    """Get the global OpenAI client"""
+    global client
+    # Import from the main app module
+    try:
+        from ..surveychat_app import client as app_client
+        return app_client
+    except ImportError as e:
+        logger.warning(f"Could not import client from surveychat_app: {e}")
+        return None
+
+def call_ollama_directly(message: str, model: str = None) -> str:
+    """Direct HTTP call to Ollama API as fallback when OpenAI client fails"""
+    if model is None:
+        model = settings.OLLAMA_MODEL
+    
+    ollama_url = settings.OLLAMA_BASE_URL.replace('/v1', '')  # Remove /v1 for direct Ollama API
+    url = f"{ollama_url}/api/generate"
+    
+    payload = {
+        "model": model,
+        "prompt": message,
+        "stream": False,
+        "options": {
+            "temperature": 0.7,
+            "top_p": 0.9,
+            "num_predict": 1024
+        }
+    }
+    
+    try:
+        # Increase timeout to 5 minutes for large models
+        response = requests.post(url, json=payload, timeout=300)
+        response.raise_for_status()
+        result = response.json()
+        return result.get("response", "No response generated")
+    except requests.exceptions.Timeout:
+        logger.error("Ollama request timed out after 5 minutes")
+        raise HTTPException(status_code=504, detail="Request timed out - please try with a shorter message")
+    except requests.exceptions.ConnectionError:
+        logger.error("Could not connect to Ollama server")
+        raise HTTPException(status_code=503, detail="Ollama server is not available")
+    except Exception as e:
+        logger.error(f"Direct Ollama call failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Ollama API error: {str(e)}")
+
+def call_ollama_streaming(message: str, model: str = None):
+    """Stream responses from Ollama API for better UX (future implementation)"""
+    if model is None:
+        model = settings.OLLAMA_MODEL
+    
+    ollama_url = settings.OLLAMA_BASE_URL.replace('/v1', '')
+    url = f"{ollama_url}/api/generate"
+    
+    payload = {
+        "model": model,
+        "prompt": message,
+        "stream": True,
+        "options": {
+            "temperature": 0.7,
+            "top_p": 0.9,
+            "num_predict": 1024
+        }
+    }
+    
+    try:
+        with requests.post(url, json=payload, timeout=300, stream=True) as response:
+            response.raise_for_status()
+            full_response = ""
+            for line in response.iter_lines():
+                if line:
+                    try:
+                        chunk = json.loads(line.decode('utf-8'))
+                        if 'response' in chunk:
+                            full_response += chunk['response']
+                            # In future: yield chunk['response'] for real streaming
+                        if chunk.get('done', False):
+                            break
+                    except json.JSONDecodeError:
+                        continue
+            return full_response
+    except requests.exceptions.Timeout:
+        logger.error("Ollama streaming request timed out")
+        raise HTTPException(status_code=504, detail="Request timed out - please try with a shorter message")
+    except requests.exceptions.ConnectionError:
+        logger.error("Could not connect to Ollama server for streaming")
+        raise HTTPException(status_code=503, detail="Ollama server is not available")
+    except Exception as e:
+        logger.error(f"Ollama streaming call failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Ollama streaming error: {str(e)}")
+
+class ChatRequest(BaseModel):
+    session_id: str
+    message: str
+
+class ChatResponse(BaseModel):
+    reply: str
+
+class ModelInfo(BaseModel):
+    id: str
+    object: str = "model"
+    created: int = 1640995200
+    owned_by: str = "ollama"
+
+class ModelsResponse(BaseModel):
+    object: str = "list"
+    data: List[ModelInfo]
+
+@router.get("/v1/models", response_model=ModelsResponse)
+def list_models():
+    """OpenAI-compatible endpoint to list available models"""
+    try:
+        return ModelsResponse(
+            data=[
+                ModelInfo(
+                    id=settings.OLLAMA_MODEL, 
+                    object="model", 
+                    created=1640995200, 
+                    owned_by="ollama"
+                )
+            ]
+        )
+    except Exception as e:
+        logger.error(f"Error listing models: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error listing models: {str(e)}")
+
+@router.post("/chat/completions", response_model=ChatResponse)
+def chat_completion(payload: ChatRequest):
+    """Chat completion endpoint with OpenAI/Ollama integration and fallback"""
+    logger.info(f"Received chat request for session {payload.session_id}: message='{payload.message}'")
+    
+    # Try OpenAI client first
+    client = get_openai_client()
+    if client is not None:
+        try:
+            logger.info(f"Trying OpenAI client with model {settings.OLLAMA_MODEL}")
+            response = client.chat.completions.create(
+                model=settings.OLLAMA_MODEL,
+                messages=[{"role": "user", "content": payload.message}],
+            )
+            reply = response.choices[0].message.content
+            logger.info(f"OpenAI client success: {reply[:100] if reply else 'None'}... (truncated)")
+            return ChatResponse(reply=reply or "No response generated")
+        except Exception as e:
+            logger.warning(f"OpenAI client failed, trying direct Ollama call: {str(e)}")
+    
+    # Fallback to direct Ollama API call
+    try:
+        logger.info(f"Using direct Ollama API call with model {settings.OLLAMA_MODEL}")
+        reply = call_ollama_directly(payload.message, settings.OLLAMA_MODEL)
+        logger.info(f"Direct Ollama success: {reply[:100] if reply else 'None'}... (truncated)")
+        return ChatResponse(reply=reply or "No response generated")
+    except Exception as e:
+        logger.error(f"Both OpenAI client and direct Ollama call failed: {str(e)}")
+        raise HTTPException(
+            status_code=503,
+            detail=f"Chat service is not available - both OpenAI client and direct Ollama call failed: {str(e)}"
+        ) 
