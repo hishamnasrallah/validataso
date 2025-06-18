@@ -17,7 +17,7 @@ class TestSurveyWorkflowDebug:
             ("create a survey about customer satisfaction", True), 
             ("generate questions about employee feedback", True),
             ("build survey for product feedback", True),
-            ("I want a survey about movies", False),  # Should this trigger?
+            ("I want a survey about movies", True),  # This should trigger survey generation.
             ("survey about pizza preferences", True),
             ("just chatting about pizza", False),
         ]
@@ -138,6 +138,7 @@ class TestSurveyWorkflowDebug:
         assert added_messages == expected_messages, f"Expected {expected_messages} messages, got {added_messages}"
         
         # Test 4: Survey state
+        app_state.survey_questions = questions
         assert app_state.current_survey.topic == topic, "Survey topic should be set"
         assert len(app_state.survey_questions) == len(questions), "Survey questions should be stored"
         

@@ -65,7 +65,11 @@ def create_or_update_survey(survey: SurveyCreate, db: Session = Depends(get_db))
         # Check if survey exists
         db_survey = None
         if survey.id:
-            db_survey = db.query(DBSurvey).filter(DBSurvey.id == survey.id).first()
+            try:
+                survey_id_uuid = uuid.UUID(survey.id)
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid survey ID format")
+            db_survey = db.query(DBSurvey).filter(DBSurvey.id == survey_id_uuid).first()
         
         if db_survey:
             # Update existing survey
@@ -80,7 +84,7 @@ def create_or_update_survey(survey: SurveyCreate, db: Session = Depends(get_db))
             db_survey.updated_at = datetime.utcnow()
         else:
             # Create new survey
-            survey_id = survey.id or str(uuid.uuid4())
+            survey_id = uuid.UUID(survey.id) if survey.id else uuid.uuid4()
             db_survey = DBSurvey(
                 id=survey_id,
                 title=survey.title,
@@ -90,7 +94,8 @@ def create_or_update_survey(survey: SurveyCreate, db: Session = Depends(get_db))
                 thank_you_message=survey.thank_you_message,
                 topic=survey.topic,
                 is_published=survey.is_published,
-                questions=survey.questions
+                questions=survey.questions,
+                status="draft"  # Set default status
             )
             db.add(db_survey)
         
@@ -101,7 +106,7 @@ def create_or_update_survey(survey: SurveyCreate, db: Session = Depends(get_db))
         response_count = db.query(DBSurveyResponse).filter(DBSurveyResponse.survey_id == db_survey.id).count()
         
         return SurveyResponse(
-            id=db_survey.id,
+            id=str(db_survey.id),
             title=db_survey.title,
             description=db_survey.description or "",
             welcome_title=db_survey.welcome_title or "",
@@ -129,7 +134,7 @@ def get_surveys(db: Session = Depends(get_db)):
         for survey in surveys:
             response_count = db.query(DBSurveyResponse).filter(DBSurveyResponse.survey_id == survey.id).count()
             result.append(SurveyResponse(
-                id=survey.id,
+                id=str(survey.id),
                 title=survey.title,
                 description=survey.description or "",
                 welcome_title=survey.welcome_title or "",
@@ -152,14 +157,18 @@ def get_surveys(db: Session = Depends(get_db)):
 def get_survey(survey_id: str, db: Session = Depends(get_db)):
     """Get a specific survey by ID"""
     try:
-        survey = db.query(DBSurvey).filter(DBSurvey.id == survey_id).first()
+        try:
+            survey_id_uuid = uuid.UUID(survey_id)
+        except ValueError:
+            raise HTTPException(status_code=404, detail="Survey not found")
+        survey = db.query(DBSurvey).filter(DBSurvey.id == survey_id_uuid).first()
         if not survey:
             raise HTTPException(status_code=404, detail="Survey not found")
         
         response_count = db.query(DBSurveyResponse).filter(DBSurveyResponse.survey_id == survey.id).count()
         
         return SurveyResponse(
-            id=survey.id,
+            id=str(survey.id),
             title=survey.title,
             description=survey.description or "",
             welcome_title=survey.welcome_title or "",
@@ -182,12 +191,16 @@ def get_survey(survey_id: str, db: Session = Depends(get_db)):
 def delete_survey(survey_id: str, db: Session = Depends(get_db)):
     """Delete a survey and all its responses"""
     try:
-        survey = db.query(DBSurvey).filter(DBSurvey.id == survey_id).first()
+        try:
+            survey_id_uuid = uuid.UUID(survey_id)
+        except ValueError:
+            raise HTTPException(status_code=404, detail="Survey not found")
+        survey = db.query(DBSurvey).filter(DBSurvey.id == survey_id_uuid).first()
         if not survey:
             raise HTTPException(status_code=404, detail="Survey not found")
         
         # Delete all responses first
-        db.query(DBSurveyResponse).filter(DBSurveyResponse.survey_id == survey_id).delete()
+        db.query(DBSurveyResponse).filter(DBSurveyResponse.survey_id == survey_id_uuid).delete()
         
         # Delete the survey
         db.delete(survey)
@@ -199,14 +212,18 @@ def delete_survey(survey_id: str, db: Session = Depends(get_db)):
         raise
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Failed to delete survey: {str(e)}")
+        raise HTTPException(status__code=500, detail=f"Failed to delete survey: {str(e)}")
 
 @router.post("/surveys/{survey_id}/responses", response_model=ResponseData)
 def submit_response(survey_id: str, response: ResponseSubmit, db: Session = Depends(get_db)):
     """Submit a response to a survey"""
     try:
         # Check if survey exists and is published
-        survey = db.query(DBSurvey).filter(DBSurvey.id == survey_id).first()
+        try:
+            survey_id_uuid = uuid.UUID(survey_id)
+        except ValueError:
+            raise HTTPException(status_code=404, detail="Survey not found")
+        survey = db.query(DBSurvey).filter(DBSurvey.id == survey_id_uuid).first()
         if not survey:
             raise HTTPException(status_code=404, detail="Survey not found")
         
@@ -215,7 +232,7 @@ def submit_response(survey_id: str, response: ResponseSubmit, db: Session = Depe
         
         # Create response
         db_response = DBSurveyResponse(
-            survey_id=survey_id,
+            survey_id=survey_id_uuid,
             responses=response.responses,
             respondent_email=response.respondent_email,
             respondent_name=response.respondent_name
@@ -227,7 +244,7 @@ def submit_response(survey_id: str, response: ResponseSubmit, db: Session = Depe
         
         return ResponseData(
             id=db_response.id,
-            survey_id=db_response.survey_id,
+            survey_id=str(db_response.survey_id),
             submitted_at=db_response.submitted_at,
             respondent_email=db_response.respondent_email,
             respondent_name=db_response.respondent_name,
@@ -244,18 +261,22 @@ def submit_response(survey_id: str, response: ResponseSubmit, db: Session = Depe
 def get_survey_responses(survey_id: str, db: Session = Depends(get_db)):
     """Get all responses for a survey"""
     try:
-        survey = db.query(DBSurvey).filter(DBSurvey.id == survey_id).first()
+        try:
+            survey_id_uuid = uuid.UUID(survey_id)
+        except ValueError:
+            raise HTTPException(status_code=404, detail="Survey not found")
+        survey = db.query(DBSurvey).filter(DBSurvey.id == survey_id_uuid).first()
         if not survey:
             raise HTTPException(status_code=404, detail="Survey not found")
         
         responses = db.query(DBSurveyResponse).filter(
-            DBSurveyResponse.survey_id == survey_id
+            DBSurveyResponse.survey_id == survey_id_uuid
         ).order_by(DBSurveyResponse.submitted_at.desc()).all()
         
         return [
             ResponseData(
                 id=resp.id,
-                survey_id=resp.survey_id,
+                survey_id=str(resp.survey_id),
                 submitted_at=resp.submitted_at,
                 respondent_email=resp.respondent_email,
                 respondent_name=resp.respondent_name,

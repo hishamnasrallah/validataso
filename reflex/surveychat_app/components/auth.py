@@ -5,7 +5,7 @@ def auth_page() -> rx.Component:
     """Authentication page with login and register forms"""
     return rx.center(
         rx.vstack(
-            rx.heading("📝 SurveyChat", size="9", margin_bottom="2rem"),
+            rx.heading("📝 surveychat", size="9", margin_bottom="2rem"),
             rx.text("Chat to create and refine surveys in real-time", 
                    color=rx.color("gray", 11), margin_bottom="2rem"),
             
@@ -48,14 +48,14 @@ def auth_page() -> rx.Component:
             
             rx.divider(margin="2rem 0"),
             
-            rx.button(
-                "🔍 DEBUG: Investigate Execution Context",
-                on_click=AppState.debug_execution_context,
-                variant="ghost",
-                size="2",
-                width="100%",
-                color_scheme="orange",
-            ),
+            # rx.button(
+            #     "🔍 DEBUG: Investigate Execution Context",
+            #     on_click=AppState.debug_execution_context,
+            #     variant="ghost",
+            #     size="2",
+            #     width="100%",
+            #     color_scheme="orange",
+            # ),
             
             max_width="400px",
             spacing="4",

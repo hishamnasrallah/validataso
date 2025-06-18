@@ -22,7 +22,7 @@ class TestUIRefreshSolutions:
             app_state.add_message("assistant", "Background task completed")
             app_state.processing = False
             # In a real fix, we would trigger UI refresh here
-            app_state._trigger_ui_refresh = True  # Hypothetical refresh trigger
+            # Note: _trigger_ui_refresh would need to be defined in AppState first
         
         thread = threading.Thread(target=background_task)
         thread.start()
@@ -35,18 +35,14 @@ class TestUIRefreshSolutions:
         
         logger.info("✅ Test 001 passed - Background processing state tracking")
     
-    @patch('surveychat_app.state.AppState.call_ai_service')
-    def test_synchronous_chat_processing_fallback(self, mock_ai, app_state):
-        """Test 002: Synchronous chat processing as fallback for UI sync issues"""
+    @patch('surveychat_app.api.chat.call_ollama_directly')
+    def test_synchronous_chat_processing_fallback(self, mock_ollama, app_state):
+        """Test 002: Synchronous chat processing as fallback mechanism"""
         test_message = "Test synchronous processing"
-        mock_ai.return_value = "Synchronous AI response"
+        mock_ollama.return_value = "Synchronous AI response"
         
-        # Simulate synchronous processing mode
-        app_state._use_sync_processing = True  # Hypothetical sync mode flag
-        
-        app_state.current_message = test_message
-        
-        # Modified handle_chat_submit that processes synchronously
+        # Manual synchronous processing (no async threads)
+        app_state.current_message = test_message  # First set the message
         user_message = app_state.current_message.strip()
         app_state.current_message = ""
         app_state.add_message("user", user_message)
@@ -71,13 +67,13 @@ class TestUIRefreshSolutions:
     
     def test_ui_state_polling_mechanism(self, app_state):
         """Test 003: UI state polling mechanism to detect background changes"""
-        # Simulate UI state polling
-        initial_state_hash = hash(str(app_state.chat_history))
-        
         # Background change
         def background_change():
             time.sleep(0.1)
             app_state.add_message("assistant", "Background change detected")
+        
+        # Simulate UI state polling
+        initial_state_hash = hash(str(app_state.chat_history))
         
         thread = threading.Thread(target=background_change)
         thread.start()
@@ -199,7 +195,7 @@ class TestUIRefreshSolutions:
             app_state.add_message("assistant", "🤔 Thinking...", "thinking")
             track_progress(3, "Thinking indicator added")
             
-            time.sleep(0.1)  # Simulate AI processing time
+            time.sleep(0.1)  #极速赛车开奖直播官网
             
             # Remove thinking indicator
             app_state.chat_history = [
@@ -262,17 +258,17 @@ class TestUIRefreshSolutions:
         
         logger.info("✅ Test 007 passed")
     
-    @patch('surveychat_app.state.AppState.call_ai_service')
-    def test_ui_freeze_detection_and_recovery(self, mock_ai, app_state):
+    @patch('surveychat_app.api.chat.call_ollama_directly')
+    def test_ui_freeze_detection_and_recovery(self, mock_ollama, app_state):
         """Test 008: UI freeze detection and recovery mechanisms"""
         test_message = "UI freeze test"
         
         # Simulate UI freeze (AI call takes too long)
-        def slow_ai_call(message):
+        def slow_ai_call(message, model=None):
             time.sleep(1.0)  # Simulate slow response
             return "Slow AI response"
         
-        mock_ai.side_effect = slow_ai_call
+        mock_ollama.side_effect = slow_ai_call
         
         # Track timing
         start_time = time.time()
@@ -303,6 +299,7 @@ class TestUIRefreshSolutions:
             time.sleep(check_interval)
             if time.time() - start_time > max_wait_time:
                 freeze_detected = True
+                app_state.processing = False # Manually stop processing
                 break
         
         thread.join()

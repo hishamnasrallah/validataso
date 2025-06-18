@@ -53,22 +53,44 @@ def initialize_openai_client():
         client = None
         return False
 
-# Initialize client at module level
-logger.info("Initializing OpenAI client at module level...")
-initialize_openai_client()
+# Initialize client at module level - defer to background thread
+logger.info("Database initialization will be handled by background thread...")
+# Remove blocking module-level initialization
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan management"""
     global client
     try:
-        if client is None:
-            logger.info("OpenAI client not initialized, attempting initialization...")
-            initialize_openai_client()
+        # Try to initialize database in background, but don't block startup
+        logger.info("Starting application lifespan...")
+        
+        # Initialize database with timeout protection
+        try:
+            import asyncio
+            import threading
+            
+            def init_db_thread():
+                try:
+                    logger.info("Starting background database initialization...")
+                    if client is None:
+                        initialize_openai_client()
+                except Exception as e:
+                    logger.error(f"Background database initialization failed: {str(e)}")
+            
+            # Start database initialization in background thread
+            init_thread = threading.Thread(target=init_db_thread, daemon=True)
+            init_thread.start()
+            logger.info("Database initialization started in background")
+            
+        except Exception as e:
+            logger.error(f"Failed to start background initialization: {str(e)}")
+            
     except Exception as e:
         logger.error(f"Failed to initialize during lifespan: {str(e)}")
     yield
     # Cleanup on shutdown
+    logger.info("Application shutting down...")
     pass
 
 fastapi_app = FastAPI(
@@ -161,14 +183,13 @@ def initialize():
         raise HTTPException(status_code=500, detail=f"Initialization failed: {str(e)}")
 
 @fastapi_app.get("/")
-def root(db: Session = Depends(get_db)):
-    """Root endpoint with database dependency to test connection"""
+def root():
+    """Root endpoint without database dependency to prevent startup blocking"""
     try:
-        db.execute(text("SELECT 1"))
-        return {"message": "Hello World", "database": "connected"}
+        return {"message": "Hello World", "status": "running"}
     except Exception as e:
-        logger.error(f"Database error in root endpoint: {str(e)}")
-        raise HTTPException(status_code=503, detail="Database error")
+        logger.error(f"Error in root endpoint: {str(e)}")
+        raise HTTPException(status_code=500, detail="Internal error")
 
 # OpenAI-compatible models endpoint (nested under /api/v1)
 @fastapi_app.get("/api/v1/v1/models")
@@ -464,6 +485,6 @@ app = rx.App(
 )
 
 # Add the main page
-app.add_page(index, route="/", title="Validata - Create surveys through conversation")
+app.add_page(index, route="/", title="surveychat - Create surveys through conversation")
 
 

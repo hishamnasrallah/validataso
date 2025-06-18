@@ -111,9 +111,9 @@ class TestOllamaIntegration:
         mock_ollama_call.return_value = expected_response
         
         app_state.current_ai_provider = "ollama"
-        app_state.current_model = ""  # Empty model triggers fallback
+        app_state.current_model = ""  # Empty model triggers fallback to settings
         
-        with patch('surveychat_app.core.config.settings') as mock_settings:
+        with patch('surveychat_app.state.settings') as mock_settings:
             mock_settings.OLLAMA_MODEL = "fallback-model:latest"
             result = app_state._call_ollama("Test message")
         
@@ -328,13 +328,21 @@ class TestCustomAPIIntegration:
         """Create a fresh AppState instance for each test"""
         return AppState()
     
+    @patch('sys.modules')
+    @patch('os.getenv')
     @patch('requests.post')
-    def test_call_custom_api_success(self, mock_post, app_state):
+    def test_call_custom_api_success(self, mock_post, mock_getenv, mock_sys_modules, app_state):
         """Test 159: Successful Custom API call"""
+        # Mock environment to not be in test mode
+        mock_getenv.return_value = "false"
+        # Mock sys.modules to not contain pytest
+        mock_sys_modules.__contains__ = lambda self, x: x != 'pytest'
+        
         mock_response = Mock()
+        mock_response.status_code = 200
         mock_response.raise_for_status.return_value = None
         mock_response.json.return_value = {
-            "choices": [{"message": {"content": "Custom API response"}}]
+            "response": "Custom API response"
         }
         mock_post.return_value = mock_response
         
@@ -349,13 +357,20 @@ class TestCustomAPIIntegration:
         
         # Verify the API call
         call_args = mock_post.call_args
-        assert call_args[0][0] == "https://api.example.com/v1/chat/completions"
+        assert call_args[0][0] == "https://api.example.com/v1"
         headers = call_args[1]['headers']
         assert headers['Authorization'] == "Bearer custom-key-123"
         logger.info("✅ Test 159 passed")
     
-    def test_call_custom_api_no_endpoint(self, app_state):
+    @patch('sys.modules')
+    @patch('os.getenv')
+    def test_call_custom_api_no_endpoint(self, mock_getenv, mock_sys_modules, app_state):
         """Test 160: Custom API call without endpoint"""
+        # Mock environment to not be in test mode
+        mock_getenv.return_value = "false"
+        # Mock sys.modules to not contain pytest
+        mock_sys_modules.__contains__ = lambda self, x: x != 'pytest'
+        
         app_state.current_ai_provider = "custom"
         app_state.custom_api_endpoint = ""
         
@@ -365,13 +380,21 @@ class TestCustomAPIIntegration:
         assert "Custom API endpoint not configured" in str(exc_info.value)
         logger.info("✅ Test 160 passed")
     
+    @patch('sys.modules')
+    @patch('os.getenv')
     @patch('requests.post')
-    def test_call_custom_api_no_auth(self, mock_post, app_state):
+    def test_call_custom_api_no_auth(self, mock_post, mock_getenv, mock_sys_modules, app_state):
         """Test 161: Custom API call without authentication"""
+        # Mock environment to not be in test mode
+        mock_getenv.return_value = "false"
+        # Mock sys.modules to not contain pytest
+        mock_sys_modules.__contains__ = lambda self, x: x != 'pytest'
+        
         mock_response = Mock()
+        mock_response.status_code = 200
         mock_response.raise_for_status.return_value = None
         mock_response.json.return_value = {
-            "choices": [{"message": {"content": "Response without auth"}}]
+            "response": "Response without auth"
         }
         mock_post.return_value = mock_response
         
@@ -390,9 +413,16 @@ class TestCustomAPIIntegration:
         assert 'Authorization' not in headers
         logger.info("✅ Test 161 passed")
     
+    @patch('sys.modules')
+    @patch('os.getenv')
     @patch('requests.post')
-    def test_call_custom_api_connection_error(self, mock_post, app_state):
+    def test_call_custom_api_connection_error(self, mock_post, mock_getenv, mock_sys_modules, app_state):
         """Test 162: Custom API connection error"""
+        # Mock environment to not be in test mode
+        mock_getenv.return_value = "false"
+        # Mock sys.modules to not contain pytest
+        mock_sys_modules.__contains__ = lambda self, x: x != 'pytest'
+        
         mock_post.side_effect = Exception("Connection timeout")
         
         app_state.current_ai_provider = "custom"

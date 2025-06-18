@@ -20,7 +20,6 @@ def test_survey_detection():
     ]
     
     print("🔍 Testing Survey Detection Logic:")
-    all_passed = True
     
     for user_input, should_detect in test_cases:
         user_lower = user_input.lower()
@@ -28,10 +27,8 @@ def test_survey_detection():
         status = "✅" if detected == should_detect else "❌"
         print(f"{status} \"{user_input}\" -> Detected: {detected} (Expected: {should_detect})")
         
-        if detected != should_detect:
-            all_passed = False
-    
-    return all_passed
+        # Use assert instead of returning boolean
+        assert detected == should_detect, f"Survey detection failed for '{user_input}': expected {should_detect}, got {detected}"
 
 def test_topic_extraction():
     """Test topic extraction logic"""
@@ -63,17 +60,14 @@ def test_topic_extraction():
     ]
     
     print("\n🔍 Testing Topic Extraction Logic:")
-    all_passed = True
     
     for user_input, expected_topic in test_cases:
         extracted_topic = extract_topic(user_input)
         status = "✅" if extracted_topic == expected_topic else "❌"
         print(f"{status} \"{user_input}\" -> Topic: \"{extracted_topic}\" (Expected: \"{expected_topic}\")")
         
-        if extracted_topic != expected_topic:
-            all_passed = False
-    
-    return all_passed
+        # Use assert instead of returning boolean
+        assert extracted_topic == expected_topic, f"Topic extraction failed for '{user_input}': expected '{expected_topic}', got '{extracted_topic}'"
 
 def test_fallback_questions():
     """Test fallback question generation logic"""
@@ -107,32 +101,21 @@ def test_fallback_questions():
     
     print("\n🔍 Testing Fallback Question Generation:")
     topics = ["pizza", "customer satisfaction", "employee feedback"]
-    all_passed = True
     
     for topic in topics:
         questions = create_fallback_questions(topic)
         print(f"\nFallback questions for '{topic}':")
         
-        if len(questions) != 3:
-            print(f"❌ Expected 3 questions, got {len(questions)}")
-            all_passed = False
-            continue
+        # Use assert instead of returning boolean
+        assert len(questions) == 3, f"Expected 3 questions for '{topic}', got {len(questions)}"
             
         for i, question in enumerate(questions, 1):
             print(f"  {i}. {question['question_text']} ({question['question_type']})")
             
-            if not question['question_text']:
-                print(f"❌ Question {i} has empty text")
-                all_passed = False
-            
-            if not question['id']:
-                print(f"❌ Question {i} has no ID")
-                all_passed = False
+            assert question['question_text'], f"Question {i} for '{topic}' has empty text"
+            assert question['id'], f"Question {i} for '{topic}' has no ID"
         
-        if len(questions) == 3:
-            print(f"✅ Generated 3 valid fallback questions for '{topic}'")
-    
-    return all_passed
+        print(f"✅ Generated 3 valid fallback questions for '{topic}'")
 
 def main():
     """Run all basic logic tests"""
@@ -147,11 +130,11 @@ def main():
     all_passed = True
     
     for test_name, test_func in tests:
-        passed = test_func()
-        if passed:
+        try:
+            test_func()
             print(f"\n✅ {test_name} - ALL TESTS PASSED")
-        else:
-            print(f"\n❌ {test_name} - SOME TESTS FAILED")
+        except AssertionError as e:
+            print(f"\n❌ {test_name} - TEST FAILED: {e}")
             all_passed = False
         print("-" * 50)
     

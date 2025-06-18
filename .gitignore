@@ -1,5 +1,6 @@
 # Byte-compiled / optimized / DLL files
-__pycache__/
+*__pycache__/
+*/__pycache__/
 *.py[cod]
 *$py.class
 
@@ -37,6 +38,7 @@ pip-log.txt
 pip-delete-this-directory.txt
 
 # Unit test / coverage reports
+./tests/*/test-results/*
 htmlcov/
 .tox/
 .nox/
@@ -180,6 +182,7 @@ ENV/
 # IDE
 .idea/
 .vscode/
+.voidrules
 *.swp
 *.swo
 

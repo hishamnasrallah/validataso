@@ -1,6 +1,16 @@
 import pytest
 from fastapi.testclient import TestClient
 from typing import Dict, Any
+import uuid
+from unittest.mock import patch
+import json
+from surveychat_app.main import api
+from surveychat_app.models import Survey as DBSurvey, Question as DBQuestion, SurveyResponse as DBSurveyResponse
+from surveychat_app.schemas.survey import SurveyCreate, SurveyUpdate, SurveyQuestionCreate
+from surveychat_app.db.session import get_db, Base
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from surveychat_app.models import Survey, Question
 
 class TestSurveyAPI:
     """Test survey API endpoints"""
@@ -30,7 +40,8 @@ class TestSurveyAPI:
         """Test creating a survey with a specific ID"""
         # Add a specific ID to the survey data
         survey_data = sample_survey_data.copy()
-        survey_data["id"] = "test-survey-123"
+        test_id = str(uuid.uuid4())
+        survey_data["id"] = test_id
         
         response = client.post("/api/surveys", json=survey_data)
         
@@ -43,7 +54,7 @@ class TestSurveyAPI:
         assert response.status_code == 200
         
         data = response.json()
-        assert data["id"] == "test-survey-123"
+        assert data["id"] == test_id
         assert data["title"] == survey_data["title"]
 
     def test_update_existing_survey(self, client, sample_survey_data):
@@ -261,4 +272,335 @@ class TestSurveyAPI:
         
         # All surveys should have unique IDs
         survey_ids = [r["id"] for r in responses]
-        assert len(set(survey_ids)) == 3  # All unique 
+        assert len(set(survey_ids)) == 3  # All unique
+
+class TestAPIValidation:
+    """Test API input validation and error handling"""
+    
+    def test_create_survey_missing_title(self, client):
+        """Test creating a survey without a title"""
+        invalid_data = {
+            "description": "Survey without title",
+            "is_published": False,
+            "questions": []
+        }
+        
+        response = client.post("/api/surveys", json=invalid_data)
+        
+        assert response.status_code == 422  # Validation error
+    
+    def test_create_survey_invalid_json(self, client):
+        """Test creating a survey with invalid JSON"""
+        response = client.post(
+            "/api/surveys", 
+            data="invalid json",
+            headers={"Content-Type": "application/json"}
+        )
+        
+        assert response.status_code == 422
+    
+    def test_submit_response_missing_required_fields(self, client, sample_survey_data):
+        """Test submitting a response with missing required fields"""
+        # Create and publish a survey
+        sample_survey_data["is_published"] = True
+        response = client.post("/api/surveys", json=sample_survey_data)
+        created_survey = response.json()
+        survey_id = created_survey["id"]
+        
+        # Submit incomplete response data
+        incomplete_data = {
+            "survey_id": survey_id
+            # Missing responses field
+        }
+        
+        response = client.post(f"/api/surveys/{survey_id}/responses", json=incomplete_data)
+        
+        assert response.status_code == 422  # Validation error
+    
+    def test_submit_response_with_optional_fields_missing(self, client, sample_survey_data):
+        """Test submitting a response with only required fields"""
+        # Create and publish a survey
+        sample_survey_data["is_published"] = True
+        response = client.post("/api/surveys", json=sample_survey_data)
+        created_survey = response.json()
+        survey_id = created_survey["id"]
+        
+        # Submit minimal response data
+        minimal_data = {
+            "survey_id": survey_id,
+            "responses": {"q1": "Anonymous answer"}
+            # No respondent_name or respondent_email
+        }
+        
+        response = client.post(f"/api/surveys/{survey_id}/responses", json=minimal_data)
+        
+        assert response.status_code == 200
+        data = response.json()
+        assert data["respondent_name"] is None
+        assert data["respondent_email"] is None
+        assert data["responses"] == {"q1": "Anonymous answer"}
+
+class TestAPIPerformance:
+    """Test API performance and edge cases"""
+    
+    def test_large_survey_creation(self, client):
+        """Test creating a survey with many questions"""
+        large_survey = {
+            "title": "Large Survey",
+            "description": "A survey with many questions",
+            "is_published": False,
+            "questions": [
+                {
+                    "id": f"q{i}",
+                    "question_text": f"Question {i}",
+                    "question_type": "text",
+                    "ordinal": i,
+                    "required": True,
+                    "description": f"Description for question {i}",
+                    "options": [],
+                    "min_value": 1,
+                    "max_value": 5
+                }
+                for i in range(50)  # 50 questions
+            ]
+        }
+        
+        response = client.post("/api/surveys", json=large_survey)
+        
+        assert response.status_code == 200
+        data = response.json()
+        assert len(data["questions"]) == 50
+        assert data["title"] == "Large Survey"
+    
+    def test_survey_with_large_question_options(self, client):
+        """Test creating a survey with questions that have many options"""
+        survey_with_many_options = {
+            "title": "Survey with Many Options",
+            "description": "A survey with questions that have many options",
+            "is_published": False,
+            "questions": [
+                {
+                    "id": "q1",
+                    "question_text": "Choose from many options",
+                    "question_type": "radio",
+                    "ordinal": 1,
+                    "required": True,
+                    "description": "Select one option",
+                    "options": [f"Option {i}" for i in range(100)],  # 100 options
+                    "min_value": 1,
+                    "max_value": 5
+                }
+            ]
+        }
+        
+        response = client.post("/api/surveys", json=survey_with_many_options)
+        
+        assert response.status_code == 200
+        data = response.json()
+        assert len(data["questions"][0]["options"]) == 100
+    
+    def test_concurrent_response_submissions(self, client, sample_survey_data):
+        """Test submitting multiple responses to the same survey"""
+        # Create and publish a survey
+        sample_survey_data["is_published"] = True
+        response = client.post("/api/surveys", json=sample_survey_data)
+        created_survey = response.json()
+        survey_id = created_survey["id"]
+        
+        # Submit many responses
+        responses = []
+        for i in range(10):
+            response_data = {
+                "survey_id": survey_id,
+                "responses": {"q1": f"Answer {i}", "q2": i + 1, "q3": "Blue"},
+                "respondent_name": f"User {i}",
+                "respondent_email": f"user{i}@example.com"
+            }
+            
+            response = client.post(f"/api/surveys/{survey_id}/responses", json=response_data)
+            assert response.status_code == 200
+            responses.append(response.json())
+        
+        # Verify all responses were created
+        response = client.get(f"/api/surveys/{survey_id}/responses")
+        assert response.status_code == 200
+        all_responses = response.json()
+        assert len(all_responses) == 10
+        
+        # Verify unique IDs
+        response_ids = [r["id"] for r in all_responses]
+        assert len(set(response_ids)) == 10  # All unique
+
+class TestDatabaseModels:
+    """Test the SQLAlchemy database models"""
+    
+    def test_db_survey_creation(self, db_session):
+        """Test creating a DBSurvey in the database"""
+        from surveychat_app.models import Survey as DBSurvey
+        survey_id = uuid.uuid4()
+        survey = DBSurvey(
+            id=survey_id,
+            title="Database Test Survey",
+            description="Testing database operations",
+            is_published=False,
+            meta_prompt="Test meta prompt",
+            status="draft",
+            questions=[
+                {
+                    "id": "q1",
+                    "question_text": "Test question",
+                    "question_type": "text",
+                    "ordinal": 1,
+                    "required": True
+                }
+            ]
+        )
+        
+        db_session.add(survey)
+        db_session.commit()
+        
+        # Retrieve and verify
+        retrieved = db_session.query(DBSurvey).filter(DBSurvey.id == survey_id).first()
+        
+        assert retrieved is not None
+        assert retrieved.title == "Database Test Survey"
+        assert retrieved.description == "Testing database operations"
+        assert retrieved.is_published == False
+        assert retrieved.meta_prompt == "Test meta prompt"
+        assert retrieved.status == "draft"
+        assert retrieved.questions is not None
+        assert len(retrieved.questions) == 1
+        assert retrieved.questions[0]["question_text"] == "Test question"
+    
+    def test_db_survey_response_creation(self, db_session):
+        """Test creating a SurveyResponse in the database"""
+        from surveychat_app.models import Survey as DBSurvey, SurveyResponse as DBSurveyResponse
+        # First create a survey
+        survey_id = uuid.uuid4()
+        survey = DBSurvey(
+            id=survey_id,
+            title="Survey for Response Test",
+            is_published=True,
+            meta_prompt="Test meta prompt",
+            status="published"
+        )
+        db_session.add(survey)
+        db_session.commit()
+        
+        # Create a response
+        response_id = str(uuid.uuid4())
+        response = DBSurveyResponse(
+            id=response_id,
+            survey_id=survey_id,
+            respondent_name="John Doe",
+            respondent_email="john@example.com",
+            responses={"q1": "Test answer", "q2": 5}
+        )
+        
+        db_session.add(response)
+        db_session.commit()
+        
+        # Retrieve and verify
+        retrieved = db_session.query(DBSurveyResponse).filter(DBSurveyResponse.id == response_id).first()
+        
+        assert retrieved is not None
+        assert retrieved.survey_id == survey_id
+        assert retrieved.respondent_name == "John Doe"
+        assert retrieved.respondent_email == "john@example.com"
+        assert retrieved.responses == {"q1": "Test answer", "q2": 5}
+        assert retrieved.submitted_at is not None
+    
+    def test_survey_response_relationship(self, db_session):
+        """Test the relationship between Survey and SurveyResponse"""
+        from surveychat_app.models import Survey as DBSurvey, SurveyResponse as DBSurveyResponse
+        # Create survey
+        survey_id = uuid.uuid4()
+        survey = DBSurvey(
+            id=survey_id,
+            title="Relationship Test",
+            is_published=True,
+            meta_prompt="Test meta prompt",
+            status="published"
+        )
+        db_session.add(survey)
+        db_session.commit()
+        
+        # Create multiple responses
+        response1 = DBSurveyResponse(
+            survey_id=survey_id,
+            respondent_name="User 1",
+            responses={"q1": "Answer 1"}
+        )
+        response2 = DBSurveyResponse(
+            survey_id=survey_id,
+            respondent_name="User 2",
+            responses={"q1": "Answer 2"}
+        )
+        
+        db_session.add_all([response1, response2])
+        db_session.commit()
+        
+        # Test relationship
+        retrieved_survey = db_session.query(DBSurvey).filter(DBSurvey.id == survey_id).first()
+        
+        assert retrieved_survey is not None
+        assert len(retrieved_survey.responses) == 2
+        assert retrieved_survey.responses[0].respondent_name in ["User 1", "User 2"]
+        assert retrieved_survey.responses[1].respondent_name in ["User 1", "User 2"]
+
+class TestModelValidation:
+    """Test model validation and edge cases"""
+    
+    def test_survey_with_empty_values(self):
+        """Test Survey model with empty string values"""
+        from surveychat_app.models import Survey
+        survey = Survey(
+            id=str(uuid.uuid4()),
+            title="",  # Empty string instead of None
+            description=""
+        )
+        
+        # The model should accept empty strings
+        assert survey.title == ""
+        assert survey.description == ""
+    
+    def test_question_with_invalid_type(self):
+        """Test Question model with edge cases"""
+        from surveychat_app.models import Question
+        question = Question(
+            id=str(uuid.uuid4()),
+            question_text="Edge case question",
+            question_type="invalid_type",  # Should still work
+            ordinal=-1,  # Negative ordinal
+            min_value=10,
+            max_value=1  # max < min
+        )
+        
+        assert question.question_type == "invalid_type"
+        assert question.ordinal == -1
+        assert question.min_value == 10
+        assert question.max_value == 1
+    
+    def test_empty_options_list(self):
+        """Test Question with empty options list"""
+        from surveychat_app.models import Question
+        question = Question(
+            question_type="radio",
+            options=[]  # Empty options for radio question
+        )
+        
+        assert question.options == []
+        assert len(question.options) == 0
+    
+    def test_large_options_list(self):
+        """Test Question with many options"""
+        from surveychat_app.models import Question
+        large_options = [f"Option {i}" for i in range(100)]
+        question = Question(
+            question_type="checkbox",
+            options=large_options
+        )
+        
+        assert len(question.options) == 100
+        assert question.options[0] == "Option 0"
+        assert question.options[99] == "Option 99" 

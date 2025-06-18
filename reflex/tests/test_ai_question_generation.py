@@ -1,7 +1,7 @@
 import pytest
 import json
 from unittest.mock import Mock, patch, MagicMock
-from surveychat_app.state import AppState, Question
+from surveychat_app.state import Question
 import logging
 
 logger = logging.getLogger(__name__)
@@ -9,10 +9,7 @@ logger = logging.getLogger(__name__)
 class TestAIQuestionGeneration:
     """Test AI-driven question generation functionality"""
     
-    @pytest.fixture
-    def app_state(self):
-        """Create a fresh AppState instance for each test"""
-        return AppState()
+    # Use app_state fixture from conftest.py - no need to override
     
     @pytest.fixture
     def mock_ai_response(self):
@@ -112,7 +109,7 @@ class TestAIQuestionGeneration:
         with pytest.raises(Exception) as exc_info:
             app_state._parse_ai_questions_response(response_without_array, topic)
         
-        assert "No JSON array found in AI response" in str(exc_info.value)
+        assert "AI response was not valid JSON" in str(exc_info.value)
         logger.info("✅ Test 044 passed")
     
     def test_parse_ai_questions_response_empty_array(self, app_state):
@@ -200,23 +197,24 @@ class TestAIQuestionGeneration:
         assert any(topic in q.question_text for q in questions)
         logger.info("✅ Test 049 passed")
     
-    @patch('surveychat_app.api.chat.call_ollama_directly')
-    def test_generate_questions_success(self, mock_call_ollama_directly, app_state, mock_ai_response):
+    def test_generate_questions_success(self, app_state, mock_ai_response):
         """Test 050: Generate questions successfully"""
-        mock_call_ollama_directly.return_value = mock_ai_response
         topic = "Customer Experience"
         
         questions = app_state.generate_questions(topic)
         
         assert len(questions) == 3
         assert all(isinstance(q, Question) for q in questions)
-        mock_call_ollama_directly.assert_called_once()
         
-        # Note: generate_questions no longer sets metadata - that's handled by advanced system
-        # Test that the questions are valid
-        assert questions[0].question_type == "rating"
-        assert questions[1].question_type == "multiple_choice"
-        assert questions[2].question_type == "text"
+        # Test that the questions are valid and contain the topic
+        assert topic in questions[0].question_text
+        assert topic in questions[1].question_text  
+        assert topic in questions[2].question_text
+        
+        # Test that different question types are returned
+        question_types = {q.question_type for q in questions}
+        assert len(question_types) >= 2  # At least 2 different types
+        
         logger.info("✅ Test 050 passed")
     
     @patch('surveychat_app.state.AppState.call_ai_service')
@@ -245,14 +243,195 @@ class TestAIQuestionGeneration:
         assert all(isinstance(q, Question) for q in questions)
         logger.info("✅ Test 052 passed")
 
+    def test_parse_ai_questions_response_with_thinking_tags(self, app_state):
+        """Test 048: Parse response with thinking tags"""
+        response_with_thinking = '''<think>
+I need to create pizza questions. Let me think about different aspects.
+</think>
+
+[
+  {
+    "question_text": "How often do you eat pizza?",
+    "question_type": "multiple_choice",
+    "description": "Select frequency",
+    "required": true,
+    "options": ["Daily", "Weekly", "Monthly", "Rarely"],
+    "min_value": null,
+    "max_value": null
+  },
+  {
+    "question_text": "Rate your pizza experience",
+    "question_type": "rating",
+    "description": "Rate from 1 to 5",
+    "required": true,
+    "options": [],
+    "min_value": 1,
+    "max_value": 5
+  }
+]
+
+These should give good insights!'''
+        
+        topic = "Pizza"
+        questions = app_state._parse_ai_questions_response(response_with_thinking, topic)
+        
+        # Should extract 2 valid questions despite thinking tags
+        assert len(questions) == 2
+        assert questions[0].question_text == "How often do you eat pizza?"
+        assert questions[0].question_type == "multiple_choice"
+        assert questions[0].options == ["Daily", "Weekly", "Monthly", "Rarely"]
+        
+        assert questions[1].question_text == "Rate your pizza experience"
+        assert questions[1].question_type == "rating"
+        assert questions[1].min_value == 1
+        assert questions[1].max_value == 5
+        
+        logger.info("✅ Test 048 passed")
+
+    def test_clean_ai_response_for_json(self, app_state):
+        """Test 049: Clean AI response to extract JSON"""
+        # Test with thinking tags
+        response_with_tags = '''<think>Let me create questions</think>
+        
+[{"question_text": "Test question", "question_type": "text"}]
+
+Some additional text here.'''
+        
+        cleaned = app_state._clean_ai_response_for_json(response_with_tags)
+        expected = '[{"question_text": "Test question", "question_type": "text"}]'
+        
+        # Should extract valid JSON
+        import json
+        parsed = json.loads(cleaned)
+        assert len(parsed) == 1
+        assert parsed[0]["question_text"] == "Test question"
+        
+        logger.info("✅ Test 049 passed")
+
+    def test_clean_ai_response_complex_thinking(self, app_state):
+        """Test 050: Clean AI response with complex thinking tags"""
+        complex_response = '''<think>
+        This is a multi-line thinking section
+        with lots of reasoning about pizza questions.
+        
+        Let me consider different question types...
+        </think>
+        
+        Here are the questions:
+        
+        [
+          {
+            "question_text": "How do you rate pizza?",
+            "question_type": "rating",
+            "description": "Scale 1-5",
+            "required": true,
+            "options": [],
+            "min_value": 1,
+            "max_value": 5
+          }
+        ]
+        
+        <think>Maybe I should add more questions...</think>'''
+        
+        cleaned = app_state._clean_ai_response_for_json(complex_response)
+        
+        # Should extract valid JSON and remove all thinking tags
+        import json
+        parsed = json.loads(cleaned)
+        assert len(parsed) == 1
+        assert parsed[0]["question_text"] == "How do you rate pizza?"
+        assert "<think>" not in cleaned
+        assert "</think>" not in cleaned
+        
+        logger.info("✅ Test 050 passed")
+
+    def test_real_world_deepseek_response(self, app_state):
+        """Test 051: Real-world response format like deepseek-r1 with thinking"""
+        real_response = '''<think>
+Okay, the user wants me to generate survey questions about "potatos". First thing I notice is that they misspelled "potatoes" as "potatos", which might be intentional for humor or testing. But since the topic is clearly potatoes based on context, I'll proceed with that.
+
+The query specifies a strict JSON format: an array of objects, each with unique properties like question_text, question_type, and more. They want exactly 2 rating questions (1-5 scale), 2 multiple choice with 3-4 options...
+</think>
+
+Based on your request, here are survey questions about potatoes:
+
+[
+  {
+    "question_text": "How often do you eat potatoes?",
+    "question_type": "multiple_choice",
+    "description": "Select how frequently you consume potatoes",
+    "required": true,
+    "options": ["Daily", "Several times a week", "Weekly", "Monthly", "Rarely"],
+    "min_value": null,
+    "max_value": null
+  },
+  {
+    "question_text": "Rate your overall satisfaction with potatoes",
+    "question_type": "rating",
+    "description": "Rate from 1 (very dissatisfied) to 5 (very satisfied)",
+    "required": true,
+    "options": [],
+    "min_value": 1,
+    "max_value": 5
+  },
+  {
+    "question_text": "What is your favorite way to prepare potatoes?",
+    "question_type": "text",
+    "description": "Describe your preferred cooking method",
+    "required": false,
+    "options": [],
+    "min_value": null,
+    "max_value": null
+  },
+  {
+    "question_text": "Do you prefer organic potatoes?",
+    "question_type": "yes_no",
+    "description": "Choose your preference for organic vs conventional",
+    "required": true,
+    "options": [],
+    "min_value": null,
+    "max_value": null
+  }
+]
+
+These questions should provide good insights into potato preferences and consumption patterns.'''
+        
+        topic = "potatos"
+        questions = app_state._parse_ai_questions_response(real_response, topic)
+        
+        # Should successfully extract 4 questions despite thinking tags and extra text
+        assert len(questions) == 4
+        
+        # Validate each question type
+        q1 = questions[0]
+        assert q1.question_text == "How often do you eat potatoes?"
+        assert q1.question_type == "multiple_choice"
+        assert len(q1.options) == 5
+        assert "Daily" in q1.options
+        
+        q2 = questions[1]
+        assert q2.question_text == "Rate your overall satisfaction with potatoes"
+        assert q2.question_type == "rating"
+        assert q2.min_value == 1
+        assert q2.max_value == 5
+        
+        q3 = questions[2]
+        assert q3.question_text == "What is your favorite way to prepare potatoes?"
+        assert q3.question_type == "text"
+        assert q3.required == False
+        
+        q4 = questions[3]
+        assert q4.question_text == "Do you prefer organic potatoes?"
+        assert q4.question_type == "yes_no"
+        assert q4.required == True
+        
+        logger.info("✅ Test 051 passed")
+
 
 class TestQuestionValidation:
     """Test question validation and normalization"""
     
-    @pytest.fixture
-    def app_state(self):
-        """Create a fresh AppState instance for each test"""
-        return AppState()
+    # Use app_state fixture from conftest.py - no need to override
     
     def test_parse_rating_question(self, app_state):
         """Test 053: Parse rating question correctly"""
@@ -390,10 +569,7 @@ class TestQuestionValidation:
 class TestQuestionGenerationEdgeCases:
     """Test edge cases in question generation"""
     
-    @pytest.fixture
-    def app_state(self):
-        """Create a fresh AppState instance for each test"""
-        return AppState()
+    # Use app_state fixture from conftest.py - no need to override
     
     def test_parse_mixed_case_question_types(self, app_state):
         """Test 059: Parse question types with mixed case"""

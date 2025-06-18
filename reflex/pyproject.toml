@@ -5,11 +5,11 @@ build-backend = "hatchling.build"
 [project]
 name = "surveychat-reflex"
 version = "1.0.0"
-description = "SurveyChat Reflex Frontend Application"
+description = "surveychat Reflex Frontend Application"
 requires-python = ">=3.10"
 license = {text = "MIT"}
 authors = [
-    {name = "SurveyChat Team"}
+    {name = "surveychat Team"}
 ]
 keywords = ["survey", "chat", "reflex", "frontend", "ai"]
 classifiers = [

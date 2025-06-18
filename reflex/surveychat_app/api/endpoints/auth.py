@@ -34,8 +34,16 @@ def register_user(user: UserCreate, db: Session = Depends(get_db)):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Email already registered",
         )
-    created_user = user_service.create_user(db=db, user=user)
-    return created_user
+    
+    try:
+        created_user = user_service.create_user(db=db, user=user)
+        return created_user
+    except ValueError as e:
+        # Handle password validation errors
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(e),
+        )
 
 
 @router.post("/token", response_model=Token, tags=["auth"])

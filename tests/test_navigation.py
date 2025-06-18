@@ -59,7 +59,7 @@ class TestNavigationState:
     def test_load_saved_surveys(self):
         """Test loading saved surveys"""
         # Mock the API response with test data
-        with patch('requests.get') as mock_get:
+        with patch('surveychat_app.state.requests.get') as mock_get:
             mock_get.return_value.status_code = 200
             mock_get.return_value.json.return_value = [
                 {
@@ -285,7 +285,7 @@ class TestErrorHandling:
     
     def test_load_surveys_error_handling(self):
         """Test error handling when loading surveys fails"""
-        with patch('requests.get') as mock_get:
+        with patch('surveychat_app.state.requests.get') as mock_get:
             # Mock a failed API response
             mock_get.side_effect = Exception("Connection failed")
             
@@ -315,7 +315,7 @@ class TestIntegration:
         self.state.user_email = "test@example.com"
         
         # Mock the API response with test data
-        with patch('requests.get') as mock_get:
+        with patch('surveychat_app.state.requests.get') as mock_get:
             mock_get.return_value.status_code = 200
             mock_get.return_value.json.return_value = [
                 {
@@ -380,7 +380,7 @@ class TestSurveyManagement:
         state = AppState()
         
         # Mock the API response with test data
-        with patch('requests.get') as mock_get:
+        with patch('surveychat_app.state.requests.get') as mock_get:
             mock_get.return_value.status_code = 200
             mock_get.return_value.json.return_value = [
                 {
@@ -427,7 +427,7 @@ class TestSurveyManagement:
         state = AppState()
         
         # Mock the API response with test data
-        with patch('requests.get') as mock_get:
+        with patch('surveychat_app.state.requests.get') as mock_get:
             mock_get.return_value.status_code = 200
             mock_get.return_value.json.return_value = [
                 {
@@ -471,7 +471,7 @@ class TestSurveyManagement:
         state = AppState()
         
         # Mock the API response with test data
-        with patch('requests.get') as mock_get:
+        with patch('surveychat_app.state.requests.get') as mock_get:
             mock_get.return_value.status_code = 200
             mock_get.return_value.json.return_value = [
                 {
@@ -580,4 +580,163 @@ class TestSurveyManagement:
         
         # Should log error message
         debug_messages = [log.message for log in state.debug_logs]
-        assert any("not found" in msg for msg in debug_messages) 
+        assert any("not found" in msg for msg in debug_messages)
+
+class TestQuestionManagement:
+    """Test question management functionality"""
+    
+    def test_add_question(self, app_state):
+        """Test adding a new question"""
+        app_state.add_question()
+        
+        assert len(app_state.survey_questions) == 1
+        question = app_state.survey_questions[0]
+        assert question.id != ""  # Should have a UUID
+        assert question.question_text == "New question..."
+        assert question.question_type == "multiple_choice"
+        assert question.ordinal == 1
+        assert question.required == True
+    
+    def test_add_multiple_questions(self, app_state):
+        """Test adding multiple questions"""
+        app_state.add_question()
+        app_state.add_question()
+        app_state.add_question()
+        
+        assert len(app_state.survey_questions) == 3
+        
+        # Check ordinals are correct
+        for i, question in enumerate(app_state.survey_questions):
+            assert question.ordinal == i + 1
+    
+    def test_delete_question(self, app_state):
+        """Test deleting a question"""
+        # Add some questions first
+        app_state.add_question()
+        app_state.add_question()
+        app_state.add_question()
+        
+        assert len(app_state.survey_questions) == 3
+        
+        # Delete the middle question (index 1)
+        app_state.delete_question(1)
+        
+        assert len(app_state.survey_questions) == 2
+    
+    def test_delete_nonexistent_question(self, app_state):
+        """Test deleting a question that doesn't exist"""
+        app_state.add_question()
+        original_count = len(app_state.survey_questions)
+        
+        # Try to delete a non-existent question (index out of bounds)
+        app_state.delete_question(999)
+        
+        # Should not change the number of questions
+        assert len(app_state.survey_questions) == original_count
+    
+    def test_update_question_text(self, app_state):
+        """Test updating a question's text"""
+        app_state.add_question()
+        original_id = app_state.survey_questions[0].id
+        
+        # Update the question text
+        app_state.update_question_text(0, "Updated question text")
+        
+        updated_question = app_state.survey_questions[0]
+        assert updated_question.id == original_id
+        assert updated_question.question_text == "Updated question text"
+    
+    def test_update_question_type(self, app_state):
+        """Test updating question type"""
+        app_state.add_question()
+        
+        app_state.update_question_type(0, "text")
+        
+        assert app_state.survey_questions[0].question_type == "text"
+    
+    def test_add_question_option(self, app_state):
+        """Test adding question options"""
+        app_state.add_question()
+        
+        # Add some options
+        app_state.add_question_option(0, "Option 1")
+        app_state.add_question_option(0, "Option 2")
+        app_state.add_question_option(0, "Option 3")
+        
+        assert len(app_state.survey_questions[0].options) == 3
+        assert "Option 1" in app_state.survey_questions[0].options
+
+class TestSurveyOperations:
+    """Test survey CRUD operations"""
+    
+    def test_select_survey_by_title(self, app_state):
+        """Test selecting a survey by title"""
+        # Add some surveys to the saved_surveys list
+        survey1 = Survey(id="1", title="Survey One", description="First survey")
+        survey2 = Survey(id="2", title="Survey Two", description="Second survey")
+        app_state.saved_surveys = [survey1, survey2]
+        
+        app_state.select_survey_by_title("Survey Two")
+        
+        assert app_state.current_survey.id == "2"
+        assert app_state.current_survey.title == "Survey Two"
+        assert app_state.current_survey_id == "2"
+    
+    def test_select_nonexistent_survey(self, app_state):
+        """Test selecting a survey that doesn't exist"""
+        survey1 = Survey(id="1", title="Survey One")
+        app_state.saved_surveys = [survey1]
+        
+        # This should not crash and should not change current survey
+        original_id = app_state.current_survey_id
+        app_state.select_survey_by_title("Nonexistent Survey")
+        assert app_state.current_survey_id == original_id
+
+class TestUtilityFunctions:
+    """Test utility functions"""
+    
+    def test_copy_to_clipboard(self, app_state):
+        """Test clipboard functionality"""
+        result = app_state.copy_to_clipboard("test text")
+        # This is a mock function, should always return True
+        assert result == True
+
+class TestEdgeCases:
+    """Test edge cases and error conditions"""
+    
+    def test_update_nonexistent_question(self, app_state):
+        """Test updating a question that doesn't exist"""
+        app_state.add_question()
+        original_question = app_state.survey_questions[0].question_text
+        
+        # Try to update non-existent question (index out of bounds)
+        app_state.update_question_text(999, "New text")
+        
+        # Original question should be unchanged
+        assert app_state.survey_questions[0].question_text == original_question
+    
+    def test_save_survey_without_title(self, app_state):
+        """Test saving a survey without a title"""
+        app_state.current_survey = Survey(id="", title="", description="No title")
+        
+        with patch('surveychat_app.state.requests.post') as mock_post:
+            mock_response = Mock()
+            mock_response.status_code = 200
+            mock_post.return_value = mock_response
+            
+            app_state.save_current_survey()
+            
+            # Should assign a default title
+            call_args = mock_post.call_args
+            assert "Survey" in call_args[1]['json']['title']
+    
+    def test_survey_operations_with_empty_state(self, app_state):
+        """Test survey operations when state is empty"""
+        # These should not crash
+        app_state.edit_survey("nonexistent-id")
+        app_state.duplicate_survey("nonexistent-id")
+        app_state.delete_survey("nonexistent-id")
+        
+        # State should remain in valid condition
+        assert isinstance(app_state.saved_surveys, list)
+        assert isinstance(app_state.survey_questions, list) 

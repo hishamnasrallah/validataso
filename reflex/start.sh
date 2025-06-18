@@ -6,6 +6,18 @@ echo "Starting Reflex application with UV..."
 # Activate virtual environment
 source /app/.venv/bin/activate
 
+# If running in test mode, skip heavy dependency checks and start FastAPI immediately.
+if [ "${TESTING}" = "true" ]; then
+  echo "TESTING=true detected: generating self-signed TLS cert for HTTPS..."
+  CERT_FILE=/tmp/selfsigned.crt
+  KEY_FILE=/tmp/selfsigned.key
+  if [ ! -f "$CERT_FILE" ]; then
+    openssl req -x509 -nodes -days 1 -newkey rsa:2048 -keyout "$KEY_FILE" -out "$CERT_FILE" -subj "/CN=localhost" >/dev/null 2>&1
+  fi
+  echo "Starting FastAPI app with HTTPS..."
+  exec uvicorn surveychat_app.main:api --host 0.0.0.0 --port 8000 --log-level info --ssl-keyfile "$KEY_FILE" --ssl-certfile "$CERT_FILE"
+fi
+
 # Check if reflex is available
 which reflex || {
     echo "Installing reflex..."
@@ -100,6 +112,15 @@ python -c "import dotenv" 2>/dev/null || {
     uv pip install python-dotenv
 }
 
+# Ensure Alembic is set up and apply DB migrations
+if [ ! -f "alembic.ini" ]; then
+  echo "Initializing Alembic..."
+  alembic init alembic
+fi
+
+echo "Running Alembic migrations..."
+alembic upgrade head
+
 # Verify reflex installation
 reflex --version
 
@@ -109,5 +130,12 @@ if [ ! -f "rxconfig.py" ]; then
     exit 1
 fi
 
-echo "All dependencies verified. Starting Reflex server..."
-exec reflex run --env prod --frontend-port 3000 --backend-port 8000 --backend-host 0.0.0.0 --loglevel info 
+# All dependencies verified. Starting Reflex server...
+# For test environment, run FastAPI directly to speed startup
+if [ "${TESTING}" = "true" ]; then
+  echo "Running FastAPI app directly for test environment..."
+  exec uvicorn surveychat_app.main:api --host 0.0.0.0 --port 8000 --log-level info
+else
+  echo "All dependencies verified. Starting Reflex server..."
+  exec reflex run --env prod --frontend-port 3000 --backend-port 8000 --backend-host 0.0.0.0 --loglevel info
+fi 

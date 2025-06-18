@@ -1,9 +1,9 @@
 services:
   db:
-    image: postgres:17.5-bookworm
+    image: postgres:17.5-alpine3.22
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-password}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - POSTGRES_DB=${POSTGRES_DB:-surveychat}
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -23,8 +23,6 @@ services:
     build:
       context: ./reflex
       dockerfile: Dockerfile
-#    volumes:
-#      - ./reflex:/app
     container_name: api
     hostname: api
     ports:
@@ -32,11 +30,11 @@ services:
       - "8000:8000"
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-password}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_HOST=${POSTGRES_HOST:-db}
+      - POSTGRES_PORT=${POSTGRES_PORT:-5432}
       - POSTGRES_DB=${POSTGRES_DB:-surveychat}
-      - POSTGRES_HOST=db
-      - POSTGRES_PORT=5432
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@db:5432/${POSTGRES_DB:-surveychat}
+      - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-surveychat}
       - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-change-in-production}
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-your-super-secret-jwt-key-change-in-production}
       - JWT_REFRESH_SECRET_KEY=${JWT_REFRESH_SECRET_KEY:-your-super-secret-refresh-key-change-in-production}
@@ -50,18 +48,22 @@ services:
       - ENVIRONMENT=${ENVIRONMENT:-development}
       - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://localhost:11434/v1}
       - OLLAMA_MODEL=${OLLAMA_MODEL:-deepseek-r1:latest}
-      - REFLEX_API_URL=http://localhost:8000
-      - REFLEX_BACKEND_HOST=0.0.0.0
-      - REFLEX_BACKEND_PORT=8000
-      - REFLEX_FRONTEND_PORT=3000
-      - REFLEX_WEBSOCKET_URL=ws://localhost:8000/_event
-      - API_URL=http://localhost:8000/api/v1
+      - REFLEX_APP_NAME=${REFLEX_APP_NAME:-surveychat_app}
+      - REFLEX_FRONTEND_PORT=${REFLEX_FRONTEND_PORT:-3000}
+      - REFLEX_FRONTEND_PATH=${REFLEX_FRONTEND_PATH:-}
+      - REFLEX_BACKEND_PORT=${REFLEX_BACKEND_PORT:-8000}
+      - REFLEX_API_URL=${REFLEX_API_URL:-http://localhost:8000}
+      - REFLEX_DEPLOY_URL=${REFLEX_DEPLOY_URL:-http://localhost:8000}
+      - REFLEX_BACKEND_HOST=${REFLEX_BACKEND_HOST:-0.0.0.0}
     networks:
       - frontend
       - backend
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - ./reflex/alembic.ini:/app/alembic.ini
+      - ./reflex/alembic:/app/alembic
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health/live"]
       interval: 30s
@@ -98,8 +100,6 @@ services:
 
 volumes:
   pgdata:
-#  caddy_data:
-#  caddy_config:
 
 networks:
   frontend:

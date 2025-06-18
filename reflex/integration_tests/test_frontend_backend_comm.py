@@ -9,7 +9,9 @@ requests.packages.urllib3.disable_warnings(category=InsecureRequestWarning)
 logging.basicConfig(level=logging.DEBUG, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-def test_endpoint(url, name, method="GET", data=None, headers=None):
+__test__ = False
+
+def check_endpoint(url, name, method="GET", data=None, headers=None):
     logger.info(f"Testing {name}: {method} {url}")
     try:
         if method == "GET":
@@ -63,7 +65,7 @@ def main():
         results[base_url] = {}
         for name, path, method in endpoints:
             url = f"{base_url}{path}"
-            results[base_url][name] = test_endpoint(url, name, method)
+            results[base_url][name] = check_endpoint(url, name, method)
     
     logger.info("\n" + "=" * 60)
     logger.info("Summary:")

@@ -1,11 +1,11 @@
 #!/bin/bash
 
-# SurveyChat Production Deployment Script
+# surveychat Production Deployment Script
 # This script sets up SSL certificates and deploys the production environment
 
 set -e
 
-echo "🚀 SurveyChat Production Deployment"
+echo "🚀 surveychat Production Deployment"
 echo "====================================="
 
 # Check if required environment variables are set
@@ -95,7 +95,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod restart nginx
 echo ""
 echo "🎉 Deployment complete!"
 echo "====================================="
-echo "🌐 Your SurveyChat is now running at: https://$DOMAIN"
+echo "🌐 Your surveychat is now running at: https://$DOMAIN"
 echo "🔐 SSL certificate generated and configured"
 echo ""
 echo "📋 Next steps:"

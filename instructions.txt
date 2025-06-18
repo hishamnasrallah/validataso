@@ -1,7 +1,7 @@
-# SurveyChat Developer Instructions
+# surveychat Developer Instructions
 
 ## Overview
-SurveyChat is a full-stack web application that combines AI-powered chat with survey generation capabilities. Users can chat with an AI assistant to create surveys, approve/modify questions in real-time, and export completed surveys.
+surveychat is a full-stack web application that combines AI-powered chat with survey generation capabilities. Users can chat with an AI assistant to create surveys, approve/modify questions in real-time, and export completed surveys.
 
 ## Architecture
 
@@ -501,4 +501,4 @@ docker-compose -f docker-compose.prod.yml down
 - **Google OAuth**: Configure your own credentials
 - **JWT Secret**: Change in production
 
-This documentation should enable any developer to understand, deploy, debug, and extend the SurveyChat application. 
+This documentation should enable any developer to understand, deploy, debug, and extend the surveychat application. 
