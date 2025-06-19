@@ -1,0 +1,16 @@
+# Test-specific dockerignore
+**/__pycache__
+*.pyc
+.pytest_cache
+.venv/
+.web/
+.states/
+node_modules/
+test-results/
+screenshots/
+*.log
+
+# Don't copy the entire reflex directory, we'll copy specific parts
+reflex/.web/
+reflex/.venv/
+reflex/.states/ 
