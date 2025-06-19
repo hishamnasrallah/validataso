@@ -79,7 +79,7 @@ services:
       context: .
       dockerfile: reflex/Dockerfile
     volumes:
-      - ./tests/unit/test-results:/app/test-results
+      - ./test-results:/app/test-results
       - ./reflex:/app/reflex
     environment:
       - TESTING=true
@@ -101,7 +101,7 @@ services:
       context: .
       dockerfile: tests/Dockerfile
     volumes:
-      - ./tests/property/test-results:/app/test-results
+      - ./test-results:/app/test-results
       - ./reflex:/app/reflex
     environment:
       - TESTING=true
@@ -124,7 +124,7 @@ services:
       context: .
       dockerfile: Dockerfile
     volumes:
-      - ./tests/integration/test-results:/app/test-results
+      - ./test-results:/app/test-results
     environment:
       - BASE_URL=http://api:8000/
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
@@ -158,7 +158,7 @@ services:
     volumes:
       - ./tests/e2e:/app/tests/e2e
       - ./tests/e2e/screenshots:/app/screenshots
-      - ./tests/e2e/test-results:/app/test-results
+      - ./test-results:/app/test-results
     environment:
       BASE_URL: "https://api:8000"
       TESTING: "true"
