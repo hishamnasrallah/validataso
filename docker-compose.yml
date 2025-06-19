@@ -20,9 +20,10 @@ services:
       retries: 5
 
   api:
+    image: validata/api:latest
     build:
-      context: ./reflex
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: reflex/Dockerfile
     container_name: api
     hostname: api
     ports:
@@ -70,6 +71,163 @@ services:
       timeout: 10s
       retries: 3
     command: ["/app/start.sh"]
+  
+  # Unit Testing Container
+  unit-tests:
+    image: validata/api:latest
+    build:
+      context: .
+      dockerfile: reflex/Dockerfile
+    volumes:
+      - ./tests/unit/test-results:/app/test-results
+      - ./reflex:/app/reflex
+    environment:
+      - TESTING=true
+    command: |
+      /bin/bash -c "
+        echo '=== Running Unit Tests ===' &&
+        pytest reflex/ tests/unit/ -v --tb=short --maxfail=50 -m 'not (e2e or playwright)' --junit-xml=/app/test-results/unit-results.xml --cov=/app/reflex --cov-report=xml:/app/test-results/unit-coverage.xml &&
+        echo '=== Unit Tests Completed Successfully ==='
+      "
+    profiles: ["test"]
+    networks:
+      - frontend
+      - backend
+
+  # Property Testing Container
+  property-tests:
+    image: validata/api:latest
+    build:
+      context: .
+      dockerfile: tests/Dockerfile
+    volumes:
+      - ./tests/property/test-results:/app/test-results
+      - ./reflex:/app/reflex
+    environment:
+      - TESTING=true
+      - HYPOTHESIS_PROFILE=default
+    command: |
+      sh -c "
+        echo '=== Running Property Tests ===' &&
+        pytest tests/property/ -v --tb=short --junit-xml=/app/test-results/property-results.xml &&
+        echo '=== Property Tests Completed Successfully ==='
+      "
+    profiles: ["test"]
+    networks:
+      - frontend
+      - backend
+
+  # Integration Tests Container
+  integration-tests:
+    image: validata/api:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./tests/integration/test-results:/app/test-results
+    environment:
+      - BASE_URL=http://api:8000/
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_HOST=${POSTGRES_HOST:-db}
+      - POSTGRES_PORT=${POSTGRES_PORT:-5432}
+      - POSTGRES_DB=${POSTGRES_DB:-surveychat}
+      - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-surveychat}
+      - TESTING=true
+    depends_on:
+      api:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+    command: |
+      /bin/bash -c "
+        echo '=== Running Integration Tests ===' &&
+        pytest tests/integration/ -v --tb=short --junit-xml=/app/test-results/integration-results.xml &&
+        echo '=== Integration Tests Completed Successfully ==='
+      "
+    profiles: ["test"]
+    networks:
+      - frontend
+      - backend
+
+  # E2E Tests Container (API + UI)
+  e2e-tests:
+    build:
+      context: ./tests/e2e
+      dockerfile: Dockerfile
+    volumes:
+      - ./tests/e2e:/app/tests/e2e
+      - ./tests/e2e/screenshots:/app/screenshots
+      - ./tests/e2e/test-results:/app/test-results
+    environment:
+      BASE_URL: "https://api:8000"
+      TESTING: "true"
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+    depends_on:
+      api:
+        condition: service_healthy
+    command: |
+      /bin/bash -c "
+        echo '=== Waiting for application to be fully ready ===' &&
+        for i in $(seq 1 30); do
+          curl -k https://api:8000/health/ready && break || sleep 2;
+        done &&
+        echo '=== Running E2E Tests ===' &&
+        pytest tests/e2e/ -v --tb=short --junit-xml=/app/test-results/e2e-results.xml -m 'e2e or playwright' &&
+        echo '=== E2E Tests Completed Successfully ==='
+      "
+    profiles: ["test"]
+    networks:
+      - frontend
+      - backend
+
+  # Test Results Aggregator
+  test-reporter:
+    build:
+      context: .
+      dockerfile: tests/reporter/Dockerfile
+    volumes:
+      - ./tests/unit/test-results:/results/unit
+      - ./tests/property/test-results:/results/property
+      - ./tests/integration/test-results:/results/integration
+      - ./tests/e2e/test-results:/results/e2e
+      - ./test-report:/app/report
+    depends_on:
+      e2e-tests:
+        condition: service_completed_successfully
+    command: |
+      /bin/bash -c "
+        echo '=== Generating Test Report ===' &&
+        python /app/generate_report.py &&
+        echo '=== Test Report Generated ===' &&
+        echo '=== All Tests Passed Successfully! ===' &&
+        echo 'Test Summary:' &&
+        cat /app/report/summary.txt
+      "
+    profiles: ["test"]
+    networks:
+      - frontend
+      - backend
+
+  test-cleanup:
+    image: python:3.13.5-slim-bookworm
+    volumes:
+      - ./tests/unit/test-results:/results/unit
+      - ./tests/property/test-results:/results/property
+      - ./tests/integration/test-results:/results/integration
+      - ./tests/e2e/test-results:/results/e2e
+      - ./test-report:/app/report
+    command: |
+      /bin/bash -c "
+        echo '=== Cleaning Test Results ===' &&
+        rm -rf /results/unit/* &&
+        rm -rf /results/property/* &&
+        rm -rf /results/integration/* &&
+        rm -rf /results/e2e/* &&
+        rm -rf /app/report/* &&
+        echo '=== Tests Results Cleaned Successfully ==='
+      "
+    profiles: ["clean"]
 
 #  caddy:
 #    image: caddy:2.10.0-alpine

@@ -7,8 +7,7 @@ from sqlalchemy.orm import relationship
 
 class SurveyResponse(Base):
     __tablename__ = "survey_responses"
-
-    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     survey_id = Column(UUID(as_uuid=True), ForeignKey("surveys.id"), nullable=False)
     submitted_at = Column(DateTime(timezone=True), server_default=func.now())
     respondent_email = Column(String)

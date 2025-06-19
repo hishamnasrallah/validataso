@@ -1,59 +1,40 @@
-FROM python:3.13.5-slim-bookworm AS builder
+FROM python:3.13.5-slim-bookworm
 
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
+ENV GRANIAN_LOG_LEVEL=info \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app:/app/reflex \
+    VIRTUAL_ENV=/app/.venv \
+    HYPOTHESIS_PROFILE=none
 
+ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
+
+COPY pytest.ini ./reflex /app/
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y \
-    curl \
-    unzip \
-    git \
-    build-essential \
+    curl unzip \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
+RUN mkdir -p /app/test-results /app/tests/
+COPY tests/unit/ /app/tests/unit
+COPY tests/property/ /app/tests/property
+COPY tests/integration/ /app/tests/integration
 
-COPY pyproject.toml uv.lock ./
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
 
 RUN uv venv .venv && \
     . .venv/bin/activate && \
     uv sync --frozen && \
-    uv pip install reflex itsdangerous==2.2.0 email-validator
+    uv pip install --no-cache-dir -r /app/requirements.txt
 
-COPY . .
+RUN uv pip install --no-cache-dir -r /app/tests/unit/requirements.txt
+RUN uv pip install --no-cache-dir -r /app/tests/property/requirements.txt
+RUN uv pip install --no-cache-dir -r /app/tests/integration/requirements.txt
 
-FROM python:3.13.5-slim-bookworm
-
-ENV PYTHONPATH=/app
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
-ENV GRANIAN_LOG_LEVEL=info
-ENV PATH="/app/.venv/bin:$PATH"
-ENV VIRTUAL_ENV="/app/.venv"
-
-WORKDIR /app
-
-RUN apt-get update && apt-get install -y \
-    curl \
-    unzip \
-    git \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
-
-COPY --from=builder /app/.venv /app/.venv
-COPY --from=builder /app /app
-
-RUN . .venv/bin/activate && \
-    which reflex || uv pip install reflex && \
-    python -c "import itsdangerous; print('itsdangerous imported successfully')" || uv pip install itsdangerous==2.2.0 && \
-    python -c "import email_validator; print('email_validator imported successfully')" || uv pip install email-validator && \
-    reflex --version
+RUN reflex --version
 
 EXPOSE 8000
 EXPOSE 3000
 
-COPY --chmod=755 start.sh /app/start.sh
-
-CMD ["/app/start.sh"]
+CMD ["/bin/bash", "/app/start.sh"]

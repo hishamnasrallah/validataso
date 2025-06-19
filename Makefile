@@ -26,20 +26,19 @@ test-all: test-unit test-property test-integration test-e2e
 
 # Local testing
 test-unit:
-	@-docker-compose -f docker-compose.test.yml run --rm unit-tests
+	@-docker-compose --profile test run --rm unit-tests
 
 test-property:
-	@-docker-compose -f docker-compose.test.yml run --rm property-tests
+	@-docker-compose --profile test run --rm property-tests
 
 test-integration:
-	@-docker-compose -f docker-compose.test.yml up -d db-test app-under-test
-	@-docker-compose -f docker-compose.test.yml run --rm integration-tests
+	@-docker-compose --profile test run --rm integration-tests
 
 test-e2e:
-	@-docker-compose -f docker-compose.test.yml run --rm e2e-tests
+	@-docker-compose --profile test run --rm e2e-tests
 
 # Containerized testing
-test-container:
+#test-container:
 #	@echo "Starting comprehensive test pipeline..."
 #	@echo "This will run: Unit → Property → Integration → E2E tests"
 #	@echo ""
@@ -50,7 +49,7 @@ test-container:
 #	docker-compose -f docker-compose.test.yml run --rm property-tests
 #	@echo ""
 #	@echo "=== Step 3: Starting Application and Database ==="
-	docker-compose -f docker-compose.test.yml up -d db-test app-under-test
+#	docker-compose -f docker-compose.test.yml up -d db-test app-under-test
 #	@echo "Waiting for application to be ready..."
 #	@sleep 10
 #	@echo ""
@@ -60,13 +59,13 @@ test-container:
 #	@echo "=== Step 5: Running E2E Tests ==="
 #	docker-compose -f docker-compose.test.yml run --rm e2e-tests
 #	@echo ""
-	@echo "=== Step 6: Generating Test Report ==="
-	docker-compose -f docker-compose.test.yml run --rm test-reporter
-	@echo ""
-	@echo "=== Cleaning up ==="
-	docker-compose -f docker-compose.test.yml down
-	@echo ""
-	@echo "Test pipeline completed successfully! Check test-report/ for detailed results."
+#	@echo "=== Step 6: Generating Test Report ==="
+#	docker-compose -f docker-compose.test.yml run --rm test-reporter
+#	@echo ""
+#	@echo "=== Cleaning up ==="
+#	docker-compose -f docker-compose.test.yml down
+#	@echo ""
+#	@echo "Test pipeline completed successfully! Check test-report/ for detailed results."
 
 # Quick test commands for specific test types in containers
 test-e2e-docker:
@@ -83,29 +82,29 @@ test-report:
 
 # Docker management
 docker-build:
-	docker-compose -f docker-compose.test.yml build
+	docker-compose -f docker-compose.yml build -v
 
 docker-down:
-	docker-compose -f docker-compose.test.yml down -v
+	docker-compose -f docker-compose.yml down -v
 
 # Clean up
 test-clean:
 	@echo "Cleaning test artifacts..."
-	docker-compose -f docker-compose.test.yml up test-cleanup --abort-on-container-exit
-	docker-compose -f docker-compose.test.yml down -v --remove-orphans
+	docker-compose --profile clean up test-cleanup --abort-on-container-exit
+	docker-compose --profile clean down -v --remove-orphans
 	find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
 	rm -rf .pytest_cache/
 	rm -rf .coverage
 	rm -rf htmlcov/
 
 # Development helpers
-dev-setup:
-	@echo "Setting up development environment..."
-	pip install -r requirements.txt
-	pip install -r tests/unit/requirements.txt
-	pip install -r tests/property/requirements.txt
-	pip install -r tests/integration/requirements.txt
-	pip install -r tests/e2e/requirements.txt
+#dev-setup:
+#	@echo "Setting up development environment..."
+#	pip install -r requirements.txt
+#	pip install -r tests/unit/requirements.txt
+#	pip install -r tests/property/requirements.txt
+#	pip install -r tests/integration/requirements.txt
+#	pip install -r tests/e2e/requirements.txt
 
 # CI/CD integration
 ci-test:
