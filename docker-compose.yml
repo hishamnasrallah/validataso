@@ -212,18 +212,12 @@ services:
   test-cleanup:
     image: python:3.13.5-slim-bookworm
     volumes:
-      - ./tests/unit/test-results:/results/unit
-      - ./tests/property/test-results:/results/property
-      - ./tests/integration/test-results:/results/integration
-      - ./tests/e2e/test-results:/results/e2e
+      - ./test-results:/results
       - ./test-report:/app/report
     command: |
       /bin/bash -c "
         echo '=== Cleaning Test Results ===' &&
-        rm -rf /results/unit/* &&
-        rm -rf /results/property/* &&
-        rm -rf /results/integration/* &&
-        rm -rf /results/e2e/* &&
+        rm -rf /results/* &&
         rm -rf /app/report/* &&
         echo '=== Tests Results Cleaned Successfully ==='
       "
