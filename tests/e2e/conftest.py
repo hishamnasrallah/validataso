@@ -1,57 +1,15 @@
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, StaticPool
-from sqlalchemy.orm import sessionmaker
-from surveychat_app.db.session import Base, get_db
-from surveychat_app.main import api  # Your FastAPI application instance
-from surveychat_app.state import AppState
-from surveychat_app.models import Survey, Question
+import os
+from typing import Dict, Any
 
-# If main.api cannot be imported directly due to startup events or other issues,
-# you might need to construct a minimal app for testing or mock problematic parts.
-
-SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
-
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL,
-    connect_args={"check_same_thread": False},  # Needed for SQLite
-    poolclass=StaticPool,  # Use StaticPool for SQLite in-memory for tests
-)
-TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-
-# Apply migrations or create tables
-# Ensure all models are imported here so Base.metadata knows about them
-from surveychat_app.models.user import User  # noqa
-from surveychat_app.models.oauth import OAuthAccount  # noqa
-
-Base.metadata.create_all(bind=engine)
+# Base URL for testing - can be overridden by environment variable
+BASE_URL = os.environ.get("BASE_URL", "http://api:3000")
 
 
-@pytest.fixture(scope="function")
-def db_session():
-    connection = engine.connect()
-    transaction = connection.begin()
-    # Use the connection for the session
-    session = TestingSessionLocal(bind=connection)
-    yield session
-    session.close()
-    transaction.rollback()
-    connection.close()
-
-
-@pytest.fixture(scope="function")
-def client(db_session):
-    def override_get_db():
-        try:
-            yield db_session
-        finally:
-            # db_session.close() # Closing is handled by the db_session fixture
-            pass
-
-    api.dependency_overrides[get_db] = override_get_db
-    test_client = TestClient(api)
-    yield test_client
-    api.dependency_overrides.clear()  # Clean up overrides
+@pytest.fixture(scope="session")
+def base_url():
+    """Base URL for the application"""
+    return BASE_URL
 
 
 @pytest.fixture
@@ -59,7 +17,7 @@ def sample_survey_data():
     """Sample survey data for testing"""
     return {
         "title": "Test Survey",
-        "description": "A test survey for unit testing",
+        "description": "A test survey for Playwright testing",
         "welcome_title": "Welcome to Test Survey",
         "welcome_message": "Please complete this test survey",
         "thank_you_message": "Thank you for completing the survey",
@@ -103,54 +61,59 @@ def sample_survey_data():
     }
 
 
-@pytest.fixture
-def sample_response_data():
-    """Sample response data for testing"""
+# Pytest configuration
+def pytest_configure(config):
+    """Configure pytest with custom markers"""
+    config.addinivalue_line(
+        "markers", "playwright: mark test as a Playwright UI test"
+    )
+    config.addinivalue_line(
+        "markers", "e2e: mark test as an end-to-end test"
+    )
+    config.addinivalue_line(
+        "markers", "slow: mark test as slow running"
+    )
+
+
+# Configure browser for headed mode when running in VNC
+@pytest.fixture(scope="session")
+def browser_type_launch_args(browser_type_launch_args):
+    """Override browser launch args for VNC environment"""
+    import os
+    
+    args = {
+        **browser_type_launch_args,
+    }
+    
+    # If running in VNC environment, ensure browser is visible
+    if os.environ.get("DISPLAY"):
+        args["headless"] = False
+        args["args"] = ["--no-sandbox", "--disable-dev-shm-usage"]
+        
+        # Add slow motion for better visibility
+        if os.environ.get("PWDEBUG") == "1":
+            args["slow_mo"] = 1000
+        else:
+            args["slow_mo"] = 100
+    
+    return args
+
+
+# Configure pytest-playwright
+@pytest.fixture(scope="session")
+def browser_context_args(browser_context_args):
+    """Override browser context args to ignore HTTPS errors"""
     return {
-        "survey_id": "test-survey-id",
-        "responses": {
-            "q1": "John Doe",
-            "q2": 8,
-            "q3": "Blue"
-        },
-        "respondent_name": "John Doe",
-        "respondent_email": "john@example.com"
+        **browser_context_args,
+        "ignore_https_errors": True,
+        "viewport": {"width": 1280, "height": 720},
     }
 
 
-@pytest.fixture
-def app_state():
-    """Create an AppState instance for testing"""
-    return AppState()
-
-
-@pytest.fixture
-def sample_survey_model():
-    """Create a sample Survey model for testing"""
-    return Survey(
-        id="test-survey-id",
-        title="Test Survey",
-        description="A test survey",
-        welcome_title="Welcome",
-        welcome_message="Please take this survey",
-        thank_you_message="Thank you",
-        topic="testing",
-        is_published=True,
-        created_at="2024-01-01 00:00"
-    )
-
-
-@pytest.fixture
-def sample_question_model():
-    """Create a sample Question model for testing"""
-    return Question(
-        id="test-question-id",
-        question_text="Test question?",
-        question_type="text",
-        ordinal=1,
-        required=True,
-        description="A test question",
-        options=[],
-        min_value=1,
-        max_value=5
-    )
+@pytest.fixture(scope="session")
+def browser_type_launch_args(browser_type_launch_args):
+    """Override browser launch args"""
+    return {
+        **browser_type_launch_args,
+        "args": ["--disable-dev-shm-usage", "--no-sandbox"],
+    }

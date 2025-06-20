@@ -1,8 +1,0 @@
-pytest
-pytest-asyncio
-httpx
-sqlalchemy
-psycopg2-binary
-alembic
-factory-boy
-pytest-timeout

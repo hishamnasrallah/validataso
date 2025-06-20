@@ -44,7 +44,6 @@ def top_bar() -> rx.Component:
                 tab_button("Questions", "questions", "file-text"),
                 tab_button("Settings", "settings", "settings"),
                 tab_button("Preview", "preview", "eye"),
-                tab_button("Share", "share", "share-2"),
                 
                 rx.spacer(),
                 

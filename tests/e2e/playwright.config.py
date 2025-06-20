@@ -10,7 +10,7 @@ PLAYWRIGHT_CONFIG: Dict[str, Any] = {
     "test_timeout": 60000,
     
     # Base URL
-    "base_url": os.getenv("BASE_URL", "https://localhost:8000"),
+    "base_url": os.getenv("BASE_URL", "http://137.184.43.233:8000"),
     
     # Screenshot options
     "screenshot": {
