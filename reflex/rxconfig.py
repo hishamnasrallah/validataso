@@ -28,7 +28,6 @@ except ImportError:
     class StateManagerMode:
         DISK = "disk"
 
-
 app_name = str(os.getenv("REFLEX_APP_NAME", "surveychat_app"))
 app_module_import = None
 loglevel = LogLevel.DEBUG

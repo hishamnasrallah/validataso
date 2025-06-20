@@ -134,6 +134,8 @@ services:
       - POSTGRES_DB=${POSTGRES_DB:-surveychat}
       - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-surveychat}
       - TESTING=true
+      - SKIP_DB_INIT=true
+      - SKIP_MIGRATIONS=true
     depends_on:
       api:
         condition: service_healthy
@@ -151,35 +153,35 @@ services:
       - backend
 
   # E2E Tests Container (API + UI)
-  #e2e-tests:
-  #  build:
-  #    context: ./tests/e2e
-  #    dockerfile: Dockerfile
-  #  volumes:
-  #    - ./tests/e2e:/app/tests/e2e
-  #    - ./tests/e2e/screenshots:/app/screenshots
-  #    - ./test-results:/app/test-results
-  #  environment:
-  #    BASE_URL: "https://api:8000"
-  #    TESTING: "true"
-  #    PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
-  #  depends_on:
-  #    api:
-  #      condition: service_healthy
-  #  command: |
-  #    /bin/bash -c "
-  #      echo '=== Waiting for application to be fully ready ===' &&
-  #      for i in $(seq 1 30); do
-  #        curl -k https://api:8000/health/ready && break || sleep 2;
-  #      done &&
-  #      echo '=== Running E2E Tests ===' &&
-  #      pytest tests/e2e/ -v --tb=short --junit-xml=/app/test-results/e2e-results.xml -m 'e2e or playwright' &&
-  #      echo '=== E2E Tests Completed Successfully ==='
-  #    "
-  #  profiles: ["test"]
-  #  networks:
-  #    - frontend
-  #    - backend
+  e2e-tests:
+    build:
+      context: ./tests/e2e
+      dockerfile: Dockerfile
+    volumes:
+      - ./tests/e2e:/app/tests/e2e
+      - ./tests/e2e/screenshots:/app/screenshots
+      - ./test-results:/app/test-results
+    environment:
+      - BASE_URL=https://api:8000
+      - TESTING=true
+      - PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+    depends_on:
+      api:
+        condition: service_healthy
+    command: |
+      /bin/bash -c "
+        echo '=== Waiting for application to be fully ready ===' &&
+        for i in $(seq 1 30); do
+          curl -k https://api:8000/health/ready && break || sleep 2;
+        done &&
+        echo '=== Running E2E Tests ===' &&
+        pytest tests/e2e/ -v --tb=short --junit-xml=/app/test-results/e2e-results.xml -m 'e2e or playwright' &&
+        echo '=== E2E Tests Completed Successfully ==='
+      "
+    profiles: ["test"]
+    networks:
+      - frontend
+      - backend
 
   # Test Results Aggregator
   test-reporter:
@@ -192,9 +194,6 @@ services:
       - ./tests/integration/test-results:/results/integration
       - ./tests/e2e/test-results:/results/e2e
       - ./test-report:/app/report
-    depends_on:
-      e2e-tests:
-        condition: service_completed_successfully
     command: |
       /bin/bash -c "
         echo '=== Generating Test Report ===' &&
