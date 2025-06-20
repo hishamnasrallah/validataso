@@ -1,7 +1,14 @@
 import reflex as rx
 from typing import List, Optional
 
-class Question(rx.Base):
+# Fallback if reflex.Base is not available (e.g., newer Reflex versions)
+try:
+    _Base = rx.Base  # type: ignore[attr-defined]
+except AttributeError:  # pragma: no cover
+    from pydantic import BaseModel as _Base  # type: ignore
+
+
+class Question(_Base):
     """Question model for surveys"""
     id: str = ""
     question_text: str = ""

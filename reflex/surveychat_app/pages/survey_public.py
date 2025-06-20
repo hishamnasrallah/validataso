@@ -1,14 +1,13 @@
 import reflex as rx
 from typing import Dict, Any, List
-from ..state import AppState
-from ..models import Survey, Question
+from ..state import AppState, Survey, Question
 
 class PublicSurveyState(AppState):
     # Public survey state
     current_public_survey: Survey = Survey()
     current_public_questions: List[Question] = []
     survey_responses: Dict[str, Any] = {}
-    current_question_index: int = -1
+    public_question_index: int = -1
     public_survey_completed: bool = False
     survey_not_found: bool = False
     respondent_name: str = ""
@@ -34,67 +33,74 @@ class PublicSurveyState(AppState):
             return
         
         try:
-            response = requests.get(f"{self.API_URL}/surveys/{public_survey_id}", timeout=10)
+            # Use direct function calls instead of HTTP requests to avoid deadlocks
+            from surveychat_app.db.session import get_db
+            from surveychat_app.services import survey_service
             
-            if response.status_code == 200:
-                survey_data = response.json()
+            # Get database session
+            db = next(get_db())
+            
+            try:
+                # Get survey by ID directly
+                survey = survey_service.get_survey(db, public_survey_id)
+                
+                if not survey:
+                    self.survey_not_found = True
+                    self.log_debug(f"Survey {public_survey_id} not found")
+                    return
                 
                 # Check if survey is published
-                if not survey_data.get("is_published", False):
+                if not survey.is_published:
                     self.survey_not_found = True
                     self.log_debug(f"Survey {public_survey_id} is not published")
                     return
                 
                 # Load survey data
                 self.current_public_survey = Survey(
-                    id=survey_data.get("id", ""),
-                    title=survey_data.get("title", ""),
-                    description=survey_data.get("description", ""),
-                    welcome_title=survey_data.get("welcome_title", ""),
-                    welcome_message=survey_data.get("welcome_message", ""),
-                    thank_you_message=survey_data.get("thank_you_message", ""),
-                    topic=survey_data.get("topic", ""),
-                    is_published=survey_data.get("is_published", False)
+                    id=str(survey.id),
+                    title=survey.title,
+                    description=survey.description or "",
+                    welcome_title=survey.welcome_title or "",
+                    welcome_message=survey.welcome_message or "",
+                    thank_you_message=survey.thank_you_message or "",
+                    topic=survey.topic or "",
+                    is_published=survey.is_published
                 )
                 
-                # Load questions
-                questions_data = survey_data.get("questions", [])
-                if isinstance(questions_data, str):
-                    import json
-                    questions_data = json.loads(questions_data)
+                # Load questions from survey service
+                questions = survey_service.get_survey_questions(db, public_survey_id)
                 
                 self.current_public_questions = [
                     Question(
-                        id=q.get("id", ""),
-                        question_text=q.get("question_text", ""),
-                        question_type=q.get("question_type", "text"),
-                        ordinal=q.get("ordinal", 1),
-                        required=q.get("required", True),
-                        options=q.get("options", []),
-                        min_value=q.get("min_value"),
-                        max_value=q.get("max_value")
+                        id=str(q.id),
+                        question_text=q.question_text,
+                        question_type=q.question_type,
+                        ordinal=q.ordinal,
+                        required=q.required,
+                        options=q.options or [],
+                        min_value=q.min_value,
+                        max_value=q.max_value
                     )
-                    for q in questions_data
+                    for q in questions
                 ]
                 
                 # Sort questions by ordinal
                 self.current_public_questions.sort(key=lambda x: x.ordinal)
                 
                 # Reset state
-                self.current_question_index = -1  # Start with welcome screen
+                self.public_question_index = -1  # Start with welcome screen
                 self.survey_responses = {}
                 self.public_survey_completed = False
                 self.survey_not_found = False
                 
-                self.log_debug(f"Loaded public survey: {public_survey_id}")
+                self.log_debug(f"Loaded public survey via direct calls: {public_survey_id}")
                 
-            else:
-                self.survey_not_found = True
-                self.log_debug(f"Survey {public_survey_id} not found: {response.status_code}")
+            finally:
+                db.close()
                 
         except Exception as e:
             self.survey_not_found = True
-            self.log_debug(f"Error loading survey {public_survey_id}: {str(e)}")
+            self.log_debug(f"Error loading survey via direct calls {public_survey_id}: {str(e)}")
     
     def set_response(self, question_id: str, value: Any):
         """Set response for a question"""
@@ -103,13 +109,13 @@ class PublicSurveyState(AppState):
     
     def next_question(self):
         """Move to next question"""
-        if self.current_question_index < len(self.current_public_questions) - 1:
-            self.current_question_index += 1
+        if self.public_question_index < len(self.current_public_questions) - 1:
+            self.public_question_index += 1
     
     def prev_question(self):
         """Move to previous question"""
-        if self.current_question_index > 0:
-            self.current_question_index -= 1
+        if self.public_question_index > 0:
+            self.public_question_index -= 1
     
     def set_respondent_name(self, value: str):
         """Set respondent name"""
@@ -130,31 +136,38 @@ class PublicSurveyState(AppState):
         self.log_debug(f"Toggled checkbox {question_id}: {option}")
     
     def submit_survey_response(self):
-        """Submit the completed survey response"""
+        """Submit the completed survey response using direct function calls"""
         try:
-            import requests
+            # Use direct function calls instead of HTTP requests to avoid deadlocks
+            from surveychat_app.db.session import get_db
+            from surveychat_app.services import response_service
+            from surveychat_app.schemas.response import ResponseCreate
             
-            response_data = {
-                "survey_id": self.current_public_survey.id,
-                "responses": self.survey_responses,
-                "respondent_name": self.respondent_name if self.respondent_name else None,
-                "respondent_email": self.respondent_email if self.respondent_email else None
-            }
+            # Get database session
+            db = next(get_db())
             
-            response = requests.post(
-                f"{self.API_URL}/surveys/{self.current_public_survey.id}/responses",
-                json=response_data,
-                timeout=10
-            )
-            
-            if response.status_code == 200:
-                self.public_survey_completed = True
-                self.log_debug("Survey response submitted successfully")
-            else:
-                self.log_debug(f"Failed to submit response: {response.status_code}")
+            try:
+                response_data = ResponseCreate(
+                    survey_id=self.current_public_survey.id,
+                    responses=self.survey_responses,
+                    respondent_name=self.respondent_name if self.respondent_name else None,
+                    respondent_email=self.respondent_email if self.respondent_email else None
+                )
+                
+                # Create response using service
+                created_response = response_service.create_response(db, response_data)
+                
+                if created_response:
+                    self.public_survey_completed = True
+                    self.log_debug("Survey response submitted successfully via direct calls")
+                else:
+                    self.log_debug("Failed to submit response via direct calls")
+                    
+            finally:
+                db.close()
                 
         except Exception as e:
-            self.log_debug(f"Error submitting response: {str(e)}")
+            self.log_debug(f"Error submitting response via direct calls: {str(e)}")
 
 def render_question(state: PublicSurveyState, question: Question) -> rx.Component:
     """Render a single question based on its type"""
@@ -283,21 +296,21 @@ def survey_welcome_screen(state: PublicSurveyState) -> rx.Component:
 
 def survey_question_screen(state: PublicSurveyState) -> rx.Component:
     """Question screen showing current question"""
-    current_question = state.current_public_questions[state.current_question_index]
+    current_question = state.current_public_questions[state.public_question_index]
     
     return rx.center(
         rx.vstack(
             # Progress bar
             rx.vstack(
                 rx.hstack(
-                    rx.text(f"Question {state.current_question_index + 1} of {state.current_public_questions.length()}"),
+                    rx.text(f"Question {state.public_question_index + 1} of {state.current_public_questions.length()}"),
                     rx.spacer(),
-                    rx.text(f"{((state.current_question_index + 1) / state.current_public_questions.length() * 100):.0f}% Complete"),
+                    rx.text(f"{((state.public_question_index + 1) / state.current_public_questions.length() * 100):.0f}% Complete"),
                     width="100%",
                     justify="between"
                 ),
                 rx.progress(
-                    value=(state.current_question_index + 1) / state.current_public_questions.length() * 100,
+                    value=(state.public_question_index + 1) / state.current_public_questions.length() * 100,
                     width="100%",
                     height="8px",
                     color_scheme="blue"
@@ -328,11 +341,11 @@ def survey_question_screen(state: PublicSurveyState) -> rx.Component:
                     "Previous",
                     on_click=state.prev_question,
                     variant="outline",
-                    is_disabled=state.current_question_index == 0
+                    is_disabled=state.public_question_index == 0
                 ),
                 rx.spacer(),
                 rx.cond(
-                    state.current_question_index == state.current_public_questions.length() - 1,
+                    state.public_question_index == state.current_public_questions.length() - 1,
                     rx.button(
                         "Submit Survey",
                         on_click=state.submit_survey_response,
@@ -427,7 +440,7 @@ def public_survey() -> rx.Component:
                 PublicSurveyState.public_survey_completed,
                 survey_complete_screen(PublicSurveyState),
                 rx.cond(
-                    PublicSurveyState.current_question_index == -1,
+                    PublicSurveyState.public_question_index == -1,
                     survey_welcome_screen(PublicSurveyState),
                     survey_question_screen(PublicSurveyState)
                 )

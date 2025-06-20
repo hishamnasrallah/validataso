@@ -34,8 +34,16 @@ def register_user(user: UserCreate, db: Session = Depends(get_db)):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Email already registered",
         )
-    created_user = user_service.create_user(db=db, user=user)
-    return created_user
+    
+    try:
+        created_user = user_service.create_user(db=db, user=user)
+        return created_user
+    except ValueError as e:
+        # Handle password validation errors
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(e),
+        )
 
 
 @router.post("/token", response_model=Token, tags=["auth"])
@@ -92,18 +100,18 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
         token_data = await oauth.google.authorize_access_token(request)
     except Exception as e:
         # Redirect to frontend with error
-        frontend_url = "https://localhost:8000/?auth_error=auth_failed"
+        frontend_url = "http://137.184.43.233:8000/?auth_error=auth_failed"
         return RedirectResponse(url=frontend_url)
 
     if not token_data:
         # Redirect to frontend with error
-        frontend_url = "https://localhost:8000/?auth_error=no_token"
+        frontend_url = "http://137.184.43.233:8000/?auth_error=no_token"
         return RedirectResponse(url=frontend_url)
 
     user_info = token_data.get("userinfo")
     if not user_info or not user_info.get("sub") or not user_info.get("email"):
         # Redirect to frontend with error
-        frontend_url = "https://localhost:8000/?auth_error=invalid_user"
+        frontend_url = "http://137.184.43.233:8000/?auth_error=invalid_user"
         return RedirectResponse(url=frontend_url)
 
     expires_at_timestamp = token_data.get("expires_at")
@@ -123,7 +131,7 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
 
     if not db_user:
         # Redirect to frontend with error
-        frontend_url = "https://localhost:8000/?auth_error=user_creation_failed"
+        frontend_url = "http://137.184.43.233:8000/?auth_error=user_creation_failed"
         return RedirectResponse(url=frontend_url)
 
     # Create internal JWT tokens for the user
@@ -135,7 +143,7 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
     encoded_access_token = urllib.parse.quote(app_access_token)
     encoded_refresh_token = urllib.parse.quote(app_refresh_token)
     
-    frontend_url = f"https://localhost:8000/?access_token={encoded_access_token}&refresh_token={encoded_refresh_token}&token_type=bearer&auth_success=true"
+    frontend_url = f"http://137.184.43.233:8000/?access_token={encoded_access_token}&refresh_token={encoded_refresh_token}&token_type=bearer&auth_success=true"
     return RedirectResponse(url=frontend_url)
 
 

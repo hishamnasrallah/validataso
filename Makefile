@@ -2,6 +2,9 @@
 
 .PHONY: help test-all test-unit test-property test-integration test-e2e test-report test-clean
 
+
+PROJECT_NAME := $(shell basename "$(PWD)")
+
 # Default target
 help:
 	@echo "Surveychat Testing Pipeline"
@@ -37,36 +40,6 @@ test-integration:
 test-e2e:
 	@-docker-compose --profile test run --rm e2e-tests
 
-# Containerized testing
-#test-container:
-#	@echo "Starting comprehensive test pipeline..."
-#	@echo "This will run: Unit → Property → Integration → E2E tests"
-#	@echo ""
-#	@echo "=== Step 1: Running Unit Tests ==="
-#	docker-compose -f docker-compose.test.yml run --rm unit-tests
-#	@echo ""
-#	@echo "=== Step 2: Running Property Tests ==="
-#	docker-compose -f docker-compose.test.yml run --rm property-tests
-#	@echo ""
-#	@echo "=== Step 3: Starting Application and Database ==="
-#	docker-compose -f docker-compose.test.yml up -d db-test app-under-test
-#	@echo "Waiting for application to be ready..."
-#	@sleep 10
-#	@echo ""
-#	@echo "=== Step 4: Running Integration Tests ==="
-#	docker-compose -f docker-compose.test.yml run --rm integration-tests
-#	@echo ""
-#	@echo "=== Step 5: Running E2E Tests ==="
-#	docker-compose -f docker-compose.test.yml run --rm e2e-tests
-#	@echo ""
-#	@echo "=== Step 6: Generating Test Report ==="
-#	docker-compose -f docker-compose.test.yml run --rm test-reporter
-#	@echo ""
-#	@echo "=== Cleaning up ==="
-#	docker-compose -f docker-compose.test.yml down
-#	@echo ""
-#	@echo "Test pipeline completed successfully! Check test-report/ for detailed results."
-
 # Quick test commands for specific test types in containers
 test-e2e-docker:
 	docker-compose -f docker-compose.test.yml up --build db-test app-under-test e2e-tests --abort-on-container-exit
@@ -82,10 +55,19 @@ test-report:
 
 # Docker management
 docker-build:
-	docker-compose -f docker-compose.yml build -v
+	docker compose build -v --no-cache
+
+docker-up:
+	docker compose up -d --no-cache
 
 docker-down:
-	docker-compose -f docker-compose.yml down -v
+	docker compose down
+
+docker-clean:
+	@-docker-compose down
+	@-docker image rm validata/api:latest
+	docker volume rm ${PROJECT_NAME}_pgdata
+	
 
 # Clean up
 test-clean:
@@ -96,15 +78,6 @@ test-clean:
 	rm -rf .pytest_cache/
 	rm -rf .coverage
 	rm -rf htmlcov/
-
-# Development helpers
-#dev-setup:
-#	@echo "Setting up development environment..."
-#	pip install -r requirements.txt
-#	pip install -r tests/unit/requirements.txt
-#	pip install -r tests/property/requirements.txt
-#	pip install -r tests/integration/requirements.txt
-#	pip install -r tests/e2e/requirements.txt
 
 # CI/CD integration
 ci-test:
