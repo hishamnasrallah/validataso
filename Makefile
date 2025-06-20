@@ -2,9 +2,6 @@
 
 .PHONY: help test-all test-unit test-property test-integration test-e2e test-report test-clean
 
-
-PROJECT_NAME := $(shell basename "$(PWD)")
-
 # Default target
 help:
 	@echo "Surveychat Testing Pipeline"
@@ -13,32 +10,89 @@ help:
 	@echo "Available commands:"
 	@echo "  make help             - Print this screen"
 	@echo "  make test-all         - Run complete containerized test pipeline"
-	@echo "  make test-unit        - Run unit tests locally (includes reflex tests)"
+	@echo "  make test-unit        - Run unit tests in Docker container"
+	@echo "  make test-unit-local  - Run unit tests locally from current directory (excludes integration tests)"
+	@echo "  make test-unit-all    - Run all tests locally including integration tests (requires API running)"
 	@echo "  make test-property    - Run property-based tests locally"
 	@echo "  make test-integration - Run integration tests locally"
 	@echo "  make test-e2e         - Run e2e tests locally"
 	@echo "  make test-report      - View test report (after test-all)"
 	@echo "  make test-clean       - Clean test artifacts and containers"
 	@echo ""
+	@echo "Playwright commands:"
+	@echo "  make test-playwright        - Run Playwright tests (headless)"
+	@echo "  make test-playwright-headed - Run Playwright tests (visible browser)"
+	@echo "  make test-playwright-vnc    - Run tests with VNC viewer (http://localhost:6080/vnc.html)"
+	@echo "  make test-playwright-demo   - Interactive demo menu"
+	@echo "  make test-ai-survey        - Run AI survey creation tests"
+	@echo "  make test-ai-survey-demo   - Run AI survey demo (slow motion)"
+	@echo ""
 	@echo "Docker commands:"
-	@echo "  make docker-build     - Build all test containers"
-	@echo "  make docker-down      - Stop and remove test containers"
+	@echo "  make docker-build     - Build all containers (fresh build)"
+	@echo "  make docker-up        - Start all services in background"
+	@echo "  make docker-down      - Stop all services and remove volumes"
+	@echo "  make docker-restart   - Restart all services"
+	@echo "  make docker-logs      - Show logs (follow mode)"
+	@echo "  make docker-ps        - Show container status"
+	@echo "  make docker-prune     - Clean up unused Docker resources"
+	@echo "  make docker-prune-all - DANGER: Remove ALL Docker data"
+	@echo ""
+	@echo "Development shortcuts:"
+	@echo "  make dev              - Start development environment"
+	@echo "  make dev-clean        - Clean development environment"
+	@echo "  make fresh-start      - Complete rebuild and restart"
+	@echo "  make status           - Check service health"
 	@echo ""
 
 test-all: test-unit test-property test-integration test-e2e
 
-# Local testing
+# Docker-based testing
 test-unit:
-	@-docker-compose --profile test run --rm unit-tests
+	@echo "🧪 Running unit tests in Docker container..."
+	@-docker-compose --profile test run --rm --build unit-tests
+
+test-unit-local:
+	@echo "🧪 Running unit tests in current directory (reflex)..."
+	@python -m pytest reflex/ -v --tb=short --maxfail=1 -m 'not (e2e or playwright or integration)' --ignore=test_live_headful.py --ignore=test_live_playwright.py --ignore=test_websocket_final.py || echo "Unit tests completed with issues"
+
+test-unit-all:
+	@echo "🧪 Running all tests including integration tests..."
+	@python -m pytest reflex/ -v --tb=short --maxfail=1 -m 'not (e2e or playwright)' --ignore=test_live_headful.py --ignore=test_live_playwright.py --ignore=test_websocket_final.py || echo "Unit tests completed with issues"
 
 test-property:
-	@-docker-compose --profile test run --rm property-tests
+	@-docker-compose --profile test run --rm --build property-tests
 
 test-integration:
-	@-docker-compose --profile test run --rm integration-tests
+	@-docker-compose --profile test run --rm --build -e TESTING=true integration-tests
 
 test-e2e:
-	@-docker-compose --profile test run --rm e2e-tests
+	@-docker-compose --profile test run --rm --build e2e-tests
+
+# Playwright specific targets
+test-playwright:
+	@echo "🎭 Running Playwright tests (headless mode)..."
+	@./tests/e2e/run_playwright_tests.sh
+
+test-playwright-headed:
+	@echo "👀 Running Playwright tests (headed mode)..."
+	@./tests/e2e/run_playwright_tests.sh --headed
+
+test-playwright-vnc:
+	@echo "🖥️  Running Playwright tests with VNC viewer..."
+	@chmod +x tests/e2e/run_playwright_tests_vnc.sh
+	@./tests/e2e/run_playwright_tests_vnc.sh
+
+test-playwright-demo:
+	@echo "🎬 Running Playwright demo..."
+	@./tests/e2e/run_demo.sh
+
+test-ai-survey:
+	@echo "🤖 Running AI Survey Creation tests..."
+	@./tests/e2e/run_playwright_tests.sh --ai-survey
+
+test-ai-survey-demo:
+	@echo "🎪 Running AI Survey Creation demo (headed)..."
+	@./tests/e2e/run_playwright_tests.sh --ai-survey --demo
 
 # Quick test commands for specific test types in containers
 test-e2e-docker:
@@ -55,19 +109,67 @@ test-report:
 
 # Docker management
 docker-build:
-	docker compose build -v --no-cache
+	@echo "🔨 Building all containers..."
+	docker-compose -f docker-compose.yml build --no-cache
 
 docker-up:
-	docker compose up -d --no-cache
+	@echo "🚀 Starting all services..."
+	docker-compose up -d
+	@echo "✅ Services started. Check status with 'docker-compose ps'"
 
 docker-down:
-	docker compose down
+	@echo "🛑 Stopping all services..."
+	docker-compose down -v --remove-orphans
+	@echo "✅ All services stopped and volumes removed"
 
-docker-clean:
-	@-docker-compose down
-	@-docker image rm validata/api:latest
-	docker volume rm ${PROJECT_NAME}_pgdata
-	
+docker-restart: docker-down docker-up
+	@echo "♻️  Services restarted"
+
+docker-logs:
+	@echo "📋 Showing logs (Ctrl+C to exit)..."
+	docker-compose logs -f
+
+docker-ps:
+	@echo "📊 Current container status:"
+	@docker-compose ps
+
+docker-prune:
+	@echo "🧹 Pruning Docker system..."
+	@echo "This will remove:"
+	@echo "  - All stopped containers"
+	@echo "  - All networks not used by containers"
+	@echo "  - All dangling images"
+	@echo "  - All build cache"
+	@read -p "Continue? [y/N] " -n 1 -r; \
+	echo ""; \
+	if [[ $$REPLY =~ ^[Yy]$$ ]]; then \
+		docker system prune -af --volumes; \
+		echo "✅ Docker system pruned"; \
+	else \
+		echo "❌ Prune cancelled"; \
+	fi
+
+docker-prune-all: docker-down
+	@echo "⚠️  AGGRESSIVE PRUNE - This will remove EVERYTHING!"
+	@echo "This includes:"
+	@echo "  - All containers (running or stopped)"
+	@echo "  - All images (including tagged ones)"
+	@echo "  - All volumes"
+	@echo "  - All networks"
+	@echo "  - All build cache"
+	@read -p "Are you SURE? [y/N] " -n 1 -r; \
+	echo ""; \
+	if [[ $$REPLY =~ ^[Yy]$$ ]]; then \
+		docker stop $$(docker ps -aq) 2>/dev/null || true; \
+		docker rm $$(docker ps -aq) 2>/dev/null || true; \
+		docker rmi $$(docker images -aq) 2>/dev/null || true; \
+		docker volume rm $$(docker volume ls -q) 2>/dev/null || true; \
+		docker network rm $$(docker network ls -q) 2>/dev/null || true; \
+		docker system prune -af --volumes; \
+		echo "✅ Complete Docker cleanup done"; \
+	else \
+		echo "❌ Aggressive prune cancelled"; \
+	fi
 
 # Clean up
 test-clean:
@@ -78,6 +180,28 @@ test-clean:
 	rm -rf .pytest_cache/
 	rm -rf .coverage
 	rm -rf htmlcov/
+
+# Development shortcuts
+dev: docker-up
+	@echo "🚀 Development environment ready!"
+	@echo "API: http://localhost:8000"
+	@echo "Frontend: http://localhost:3000"
+	@echo "Database: localhost:5432"
+	@echo ""
+	@echo "Run 'make docker-logs' to see logs"
+
+dev-clean: docker-down docker-prune
+	@echo "🧹 Development environment cleaned"
+
+fresh-start: docker-prune-all docker-build docker-up
+	@echo "🎉 Fresh development environment started!"
+
+# Quick status check
+status: docker-ps
+	@echo ""
+	@echo "🔍 Checking service health..."
+	@docker-compose exec -T api curl -sf http://localhost:8000/health/live > /dev/null 2>&1 && echo "✅ API is healthy" || echo "❌ API is not responding"
+	@docker-compose exec -T db pg_isready -U postgres > /dev/null 2>&1 && echo "✅ Database is ready" || echo "❌ Database is not ready"
 
 # CI/CD integration
 ci-test:
