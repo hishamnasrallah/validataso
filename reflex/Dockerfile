@@ -28,10 +28,6 @@ RUN uv venv .venv && \
     uv sync --frozen && \
     uv pip install --no-cache-dir -r /app/requirements.txt
 
-RUN uv pip install --no-cache-dir -r /app/tests/unit/requirements.txt
-RUN uv pip install --no-cache-dir -r /app/tests/property/requirements.txt
-RUN uv pip install --no-cache-dir -r /app/tests/integration/requirements.txt
-
 RUN reflex --version
 
 EXPOSE 8000
