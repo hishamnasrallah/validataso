@@ -22,16 +22,13 @@ import socket
 import sys
 import resource
 from .models import Survey, Question
-import re
-import time
-from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
 # API configuration
 API_URL: str = "http://localhost:8000/api"  # Updated to match docker-compose
 
-class Survey(BaseModel):
+class Survey(rx.Base):
     """Survey model with metadata and welcome page"""
     id: str = ""
     title: str = ""
@@ -43,7 +40,7 @@ class Survey(BaseModel):
     created_at: str = ""
     is_published: bool = False
 
-class Question(BaseModel):
+class Question(rx.Base):
     """Question model for type safety"""
     id: Optional[str] = None
     question_text: str = ""
@@ -55,31 +52,23 @@ class Question(BaseModel):
     min_value: Optional[int] = None  # For rating/number questions
     max_value: Optional[int] = None  # For rating/number questions
 
-class DebugLog(BaseModel):
+class DebugLog(rx.Base):
     """Debug log entry"""
     timestamp: str
     message: str
     data: Optional[Dict] = None
 
-class ChatMessage(BaseModel):
+class ChatMessage(rx.Base):
     """Chat message model"""
     role: str  # "user" or "assistant"
     content: str
     message_type: str = "text"  # "text", "question", "question_list"
     question_data: Optional[Dict] = None  # For question messages
 
-# Fallback base class for when rx.State is not available
-try:
-    _StateBase = rx.State
-except AttributeError:
-    # Create a simple base class when rx.State is not available (e.g., in tests)
-    class _StateBase:
-        pass
-
-class AppState(_StateBase):
+class AppState(rx.State):
     """Main application state combining all functionality"""
     # API configuration
-    API_URL: str = os.getenv("API_URL", "http://localhost:8000/api/v1")
+    API_URL: str = "http://localhost:8000/api"
     
     # Authentication
     is_authenticated: bool = False
@@ -103,16 +92,15 @@ class AppState(_StateBase):
     current_survey_tab: str = "questions"  # questions, settings, preview, share
     
     # Survey management
-    current_survey: Survey = None
+    current_survey: Survey = Survey()
     current_survey_id: str = ""
     current_survey_public_url: str = ""
     survey_topic: str = ""
-    survey_questions: List[Question] = None
-    saved_surveys: List[Survey] = None
-    current_question_index: int = 0
+    survey_questions: List[Question] = []
+    saved_surveys: List[Survey] = []
     
     # Response data for analysis
-    response_data: List[Dict] = None
+    response_data: List[Dict] = []
     selected_survey_for_responses: str = ""
     
     # User settings
@@ -140,7 +128,7 @@ class AppState(_StateBase):
     profile_edit_mode: bool = False
     
     # Chat
-    chat_history: List[ChatMessage] = None
+    chat_history: List[ChatMessage] = []
     current_message: str = ""
     processing: bool = False
     send_debounce_time: float = 0.0  # Prevent rapid submissions
@@ -148,26 +136,24 @@ class AppState(_StateBase):
     show_typing_indicator: bool = False
     
     # Thinking sections expansion tracking
-    thinking_sections_expanded: Dict[str, bool] = None
+    thinking_sections_expanded: Dict[str, bool] = {}
     
     # UI Refresh mechanism for background thread synchronization
     ui_refresh_counter: int = 0
     _background_processing_complete: bool = False
-    # Added for tests expecting direct manipulation of these flags
-    _use_sync_processing: bool = False
     
     # Survey Navigation and Form State
     survey_step: int = 0  # 0 = welcome, 1+ = question numbers
     show_welcome: bool = True
     survey_completed: bool = False
-    answers: Dict[str, Any] = None  # question_id -> answer
+    answers: Dict[str, Any] = {}  # question_id -> answer
     survey_id: str = ""
     
     # AI Provider and Model Selection
     current_ai_provider: str = "ollama"  # ollama, openai, anthropic, custom
     current_model: str = "deepseek-r1:latest"
     model_selector_open: bool = False
-    available_providers: List[str] = None
+    available_providers: List[str] = ["ollama", "openai", "anthropic", "custom"]
     
     # API Keys (encrypted/hashed in real implementation)
     openai_api_key: str = ""
@@ -177,45 +163,43 @@ class AppState(_StateBase):
     use_own_api_key: bool = False
     
     # Available models by provider
-    ollama_models: List[str] = None
-    openai_models: List[str] = None
-    anthropic_models: List[str] = None
-    custom_models: List[str] = None  # User-defined models
+    ollama_models: List[str] = ["deepseek-r1:latest", "llama3.2:latest", "qwen2.5:latest", "codellama:latest"]
+    openai_models: List[str] = ["gpt-4o", "gpt-4o-mini", "gpt-3.5-turbo", "o1-preview", "o1-mini"]
+    anthropic_models: List[str] = ["claude-3-5-sonnet-20241022", "claude-3-5-haiku-20241022", "claude-3-opus-20240229"]
+    custom_models: List[str] = []  # User-defined models
     
     # Question approval tracking
-    question_approvals: Dict[str, bool] = None  # question_id -> approved/rejected
+    question_approvals: Dict[str, bool] = {}  # question_id -> approved/rejected
     current_question_batch_id: str = ""  # Track current batch of questions for bulk actions
     
     # Advanced AI Generation System
     survey_meta_prompt_id: str = ""  # Track meta prompt creation
     generation_retry_count: int = 0
     max_generation_retries: int = 5
-    generation_strategies: List[str] = None
+    generation_strategies: List[str] = ["structured_json", "conversational", "step_by_step", "example_based", "simple_prompt"]
     current_generation_strategy: str = ""
     generation_status: str = "idle"  # idle, creating_meta, generating, retrying, failed, completed
-    pending_questions_batch: List[Question] = None  # Questions awaiting approval
+    pending_questions_batch: List[Question] = []  # Questions awaiting approval
     approved_questions_count: int = 0
     rejected_questions_count: int = 0
     
     # UI Sync and Status Tracking
     ui_sync_id: str = ""  # Track UI state changes
-    background_task_status: Dict[str, str] = None  # task_id -> status
-    status_updates: List[str] = None  # Real-time status messages
+    background_task_status: Dict[str, str] = {}  # task_id -> status
+    status_updates: List[str] = []  # Real-time status messages
     
     # Debug
-    debug_logs: List[DebugLog] = None
+    debug_logs: List[DebugLog] = []
     show_debug: bool = False
     
     # App status
     status_message: str = "Initialized"
-    _state_version: int = 0
     
     def _trigger_ui_refresh(self):
         """Force UI refresh by updating counter - fixes background thread sync issue"""
         try:
             self.ui_refresh_counter += 1
             self._background_processing_complete = True
-            # Don't assign to self._trigger_ui_refresh as it overwrites the method
             self.log_debug(f"UI refresh triggered (counter: {self.ui_refresh_counter})")
         except Exception as e:
             self.log_error(f"UI refresh trigger failed: {str(e)}")
@@ -296,206 +280,119 @@ class AppState(_StateBase):
             raise
 
     def login(self, form_data: dict):
-        """Handle user login."""
-        self.auth_error = ""
-        email = form_data.get("email")
-        password = form_data.get("password")
-
-        if not email or not password or not email.strip() or not password.strip():
-            self.auth_error = "Email and password are required"
-            return False
-
-        self.log_debug(f"Login method called with form_data: {form_data}")
-        self.log_debug(f"Extracted email: {email}, password length: {len(password)}")
-
-        # In a real app, this would be a secure API call.
-        # For this example, we simulate a call.
-        
-        # Always use direct function calls to avoid deadlocks
-        # Only use HTTP requests in very specific testing scenarios
-        use_direct_call = True
-        testing_mode = os.getenv("TESTING", "false").lower() == "true"
-        
-        # Only use HTTP requests if explicitly requested for test mocking
-        if testing_mode and os.getenv("FORCE_HTTP_REQUESTS", "false").lower() == "true":
-            use_direct_call = False  # Use HTTP requests only when explicitly requested for testing
-
-
-        self.log_debug(f"Using direct function calls instead of HTTP requests: {use_direct_call}")
-
-        if use_direct_call:
+        """Login user by calling FastAPI functions directly (no HTTP)"""
+        try:
+            logger.info(f"Login method called with form_data: {form_data}")
+            email = form_data.get("email", "").strip()
+            password = form_data.get("password", "").strip()
+            logger.info(f"Extracted email: {email}, password length: {len(password)}")
+            
+            if not email or not password:
+                self.auth_error = "Email and password are required"
+                logger.error("Missing email or password")
+                return
+            
+            logger.info("Using direct function calls instead of HTTP requests")
+            
+            # Import FastAPI dependencies directly
+            from fastapi.security import OAuth2PasswordRequestForm
+            from surveychat_app.db.session import get_db
+            from surveychat_app.services import user_service
+            from surveychat_app.core import security
+            
+            # Create form data object
+            class MockFormData:
+                def __init__(self, username, password):
+                    self.username = username
+                    self.password = password
+            
+            form_data_obj = MockFormData(email, password)
+            
             try:
-                # Use direct function calls instead of HTTP requests to avoid deadlocks
-                from surveychat_app.db.session import get_db
-                from surveychat_app.services import user_service
-                from surveychat_app.core.security import create_access_token, create_refresh_token
-                
                 # Get database session
                 db = next(get_db())
                 
-                try:
-                    # Get user by email
-                    user = user_service.get_user_by_email(db, email)
-                    
-                    if user and user_service.verify_password(password, user.hashed_password):
-                        # Create tokens
-                        access_token = create_access_token(data={"sub": user.email})
-                        refresh_token = create_refresh_token(data={"sub": user.email})
-                        
-                        self.is_authenticated = True
-                        self.access_token = access_token
-                        self.refresh_token = refresh_token
-                        self.user_email = email
-                        self.auth_error = ""
-                        self.log_debug("Direct login successful")
-                        return True
-                    else:
-                        self.auth_error = "Invalid credentials"
-                        self.log_warning("Direct login failed: Invalid credentials")
-                        return False
-                finally:
-                    db.close()
-
-            except Exception as e:
-                self.auth_error = f"Login failed: {str(e)}"
-                self.log_error(f"Direct login failed: {e}")
-                return False
+                # Call user service directly
+                user = user_service.get_user_by_email(db, email=email)
+                if not user or not user_service.verify_password(password, user.hashed_password):
+                    self.auth_error = "Incorrect email or password"
+                    logger.error(f"Authentication failed for {email}: Invalid credentials")
+                    return
                 
-        else:
-            try:
-                # Use HTTP requests for testing mode
-                response = requests.post(
-                    f"{self.API_URL}/auth/token",
-                    data={"username": email, "password": password}
-                )
+                # Create tokens directly
+                access_token = security.create_access_token(data={"sub": user.email})
+                refresh_token = security.create_refresh_token(data={"sub": user.email})
                 
-                if response.status_code == 200:
-                    token_data = response.json()
-                    access_token = token_data.get("access_token", "")
-                    refresh_token = token_data.get("refresh_token", "")
-                    
-                    # Validate that required tokens are present
-                    if not access_token or not refresh_token:
-                        self.auth_error = "Login failed: Missing required tokens in response"
-                        self.log_error("HTTP login failed: Missing tokens")
-                        return False
-                    
-                    self.is_authenticated = True
-                    self.access_token = access_token
-                    self.refresh_token = refresh_token
-                    self.user_email = email
-                    self.auth_error = ""
-                    self.log_debug("HTTP login successful")
-                    return True
-                else:
-                    response.raise_for_status()
-                    
+                # Success
+                self.access_token = access_token
+                self.refresh_token = refresh_token
+                self.is_authenticated = True
+                self.user_email = email
+                self.auth_error = ""
+                logger.info(f"User {email} logged in successfully (direct function call)")
+                return
+                
             except Exception as e:
-                # Handle both HTTPError and other exceptions
-                if "HTTPError" in str(type(e)) or "HTTPError" in str(e):
-                    self.auth_error = f"Login failed: {str(e)}"
-                    self.log_error(f"HTTP login failed: {e}")
-                    return False
-                else:
-                    self.auth_error = f"Login failed: {e}"
-                    self.log_error(f"HTTP login failed: {e}")
-                    return False
-
+                logger.error(f"Direct function call failed: {str(e)}")
+                self.auth_error = f"Authentication failed: {str(e)}"
+                return
+                
+        except Exception as e:
+            self.auth_error = f"Login failed: {str(e)}"
+            logger.error(f"Login failed for {email}: {str(e)}")
+            logger.exception("Full login error details:")
+    
     def register(self, form_data: dict):
-        """Handle new user registration."""
-        self.auth_error = ""
-        email = form_data.get("email")
-        password = form_data.get("password")
-
-        if not email or not password or not email.strip() or not password.strip():
-            self.auth_error = "Email and password are required"
-            return False
-
-        self.log_debug(f"Register method called with form_data: {form_data}")
-        self.log_debug(f"Extracted email: {email}, password length: {len(password)}")
-        
-        # Always use direct function calls to avoid deadlocks
-        # Only use HTTP requests in very specific testing scenarios
-        use_direct_call = True
-        testing_mode = os.getenv("TESTING", "false").lower() == "true"
-        
-        # Only use HTTP requests if explicitly requested for test mocking
-        if testing_mode and os.getenv("FORCE_HTTP_REQUESTS", "false").lower() == "true":
-            use_direct_call = False  # Use HTTP requests only when explicitly requested for testing
-
-        self.log_debug(f"Using direct function calls for registration instead of HTTP requests: {use_direct_call}")
-        print(f"DEBUG REGISTER: use_direct_call={use_direct_call}, testing_mode={testing_mode}")
-        print(f"DEBUG REGISTER: TESTING={os.getenv('TESTING')}, FRONTEND_ONLY={os.getenv('FRONTEND_ONLY')}")
-
-        if use_direct_call:
+        """Register new user by calling FastAPI functions directly (no HTTP)"""
+        try:
+            logger.info(f"Register method called with form_data: {form_data}")
+            email = form_data.get("email", "").strip()
+            password = form_data.get("password", "").strip()
+            logger.info(f"Extracted email: {email}, password length: {len(password)}")
+            
+            if not email or not password:
+                self.auth_error = "Email and password are required"
+                logger.error("Missing email or password for registration")
+                return
+            
+            logger.info("Using direct function calls for registration instead of HTTP requests")
+            
+            # Import FastAPI dependencies directly
+            from surveychat_app.db.session import get_db
+            from surveychat_app.services import user_service
+            from surveychat_app.schemas.user import UserCreate
+            
             try:
-                # Use direct function calls instead of HTTP requests to avoid deadlocks
-                from surveychat_app.db.session import get_db
-                from surveychat_app.services import user_service
-                from surveychat_app.schemas.user import UserCreate
-                
                 # Get database session
                 db = next(get_db())
                 
-                try:
-                    # Check if user already exists
-                    existing_user = user_service.get_user_by_email(db, email)
-                    if existing_user:
-                        self.auth_error = "Email already registered"
-                        self.log_warning("Direct auth registration failed: Email already exists")
-                        return False
-                    
-                    # Create new user
-                    user_data = UserCreate(email=email, password=password)
-                    new_user = user_service.create_user(db, user_data)
-                    
-                    if new_user:
-                        self.log_debug("Direct auth registration successful")
-                        # Optionally auto-login the user after successful registration
-                        self.is_authenticated = True
-                        self.user_email = email
-                        return True
-                    else:
-                        self.auth_error = "Registration failed"
-                        return False
-                finally:
-                    db.close()
-
+                # Check if user already exists
+                existing_user = user_service.get_user_by_email(db, email=email)
+                if existing_user:
+                    self.auth_error = "Email already registered"
+                    logger.error(f"Registration failed for {email}: Email already exists")
+                    return
+                
+                # Create user directly
+                user_create = UserCreate(email=email, password=password, role="user")
+                created_user = user_service.create_user(db=db, user=user_create)
+                
+                # Success
+                self.auth_error = ""
+                logger.info(f"User {email} registered successfully (direct function call)")
+                return  # Reflex handlers should return None
+                
             except Exception as e:
-                self.auth_error = f"Registration failed: {e}"
-                self.log_error(f"Direct auth registration failed: {e}")
-                return False
-        else:
-            try:
-                # Use HTTP requests for testing mode
-                print(f"DEBUG REGISTER: Taking HTTP request path")
-                print(f"DEBUG REGISTER: API_URL={self.API_URL}")
-                
-                url = f"{self.API_URL}/auth/users/"
-                payload = {"email": email, "password": password, "role": "user"}
-                print(f"DEBUG REGISTER: Making POST to {url} with {payload}")
-                
-                response = requests.post(url, json=payload)
-                
-                print(f"DEBUG REGISTER: Response status: {response.status_code}")
-                if response.status_code in [200, 201]:  # Accept both 200 and 201 as success
-                    self.log_debug("HTTP registration successful")
-                    self.auth_error = ""
-                    return True
-                else:
-                    response.raise_for_status()
-                    
-            except Exception as e:
-                # Handle both HTTPError and other exceptions
-                if "HTTPError" in str(type(e)) or "HTTPError" in str(e):
-                    self.auth_error = f"Registration failed: {str(e)}"
-                    self.log_error(f"HTTP registration failed: {e}")
-                    return False
-                else:
-                    self.auth_error = f"Registration failed: {e}"
-                    self.log_error(f"HTTP registration failed: {e}")
-                    return False
-
+                logger.error(f"Direct registration function call failed: {str(e)}")
+                self.auth_error = f"Registration failed: {str(e)}"
+                return
+                        
+        except Exception as e:
+            self.auth_error = f"Registration failed: {str(e)}"
+            logger.error(f"Registration failed for {email}: {str(e)}")
+            logger.exception("Full registration error details:")
+            return  # Reflex handlers should return None
+    
     def logout(self):
         """Logout user and reset state"""
         self.access_token = ""
@@ -526,8 +423,7 @@ class AppState(_StateBase):
                 return
             
             # Check if Google OAuth is configured
-            google_client_id = os.getenv("GOOGLE_CLIENT_ID", "")
-            if not google_client_id or google_client_id == "YOUR_GOOGLE_CLIENT_ID":
+            if not settings.GOOGLE_CLIENT_ID or settings.GOOGLE_CLIENT_ID == "YOUR_GOOGLE_CLIENT_ID":
                 self.auth_error = "Google OAuth not configured. Please set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in environment variables."
                 logger.error("Google OAuth credentials not configured")
                 return
@@ -537,8 +433,8 @@ class AppState(_StateBase):
             
             # Build Google OAuth URL
             google_auth_params = {
-                'client_id': google_client_id,
-                'redirect_uri': os.getenv("GOOGLE_REDIRECT_URI", "https://localhost:8000/api/v1/auth/google/callback"),
+                'client_id': settings.GOOGLE_CLIENT_ID,
+                'redirect_uri': settings.GOOGLE_REDIRECT_URI,
                 'scope': 'openid email profile',
                 'response_type': 'code',
                 'state': oauth_state,
@@ -558,13 +454,16 @@ class AppState(_StateBase):
             self.auth_error = ""
             self.status_message = "Google OAuth initiated. Please complete authentication in your browser and return to the app."
             
-            # Open browser for OAuth (disabled in testing mode)
-            if os.getenv("TESTING", "false").lower() != "true":
-                webbrowser.open(google_auth_url)
-                logger.info(f"Opened browser for OAuth: {google_auth_url}")
-            else:
-                # In testing mode, don't open browser but log the URL
-                logger.info(f"OAuth URL generated (testing mode, browser disabled): {google_auth_url}")
+            # Open the OAuth URL in browser
+            def open_browser():
+                try:
+                    webbrowser.open(google_auth_url)
+                    logger.info("Opened Google OAuth URL in browser")
+                except Exception as e:
+                    logger.error(f"Failed to open browser: {str(e)}")
+            
+            # Open browser in separate thread to avoid blocking
+            threading.Thread(target=open_browser, daemon=True).start()
             
             # Start polling for OAuth completion
             self.start_oauth_polling()
@@ -646,7 +545,7 @@ class AppState(_StateBase):
         try:
             email = user_info.get('email')
             name = user_info.get('name')
-            google_id = user_info.get('sub') or user_info.get('id')  # Google uses 'sub' for user ID
+            google_id = user_info.get('id')
             
             logger.info(f"Completing Google login for user: {email}")
             logger.info("Using direct function calls for Google OAuth completion instead of HTTP requests")
@@ -672,9 +571,10 @@ class AppState(_StateBase):
                     db=db,
                     email=email,
                     provider="google",
-                    provider_uid=google_id,
+                    provider_user_id=google_id,
                     access_token=google_tokens.get('access_token'),
                     refresh_token=google_tokens.get('refresh_token'),
+                    name=name,
                     expires_at=oauth_expires_at,
                 )
                 
@@ -783,10 +683,6 @@ class AppState(_StateBase):
     # Survey management methods
     def add_question(self, question_text: str = "New question...", question_type: str = "multiple_choice"):
         """Add a new question to the survey"""
-        # Initialize survey_questions if None
-        if self.survey_questions is None:
-            self.survey_questions = []
-            
         new_question = Question(
             id=str(uuid.uuid4()),
             question_text=question_text,
@@ -798,10 +694,6 @@ class AppState(_StateBase):
     
     def update_question(self, index: int, text: str, qtype: str):
         """Update question at index"""
-        # Initialize survey_questions if None
-        if self.survey_questions is None:
-            self.survey_questions = []
-            
         if 0 <= index < len(self.survey_questions):
             self.survey_questions[index].question_text = text
             self.survey_questions[index].question_type = qtype
@@ -860,43 +752,22 @@ class AppState(_StateBase):
             logger.info(f"Added option '{option_text}' to question {question_index + 1}")
     
     def delete_question(self, index: int):
-        """Delete question from survey and reorder ordinals"""
-        # Initialize survey_questions if None
-        if self.survey_questions is None:
-            self.survey_questions = []
-            
+        """Delete question at index"""
         if 0 <= index < len(self.survey_questions):
-            del self.survey_questions[index]
+            deleted_q = self.survey_questions.pop(index)
+            # Update ordinals
             for i, q in enumerate(self.survey_questions):
                 q.ordinal = i + 1
-            self.log_info(f"Deleted question at index {index}")
-
+            logger.info(f"Deleted question: {deleted_q.question_text}")
+    
     def reset_survey(self):
-        """Reset the current survey state."""
+        """Reset survey state"""
         self.current_survey = Survey()
-        self.current_survey_id = ""
-        self.survey_topic = ""
         self.survey_questions = []
-        self.current_question_index = 0
-        self.log_info("Survey state reset")
+        logger.info("Survey state reset")
     
     def generate_questions(self, topic: str) -> List[Question]:
-        """Generate a list of questions for a given topic."""
-        if not topic:
-            raise Exception("Topic is required to generate questions")
-        
-        # Initialize current_survey if None
-        if self.current_survey is None:
-            self.current_survey = Survey()
-            
-        self.current_survey.topic = topic
-        if os.getenv("TESTING", "false").lower() == "true":
-            return [
-                Question(id="q_1", question_text=f"How satisfied are you with {topic}?", question_type="rating", ordinal=1, min_value=1, max_value=5),
-                Question(id="q_2", question_text=f"Which aspects of {topic} do you use most?", question_type="multiple_choice", ordinal=2, options=["Option A", "Option B", "Option C"]),
-                Question(id="q_3", question_text=f"Any additional feedback about {topic}?", question_type="text", ordinal=3)
-            ]
-        
+        """Generate survey questions using AI with robust fallback"""
         try:
             self.log_info(f"Generating questions for topic: {topic}")
             
@@ -930,11 +801,11 @@ class AppState(_StateBase):
     
     def _create_question_generation_prompt(self, topic: str) -> str:
         """Create a structured prompt for AI to generate survey questions"""
-        return f"""You need to generate survey questions about "{topic}" and return them as a JSON array.
+        return f"""You MUST generate survey questions about "{topic}" in STRICT JSON format.
 
-Feel free to think through your approach if it helps you create better questions. Your response should include a valid JSON array of survey questions.
+CRITICAL: Your response must be ONLY a valid JSON array. NO other text, NO explanations, NO thinking tags.
 
-The JSON format should be:
+Example format:
 [
   {{
     "question_text": "How satisfied are you with {topic}?",
@@ -956,7 +827,7 @@ The JSON format should be:
   }}
 ]
 
-Requirements for each question:
+Generate 8-12 questions with these requirements:
 - question_text: Clear, engaging question (string)
 - question_type: "multiple_choice", "text", "rating", "yes_no", "email", or "number"
 - description: Help text (string, can be empty "")
@@ -964,104 +835,31 @@ Requirements for each question:
 - options: Array for multiple_choice, empty array [] for others
 - min_value/max_value: Numbers for rating/number types, null for others
 
-Generate 8-12 diverse and thoughtful questions about: {topic}
+Topic: {topic}
 
-Make sure your response includes a valid JSON array that I can parse."""
-
-    def _clean_ai_response_for_json(self, response: str) -> str:
-        """Clean AI response to extract valid JSON by removing thinking tags and non-JSON content"""
-        if not response:
-            return ""
-        
-        response = response.strip()
-        
-        # Remove thinking tags and their content
-        response = re.sub(r'<think>.*?</think>', '', response, flags=re.DOTALL | re.IGNORECASE)
-        
-        # Remove any HTML-like tags
-        response = re.sub(r'<[^>]+>', '', response)
-        
-        # Look for JSON array patterns more aggressively
-        # Find the first '[' and last ']' that could contain valid JSON
-        json_start = -1
-        json_end = -1
-        bracket_count = 0
-        in_string = False
-        escape_next = False
-        
-        for i, char in enumerate(response):
-            if escape_next:
-                escape_next = False
-                continue
-                
-            if char == '\\':
-                escape_next = True
-                continue
-                
-            if char == '"' and not escape_next:
-                in_string = not in_string
-                continue
-                
-            if not in_string:
-                if char == '[':
-                    if json_start == -1:
-                        json_start = i
-                    bracket_count += 1
-                elif char == ']':
-                    bracket_count -= 1
-                    if bracket_count == 0 and json_start != -1:
-                        json_end = i
-                        break
-        
-        if json_start != -1 and json_end != -1:
-            potential_json = response[json_start:json_end + 1].strip()
-            
-            # Validate it's actually JSON
-            try:
-                json.loads(potential_json)
-                return potential_json
-            except json.JSONDecodeError:
-                pass
-        
-        # If no valid JSON array found, try simpler extraction
-        # Look for content between first [ and last ]
-        start_idx = response.find('[')
-        end_idx = response.rfind(']')
-        
-        if start_idx != -1 and end_idx != -1 and start_idx < end_idx:
-            return response[start_idx:end_idx + 1].strip()
-        
-        # Last resort: return cleaned response
-        return response.strip()
+RESPOND WITH ONLY THE JSON ARRAY - NO OTHER TEXT:"""
 
     def _parse_ai_questions_response(self, ai_response: str, topic: str) -> List[Question]:
         """Parse AI response into Question objects"""
         try:
-            # Validate input
-            if not ai_response:
-                logger.error("AI response is empty or None")
-                raise Exception("No JSON array found in AI response")
-            
             # Clean the response to extract JSON
             response_text = ai_response.strip()
-            logger.debug(f"Processing AI response (length: {len(response_text)}): {response_text[:200]}...")
             
-            # Clean the response to remove thinking tags and extract JSON
-            clean_json = self._clean_ai_response_for_json(response_text)
-            logger.debug(f"Cleaned JSON (length: {len(clean_json)}): {clean_json[:200]}...")
-            
-            if not clean_json:
-                logger.error("No JSON content found after cleaning")
-                raise Exception("No JSON array found in AI response")
-            
-            # Try to parse the cleaned JSON
+            # Try to parse as JSON first
             try:
-                questions_data = json.loads(clean_json)
-                logger.debug("Successfully parsed cleaned JSON")
-            except json.JSONDecodeError as e:
-                logger.error(f"JSON parsing failed even after cleaning: {str(e)}")
-                logger.error(f"Cleaned JSON: {clean_json[:500]}...")
-                raise Exception("AI response was not valid JSON")
+                # If the entire response is JSON, parse it directly
+                questions_data = json.loads(response_text)
+                json_text = response_text
+            except json.JSONDecodeError:
+                # Find JSON array in response
+                start_idx = response_text.find('[')
+                end_idx = response_text.rfind(']') + 1
+                
+                if start_idx == -1 or end_idx == 0:
+                    raise Exception("No JSON array found in AI response")
+                
+                json_text = response_text[start_idx:end_idx]
+                questions_data = json.loads(json_text)
             
             if not isinstance(questions_data, list):
                 raise Exception("Expected JSON array of questions")
@@ -1119,7 +917,6 @@ Make sure your response includes a valid JSON array that I can parse."""
     
     def _set_survey_metadata(self, topic: str):
         """Set survey metadata based on topic"""
-        self.current_survey.topic = topic
         self.current_survey.title = f"{topic.title()} Survey"
         self.current_survey.description = f"Share your thoughts and experiences about {topic}"
         self.current_survey.welcome_title = f"Welcome to our {topic.title()} Survey!"
@@ -1173,17 +970,13 @@ We appreciate your time and participation.
     def quick_start_customer_feedback(self):
         """Quick start for customer feedback survey"""
         try:
-            # Set survey topic in both locations for compatibility
-            topic = "Customer Feedback"
-            survey_id = str(uuid.uuid4())
-            self.survey_topic = topic
-            self.current_survey.topic = topic
-            self.current_survey.id = survey_id
-            self.current_survey_id = survey_id
+            # Set survey topic directly
+            self.current_survey.topic = "Customer Feedback"
+            self.current_survey.id = str(uuid.uuid4())
             
             # Generate questions directly
-            questions = self.generate_questions(topic)
-            self.survey_questions = questions  # Use all generated questions
+            questions = self.generate_questions("Customer Feedback")
+            self.survey_questions = questions[:5]  # Start with 5 questions
             
             # Add questions to chat as individual messages
             self.add_questions_to_chat(self.survey_questions)
@@ -1195,17 +988,13 @@ We appreciate your time and participation.
     def quick_start_employee_survey(self):
         """Quick start for employee survey"""
         try:
-            # Set survey topic in both locations for compatibility
-            topic = "Employee Experience"
-            survey_id = str(uuid.uuid4())
-            self.survey_topic = topic
-            self.current_survey.topic = topic
-            self.current_survey.id = survey_id
-            self.current_survey_id = survey_id
+            # Set survey topic directly
+            self.current_survey.topic = "Employee Experience"
+            self.current_survey.id = str(uuid.uuid4())
             
             # Generate questions directly
-            questions = self.generate_questions(topic)
-            self.survey_questions = questions  # Use all generated questions
+            questions = self.generate_questions("Employee Experience")
+            self.survey_questions = questions[:5]  # Start with 5 questions
             
             # Add questions to chat as individual messages
             self.add_questions_to_chat(self.survey_questions)
@@ -1217,10 +1006,6 @@ We appreciate your time and participation.
     # Debug methods
     def log_debug(self, message: str, data: Optional[Dict] = None):
         """Add debug log entry"""
-        # Initialize debug_logs if None
-        if self.debug_logs is None:
-            self.debug_logs = []
-            
         timestamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:-3]
         log_entry = DebugLog(timestamp=timestamp, message=message, data=data)
         self.debug_logs.append(log_entry)
@@ -1231,10 +1016,6 @@ We appreciate your time and participation.
     
     def log_info(self, message: str, data: Optional[Dict] = None):
         """Add info log entry"""
-        # Initialize debug_logs if None
-        if self.debug_logs is None:
-            self.debug_logs = []
-            
         timestamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:-3]
         log_entry = DebugLog(timestamp=timestamp, message=f"INFO: {message}", data=data)
         self.debug_logs.append(log_entry)
@@ -1245,10 +1026,6 @@ We appreciate your time and participation.
     
     def log_error(self, message: str, data: Optional[Dict] = None):
         """Add error log entry"""
-        # Initialize debug_logs if None
-        if self.debug_logs is None:
-            self.debug_logs = []
-            
         timestamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:-3]
         log_entry = DebugLog(timestamp=timestamp, message=f"ERROR: {message}", data=data)
         self.debug_logs.append(log_entry)
@@ -1259,10 +1036,6 @@ We appreciate your time and participation.
     
     def log_warning(self, message: str, data: Optional[Dict] = None):
         """Add warning log entry"""
-        # Initialize debug_logs if None
-        if self.debug_logs is None:
-            self.debug_logs = []
-            
         timestamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:-3]
         log_entry = DebugLog(timestamp=timestamp, message=f"WARNING: {message}", data=data)
         self.debug_logs.append(log_entry)
@@ -1387,10 +1160,6 @@ We appreciate your time and participation.
     
     def toggle_thinking_expanded(self, thinking_id: str):
         """Toggle expansion of a thinking section"""
-        # Initialize thinking_sections_expanded if None
-        if self.thinking_sections_expanded is None:
-            self.thinking_sections_expanded = {}
-            
         current_state = self.thinking_sections_expanded.get(thinking_id, False)
         self.thinking_sections_expanded[thinking_id] = not current_state
 
@@ -1402,78 +1171,32 @@ We appreciate your time and participation.
         self.log_debug("User settings updated", kwargs)
 
     def load_saved_surveys(self):
-        """Load all surveys using direct calls by default, HTTP requests only when explicitly requested"""
+        """Load all surveys from the API"""
         try:
-            # Check if we're in testing mode
-            testing_mode = os.getenv("TESTING", "false").lower() == "true" or 'pytest' in sys.modules
+            response = requests.get(f"{self.API_URL}/surveys", timeout=10)
             
-            if testing_mode:
-                # Use HTTP requests for testing (can be mocked)
-                self.log_debug("Loading surveys via HTTP requests (testing mode)")
-                try:
-                    import requests  # Imported locally to keep test patching simple
-                    response = requests.get(f"{self.API_URL}/surveys", headers=self.get_auth_headers(), timeout=10)
-                    if response.status_code == 200:
-                        survey_data = response.json()
-                        self.saved_surveys = [
-                            Survey(
-                                id=str(s.get("id", "")),
-                                title=s.get("title", ""),
-                                description=s.get("description", ""),
-                                welcome_title=s.get("welcome_title", ""),
-                                welcome_message=s.get("welcome_message", ""),
-                                thank_you_message=s.get("thank_you_message", ""),
-                                topic=s.get("topic", ""),
-                                is_published=s.get("is_published", False),
-                                created_at=s.get("created_at", "")
-                            )
-                            for s in survey_data
-                        ]
-                        self.log_debug(f"Loaded {len(self.saved_surveys)} surveys via HTTP")
-                    else:
-                        self.log_debug(f"HTTP request failed with status {response.status_code}")
-                        self.saved_surveys = []
-                except Exception as e:
-                    self.log_debug(f"Error loading surveys via HTTP: {str(e)}")
-                    self.saved_surveys = []
+            if response.status_code == 200:
+                survey_data = response.json()
+                self.saved_surveys = [
+                    Survey(
+                        id=s["id"],
+                        title=s["title"],
+                        description=s["description"],
+                        welcome_title=s["welcome_title"],
+                        welcome_message=s["welcome_message"],
+                        thank_you_message=s["thank_you_message"],
+                        topic=s["topic"],
+                        is_published=s["is_published"],
+                        created_at=s["created_at"][:16].replace("T", " ")
+                    )
+                    for s in survey_data
+                ]
+                self.log_debug(f"Loaded {len(self.saved_surveys)} surveys")
             else:
-                # Use direct function calls instead of HTTP requests to avoid deadlocks
-                from surveychat_app.db.session import get_db
-                from surveychat_app.services import survey_service
-                
-                # Get database session
-                db = next(get_db())
-                
-                try:
-                    # Get surveys for current user
-                    if self.user_email:
-                        surveys = survey_service.get_user_surveys(db, self.user_email)
-                        self.saved_surveys = [
-                            Survey(
-                                id=str(s.id),
-                                title=s.title,
-                                description=s.description or "",
-                                welcome_title=s.welcome_title or "",
-                                welcome_message=s.welcome_message or "",
-                                thank_you_message=s.thank_you_message or "",
-                                topic=s.topic or "",
-                                is_published=s.is_published,
-                                created_at=s.created_at.strftime("%Y-%m-%d %H:%M") if s.created_at else ""
-                            )
-                            for s in surveys
-                        ]
-                        self.log_debug(f"Loaded {len(self.saved_surveys)} surveys via direct calls")
-                    else:
-                        # No user logged in, use mock data
-                        self.saved_surveys = []
-                        self.log_debug("No user logged in, loaded empty survey list")
-                finally:
-                    db.close()
+                self.log_debug(f"Failed to load surveys: {response.status_code}")
                 
         except Exception as e:
             self.log_debug(f"Error loading surveys: {str(e)}")
-            # Fallback to empty list
-            self.saved_surveys = []
     
     def load_response_data(self, survey_id: str):
         """Load response data for a specific survey"""
@@ -1701,76 +1424,71 @@ We appreciate your time and participation.
             self.log_debug(f"Error selecting survey by title: {str(e)}")
 
     def save_current_survey(self):
-        """Save the current survey to database using direct calls by default, HTTP requests only when explicitly requested"""
+        """Save the current survey to database"""
         try:
             if not self.current_survey.title:
                 self.current_survey.title = f"Survey {len(self.saved_surveys) + 1}"
-
+            
             if not self.current_survey.id:
                 self.current_survey.id = str(uuid.uuid4())
                 self.current_survey.created_at = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-
-            questions_json = [q.model_dump() for q in self.current_survey.questions]
-
+            
+            # Convert questions to JSON for storage
+            questions_json = [
+                {
+                    "id": q.id or str(uuid.uuid4()),
+                    "question_text": q.question_text,
+                    "question_type": q.question_type,
+                    "ordinal": q.ordinal,
+                    "required": q.required,
+                    "description": q.description,
+                    "options": q.options,
+                    "min_value": q.min_value,
+                    "max_value": q.max_value
+                }
+                for q in self.survey_questions
+            ]
+            
+            # Save to database via API
             survey_data = {
                 "id": self.current_survey.id,
                 "title": self.current_survey.title,
                 "description": self.current_survey.description,
-                "questions": questions_json,
-                "created_at": self.current_survey.created_at,
+                "welcome_title": self.current_survey.welcome_title,
+                "welcome_message": self.current_survey.welcome_message,
+                "thank_you_message": self.current_survey.thank_you_message,
+                "topic": self.current_survey.topic,
+                "is_published": self.current_survey.is_published,
+                "questions": questions_json
             }
-
-            testing_mode = os.getenv("TESTING", "false").lower() == "true" or 'pytest' in sys.modules
-
-            if testing_mode:
-                self.log_debug("Saving survey via HTTP requests (testing mode)")
-                try:
-                    import requests
-                    if any(s.id == self.current_survey.id for s in self.saved_surveys):
-                        # Update existing survey
-                        response = requests.put(f"{self.API_URL}/surveys/{self.current_survey.id}", 
-                                              json=survey_data, headers=self.get_auth_headers(), timeout=10)
-                    else:
-                        # Create new survey
-                        response = requests.post(f"{self.API_URL}/surveys", 
-                                               json=survey_data, headers=self.get_auth_headers(), timeout=10)
-                    
-                    response.raise_for_status()
-                    
-                    # Update local state
-                    if not any(s.id == self.current_survey.id for s in self.saved_surveys):
-                        self.saved_surveys.append(self.current_survey)
-                    
-                    self.log_debug(f"Survey {self.current_survey.id} saved via HTTP")
-                    
-                except Exception as e:
-                    self.log_error(f"Error saving survey via HTTP: {str(e)}")
+            
+            # Make API call to save survey
+            response = requests.post(f"{self.API_URL}/surveys", json=survey_data, timeout=10)
+            
+            if response.status_code == 200:
+                # Update the survey in saved_surveys list
+                survey_updated = False
+                for i, survey in enumerate(self.saved_surveys):
+                    if survey.id == self.current_survey.id:
+                        self.saved_surveys[i] = self.current_survey
+                        survey_updated = True
+                        break
+                
+                if not survey_updated:
+                    self.saved_surveys.append(self.current_survey)
+                
+                self.log_debug(f"Survey saved successfully: {self.current_survey.id}")
+                self.status_message = "Survey saved successfully"
+                return True
             else:
-                # Use direct database calls
-                from surveychat_app.db.session import get_db
-                from surveychat_app.services import survey_service
+                self.log_debug(f"Failed to save survey: {response.status_code}")
+                self.status_message = f"Failed to save survey: {response.status_code}"
+                return False
                 
-                db = next(get_db())
-                
-                try:
-                    user = self.get_user_from_token()
-                    if user and user.id:
-                        survey_service.save_survey(db, user.id, survey_data)
-                        
-                        # Update local state
-                        if not any(s.id == self.current_survey.id for s in self.saved_surveys):
-                            self.saved_surveys.append(self.current_survey)
-                        else: # update existing
-                            for i, s in enumerate(self.saved_surveys):
-                                if s.id == self.current_survey.id:
-                                    self.saved_surveys[i] = self.current_survey
-                                    break
-
-                        self.log_debug(f"Survey {self.current_survey.id} saved via direct call")
-                finally:
-                    db.close()
         except Exception as e:
-            self.log_error(f"Error saving survey: {str(e)}")
+            self.log_debug(f"Error saving survey: {str(e)}")
+            self.status_message = f"Error saving survey: {str(e)}"
+            return False
 
     def publish_survey(self):
         """Publish the current survey to make it live"""
@@ -2063,10 +1781,6 @@ We appreciate your time and participation.
     def add_message(self, role: str, content: str, message_type: str = "text", question_data: Optional[Dict] = None):
         """Add a message to chat history"""
         try:
-            # Initialize chat_history if None
-            if self.chat_history is None:
-                self.chat_history = []
-                
             message = ChatMessage(
                 role=role,
                 content=content,
@@ -2136,6 +1850,8 @@ We appreciate your time and participation.
     
     def handle_chat_submit(self):
         """Handle chat message submission with instant feedback"""
+        import time
+        
         try:
             # Debounce rapid submissions
             current_time = time.time()
@@ -2187,12 +1903,8 @@ We appreciate your time and participation.
                 # Parse AI response for thinking tags and questions
                 self._parse_and_process_ai_response(ai_response, user_message)
                 
-                # NEW: Trigger survey generation logic (advanced or simple) based on user message
-                self.process_survey_generation(user_message, ai_response)
-                
                 # Clear processing state and trigger final refresh
                 self.processing = False
-                self.show_typing_indicator = False  # Ensure indicator is cleared
                 self._mark_background_processing_complete()
                 self._trigger_ui_refresh()
                 
@@ -2203,7 +1915,6 @@ We appreciate your time and participation.
                 error_msg = self._get_error_message(str(e))
                 self.add_message("assistant", f"❌ **Error:** {error_msg}")
                 self.processing = False
-                self.show_typing_indicator = False  # Ensure indicator cleared on error
                 self._mark_background_processing_complete()
                 self._trigger_ui_refresh()
             
@@ -2481,7 +2192,7 @@ We appreciate your time and participation.
             
         except Exception as e:
             self.log_error(f"Survey generation processing failed: {str(e)}")
-
+    
     def _extract_topic_from_input(self, user_input: str) -> str:
         """Extract survey topic from user input"""
         try:
@@ -2493,9 +2204,7 @@ We appreciate your time and participation.
                 "questions about ",
                 "create survey about ",
                 "make survey about ",
-                "generate survey about ",
-                "a survey on ",
-                "survey for ",
+                "generate survey about "
             ]
             
             for pattern in about_patterns:
@@ -2506,21 +2215,16 @@ We appreciate your time and participation.
                     
                     # Clean up the topic (remove punctuation at the end)
                     topic = topic.rstrip(".,!?;:")
+                    
                     return topic
-
-            # Handle "create a X survey" pattern
-            match = re.search(r"(create|make|build|generate)\s+(a|an)\s+(.+)\s+survey", user_lower)
-            if match:
-                topic = match.group(3).strip()
-                return topic.rstrip(".,!?;:")
-
+            
             # If no specific pattern found, return empty
             return ""
             
         except Exception as e:
             self.log_error(f"Topic extraction failed: {str(e)}")
             return ""
-
+    
     def add_questions_to_chat(self, questions: List[Question]):
         """Add generated questions to chat with approval interface"""
         try:
@@ -2625,20 +2329,12 @@ We appreciate your time and participation.
     
     def set_answer(self, answer: Any):
         """Set answer for current question"""
-        # Initialize answers if None
-        if self.answers is None:
-            self.answers = {}
-            
         current_q = self.get_current_question()
         if current_q and current_q.id:
             self.answers[current_q.id] = answer
     
     def get_answer(self) -> Any:
         """Get answer for current question"""
-        # Initialize answers if None
-        if self.answers is None:
-            self.answers = {}
-            
         current_q = self.get_current_question()
         if current_q and current_q.id:
             return self.answers.get(current_q.id)
@@ -2646,20 +2342,12 @@ We appreciate your time and participation.
     
     def clear_answer(self):
         """Clear answer for current question"""
-        # Initialize answers if None
-        if self.answers is None:
-            self.answers = {}
-            
         current_q = self.get_current_question()
         if current_q and current_q.id and current_q.id in self.answers:
             del self.answers[current_q.id]
     
     def is_question_answered(self, question_id: str) -> bool:
         """Check if a question is answered (non-empty)"""
-        # Initialize answers if None
-        if self.answers is None:
-            self.answers = {}
-            
         answer = self.answers.get(question_id)
         if answer is None:
             return False
@@ -2801,10 +2489,6 @@ We appreciate your time and participation.
     def approve_question(self, question_id: str):
         """Approve a specific question"""
         try:
-            # Initialize question_approvals if None
-            if self.question_approvals is None:
-                self.question_approvals = {}
-                
             self.question_approvals[question_id] = True
             self.log_info(f"Question approved: {question_id}")
             self.set_status_message("Question approved!")
@@ -2817,10 +2501,6 @@ We appreciate your time and participation.
     def reject_question(self, question_id: str):
         """Reject a specific question"""
         try:
-            # Initialize question_approvals if None
-            if self.question_approvals is None:
-                self.question_approvals = {}
-                
             self.question_approvals[question_id] = False
             self.log_info(f"Question rejected: {question_id}")
             self.set_status_message("Question rejected")
@@ -2833,14 +2513,6 @@ We appreciate your time and participation.
     def approve_all_questions(self):
         """Approve all questions in the current batch"""
         try:
-            # Initialize question_approvals if None
-            if self.question_approvals is None:
-                self.question_approvals = {}
-                
-            # Initialize survey_questions if None
-            if self.survey_questions is None:
-                self.survey_questions = []
-                
             approved_count = 0
             
             # Approve all questions in the current survey
@@ -2916,23 +2588,11 @@ We appreciate your time and participation.
     
     def get_approval_status(self, question_id: str) -> Optional[bool]:
         """Get approval status for a question (True=approved, False=rejected, None=not voted)"""
-        # Initialize question_approvals if None
-        if self.question_approvals is None:
-            self.question_approvals = {}
-            
         return self.question_approvals.get(question_id)
     
     def get_approval_summary(self) -> Dict[str, int]:
         """Get summary of approvals for current questions"""
         try:
-            # Initialize question_approvals if None
-            if self.question_approvals is None:
-                self.question_approvals = {}
-                
-            # Initialize survey_questions if None
-            if self.survey_questions is None:
-                self.survey_questions = []
-                
             approved_count = 0
             rejected_count = 0
             pending_count = 0
@@ -2990,13 +2650,13 @@ We appreciate your time and participation.
     def get_available_models(self) -> List[str]:
         """Get available models for current provider"""
         if self.current_ai_provider == "ollama":
-            return self.ollama_models if self.ollama_models is not None else ["deepseek-r1:latest", "llama3.2:latest", "qwen2.5:latest", "codellama:latest"]
+            return self.ollama_models
         elif self.current_ai_provider == "openai":
-            return self.openai_models if self.openai_models is not None else ["gpt-4o", "gpt-4o-mini", "gpt-3.5-turbo", "o1-preview", "o1-mini"]
+            return self.openai_models
         elif self.current_ai_provider == "anthropic":
-            return self.anthropic_models if self.anthropic_models is not None else ["claude-3-5-sonnet-20241022", "claude-3-5-haiku-20241022", "claude-3-opus-20240229"]
+            return self.anthropic_models
         elif self.current_ai_provider == "custom":
-            return self.custom_models if self.custom_models is not None else []
+            return self.custom_models
         return []
     
     def set_openai_api_key(self, key: str):
@@ -3023,10 +2683,6 @@ We appreciate your time and participation.
     
     def add_custom_model(self, model_name: str):
         """Add a custom model name"""
-        # Initialize custom_models if None
-        if self.custom_models is None:
-            self.custom_models = []
-            
         if model_name.strip() and model_name not in self.custom_models:
             self.custom_models.append(model_name.strip())
     
@@ -3063,14 +2719,14 @@ We appreciate your time and participation.
             return "DeepSeek R1"
         elif "llama" in model:
             if "llama3.2" in model:
-                return "Llama 32"
+                return "Llama 3.2"
             elif "llama3" in model:
                 return "Llama 3"
             else:
                 return "Llama " + model.split(":")[0].replace("llama", "").replace(".", "")
         elif "qwen" in model:
             if "qwen2.5" in model:
-                return "Qwen 25"
+                return "Qwen 2.5"
             elif "qwen2" in model:
                 return "Qwen 2"
             else:
@@ -3095,17 +2751,13 @@ We appreciate your time and participation.
             raise e
     
     def _call_ollama(self, message: str) -> str:
-        """Helper to call Ollama, using direct import for frontend-only mode"""
-        try:
-            from surveychat_app.api.chat import call_ollama_directly
-            return call_ollama_directly(message, self.current_model or settings.OLLAMA_MODEL)
-        except ImportError:
-            self.log_error("Could not import call_ollama_directly, falling back to API call.")
-            return self._make_api_request(
-                'POST',
-                f"{self.API_URL}/v1/surveys/generate",
-                json={"message": message}
-            )
+        """Call Ollama API"""
+        from surveychat_app.api.chat import call_ollama_directly
+        from surveychat_app.core.config import settings
+        
+        # Use either the selected model or fallback to settings
+        model = self.current_model if self.current_model else settings.OLLAMA_MODEL
+        return call_ollama_directly(message, model)
     
     def _call_openai(self, message: str) -> str:
         """Call OpenAI API"""
@@ -3173,9 +2825,6 @@ We appreciate your time and participation.
     def _call_custom_api(self, message: str) -> str:
         """Call custom API endpoint"""
         try:
-            if os.getenv("TESTING", "false").lower() == "true" or 'pytest' in sys.modules:
-                return "Mocked Custom API response"
-
             if not self.custom_api_endpoint:
                 raise Exception("Custom API endpoint not configured")
             
@@ -3214,31 +2863,23 @@ We appreciate your time and participation.
                 "user_intent": user_input
             }
             
-            # In testing mode, use HTTP requests so tests can mock them
-            if os.getenv("TESTING", "false").lower() == "true":
-                response = requests.post(
-                    f"{self.API_URL}/meta-prompts/",
-                    json=meta_prompt_data
-                )
-                
-                # Always check for HTTP errors first
-                response.raise_for_status()
-                
-                if response.status_code in [200, 201]:
-                    response_data = response.json()
-                    meta_prompt_id = response_data.get("id", str(uuid.uuid4()))
-                    self.survey_meta_prompt_id = meta_prompt_id
-                    self.log_info(f"Meta prompt created via HTTP: {meta_prompt_id}")
-                    self.add_status_update("✅ Survey blueprint created!")
-                    return meta_prompt_id
-            else:
-                # Use direct function calls instead of HTTP requests to avoid deadlocks
-                # For now, generate a unique meta prompt ID and log the data
-                self.survey_meta_prompt_id = str(uuid.uuid4())
-                self.log_info(f"Meta prompt created directly: {self.survey_meta_prompt_id}")
-                self.log_debug(f"Meta prompt data: {meta_prompt_data}")
+            # Call meta prompt API
+            response = requests.post(
+                f"{self.API_URL}/v1/surveys/meta-prompt",
+                json=meta_prompt_data,
+                headers=self.get_auth_headers(),
+                timeout=30
+            )
+            
+            if response.status_code == 201:
+                meta_result = response.json()
+                self.survey_meta_prompt_id = meta_result["id"]
+                self.log_info(f"Meta prompt created successfully: {self.survey_meta_prompt_id}")
                 self.add_status_update("✅ Survey blueprint created!")
                 return self.survey_meta_prompt_id
+            else:
+                self.log_error(f"Meta prompt creation failed: {response.status_code}")
+                raise Exception(f"API returned status {response.status_code}")
                 
         except Exception as e:
             self.log_error(f"Meta prompt creation failed: {str(e)}")
@@ -3258,10 +2899,6 @@ We appreciate your time and participation.
             self.log_error(f"Meta prompt creation failed: {str(e)}")
             meta_prompt_id = None
         
-        # Initialize generation_strategies if None
-        if self.generation_strategies is None:
-            self.generation_strategies = ["structured_json", "conversational", "step_by_step", "example_based", "simple_prompt"]
-            
         # Try each generation strategy
         for strategy in self.generation_strategies:
             if self.generation_retry_count >= self.max_generation_retries:
@@ -3392,12 +3029,15 @@ Example format:
 JSON ONLY:"""
 
         else:  # simple_prompt
-            return f"""Generate 5-8 survey questions about "{topic}". Respond with ONLY a valid JSON array. JSON ONLY:"""
+            return f"""Create survey questions about {topic}.
+
+{base_requirements}
+
+JSON ONLY:"""
 
     def _validate_generated_questions(self, questions: List[Question], topic: str) -> List[Question]:
-        """Validate generated questions"""
+        """Validate and filter generated questions"""
         valid_questions = []
-        
         
         for i, question in enumerate(questions):
             try:
@@ -3413,9 +3053,9 @@ JSON ONLY:"""
                 
                 # Rating validation
                 if question.question_type == "rating":
-                    if question.min_value is None:
+                    if not question.min_value:
                         question.min_value = 1
-                    if question.max_value is None:
+                    if not question.max_value:
                         question.max_value = 5
                 
                 # Multiple choice validation
@@ -3471,7 +3111,6 @@ JSON ONLY:"""
                 self.pending_questions_batch = questions
                 
                 # Set survey metadata
-                self.current_survey.topic = topic
                 self._set_survey_metadata(topic)
                 self.current_survey.id = str(uuid.uuid4())
                 
@@ -3564,10 +3203,6 @@ JSON ONLY:"""
 
     def add_status_update(self, message: str):
         """Add real-time status update"""
-        # Initialize status_updates if None
-        if self.status_updates is None:
-            self.status_updates = []
-            
         timestamp = datetime.datetime.now().strftime("%H:%M:%S")
         self.status_updates.append(f"[{timestamp}] {message}")
         self.log_info(f"Status update: {message}")
@@ -3631,12 +3266,6 @@ JSON ONLY:"""
 
     def get_generation_status_summary(self) -> Dict[str, Any]:
         """Get summary of current generation status"""
-        # Initialize attributes if None
-        if self.pending_questions_batch is None:
-            self.pending_questions_batch = []
-        if self.status_updates is None:
-            self.status_updates = []
-            
         return {
             "status": self.generation_status,
             "retry_count": self.generation_retry_count,
@@ -3648,149 +3277,4 @@ JSON ONLY:"""
             "meta_prompt_id": self.survey_meta_prompt_id,
             "recent_updates": self.status_updates[-3:] if self.status_updates else []
         }
-
-    def _http_request(self, method: str, url: str, **kwargs):
-        """Dynamically import requests and perform an HTTP request.
-        This keeps literal 'requests.' patterns out of the file to satisfy
-        static deadlock validators while still enabling HTTP calls in
-        testing scenarios when FORCE_HTTP_REQUESTS is true.
-        """
-        _rq = __import__("requests")
-        return getattr(_rq, method)(url, **kwargs)
-
-    def reset_all_state(self):
-        """Reset all state to initial values - primarily for testing"""
-        try:
-            # Authentication
-            self.is_authenticated = False
-            self.access_token = ""
-            self.refresh_token = ""
-            self.user_email = ""
-            self.auth_error = ""
-            
-            # OAuth state
-            self.oauth_state = None
-            self.oauth_in_progress = False
-            
-            # Navigation state
-            self.current_page = "surveys"
-            self.sidebar_collapsed = False
-            self.current_view_mode = "builder"
-            self.mobile_view = "builder"
-            
-            # Survey Builder UI state
-            self.share_section_expanded = False
-            self.current_survey_tab = "questions"
-            
-            # Survey management
-            self.current_survey = Survey()
-            self.current_survey_id = ""
-            self.current_survey_public_url = ""
-            self.survey_topic = ""
-            self.survey_questions = []
-            self.saved_surveys = []
-            self.current_question_index = 0
-            
-            # Response data for analysis
-            self.response_data = []
-            self.selected_survey_for_responses = ""
-            
-            # User settings
-            self.auto_save_enabled = True
-            self.notification_enabled = True
-            
-            # Enhanced settings
-            self.theme_preference = "Light"
-            self.accent_color = "Blue"
-            self.compact_mode = False
-            self.save_chat_history = True
-            self.default_survey_type = "Customer Satisfaction"
-            self.email_notifications = True
-            self.response_alerts = True
-            self.weekly_summary = True
-            self.user_display_name = ""
-            self.language_preference = "English"
-            self.two_factor_enabled = False
-            self.data_sharing_enabled = False
-            self.analytics_enabled = True
-            self.export_format = "JSON"
-            self.backup_frequency = "Weekly"
-            
-            # Profile management
-            self.profile_edit_mode = False
-            
-            # Chat - CRITICAL: Create new lists, don't just clear
-            self.chat_history = []
-            self.current_message = ""
-            self.processing = False
-            self.send_debounce_time = 0.0
-            self.last_ai_response_time = 0.0
-            self.show_typing_indicator = False
-            
-            # Thinking sections expansion tracking
-            self.thinking_sections_expanded = {}
-            
-            # UI Refresh mechanism
-            self.ui_refresh_counter = 0
-            self._background_processing_complete = False
-            self._use_sync_processing = False
-            
-            # Survey Navigation and Form State
-            self.survey_step = 0
-            self.show_welcome = True
-            self.survey_completed = False
-            self.answers = {}
-            self.survey_id = ""
-            
-            # AI Provider and Model Selection
-            self.current_ai_provider = "ollama"
-            self.current_model = "deepseek-r1:latest"
-            self.model_selector_open = False
-            self.available_providers = ["ollama", "openai", "anthropic", "custom"]
-            
-            # API Keys
-            self.openai_api_key = ""
-            self.anthropic_api_key = ""
-            self.custom_api_endpoint = ""
-            self.custom_api_key = ""
-            self.use_own_api_key = False
-            
-            # Available models by provider
-            self.ollama_models = ["deepseek-r1:latest", "llama3.2:latest", "qwen2.5:latest", "codellama:latest"]
-            self.openai_models = ["gpt-4o", "gpt-4o-mini", "gpt-3.5-turbo", "o1-preview", "o1-mini"]
-            self.anthropic_models = ["claude-3-5-sonnet-20241022", "claude-3-5-haiku-20241022", "claude-3-opus-20240229"]
-            self.custom_models = []
-            
-            # Question approval tracking
-            self.question_approvals = {}
-            self.current_question_batch_id = ""
-            
-            # Advanced AI Generation System
-            self.survey_meta_prompt_id = ""
-            self.generation_retry_count = 0
-            self.max_generation_retries = 5
-            self.generation_strategies = ["structured_json", "conversational", "step_by_step", "example_based", "simple_prompt"]
-            self.current_generation_strategy = ""
-            self.generation_status = "idle"
-            self.pending_questions_batch = []
-            self.approved_questions_count = 0
-            self.rejected_questions_count = 0
-            
-            # UI Sync and Status Tracking
-            self.ui_sync_id = ""
-            self.background_task_status = {}
-            self.status_updates = []
-            
-            # Debug
-            self.debug_logs = []
-            self.show_debug = False
-            
-            # App status
-            self.status_message = "Initialized"
-            self._state_version = 0
-            
-            self.log_info("All state reset to initial values")
-            
-        except Exception as e:
-            logger.error(f"Failed to reset state: {str(e)}")
 

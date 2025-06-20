@@ -1,5 +1,4 @@
 from pydantic_settings import BaseSettings
-from pydantic import Field
 from pydantic import ConfigDict
 from functools import lru_cache
 from typing import List
@@ -20,11 +19,11 @@ class Settings(BaseSettings):
     POSTGRES_USER: str
     POSTGRES_PASSWORD: str
     POSTGRES_DB: str
-    POSTGRES_HOST: str = "localhost"  # Default to 'localhost' for local development
+    POSTGRES_HOST: str = "db"  # Default to 'db' for Docker
     POSTGRES_PORT: str = "5432"
 
     # Security Settings
-    JWT_SECRET: str = Field(default="devsecret", env="JWT_SECRET")
+    JWT_SECRET: str
 
     # CORS Settings
     CORS_ORIGINS: List[str] = [
@@ -50,12 +49,10 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_ID: str = "YOUR_GOOGLE_CLIENT_ID"
     GOOGLE_CLIENT_SECRET: str = "YOUR_GOOGLE_CLIENT_SECRET"
     GOOGLE_REDIRECT_URI: str = "http://localhost:8000/api/v1/auth/google/callback"
-    FRONTEND_ONLY: bool = Field(default=False, env="FRONTEND_ONLY")
 
     # Ollama / OpenAI settings
     OLLAMA_BASE_URL: str = "http://localhost:11434/v1"
     OLLAMA_MODEL: str = "deepseek-r1:latest"
-    TESTING: bool = Field(default=False, env="TESTING")
 
     @property
     def DATABASE_URL(self) -> str:

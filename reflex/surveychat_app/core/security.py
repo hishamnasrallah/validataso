@@ -53,7 +53,3 @@ def verify_token(token: str, credentials_exception: HTTPException) -> TokenData:
     except JWTError:
         raise credentials_exception
     return token_data
-
-# Alias functions for compatibility
-decode_access_token = verify_token
-decode_refresh_token = verify_token

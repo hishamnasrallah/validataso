@@ -17,35 +17,18 @@ class AnalyticsState(AppState):
             self.analytics_loading = True
             self.selected_survey_for_analytics = survey_id
             
-            # Use direct function calls instead of HTTP requests to avoid deadlocks
-            from surveychat_app.db.session import get_db
-            from surveychat_app.services import response_service
+            import requests
+            response = requests.get(f"{self.API_URL}/surveys/{survey_id}/responses", timeout=10)
             
-            # Get database session
-            db = next(get_db())
-            
-            try:
-                # Get responses for analytics
-                responses = response_service.get_survey_responses(db, survey_id)
-                self.survey_responses = [
-                    {
-                        "id": str(r.id),
-                        "survey_id": str(r.survey_id),
-                        "responses": r.responses,
-                        "respondent_name": r.respondent_name,
-                        "respondent_email": r.respondent_email,
-                        "submitted_at": r.submitted_at.isoformat() if r.submitted_at else "",
-                        "status": "completed"
-                    }
-                    for r in responses
-                ]
+            if response.status_code == 200:
+                self.survey_responses = response.json()
                 self.calculate_analytics()
-                self.log_debug(f"Loaded {len(self.survey_responses)} responses for analytics via direct calls")
-            finally:
-                db.close()
+                self.log_debug(f"Loaded {len(self.survey_responses)} responses for analytics")
+            else:
+                self.log_debug(f"Failed to load responses: {response.status_code}")
                 
         except Exception as e:
-            self.log_debug(f"Error loading analytics via direct calls: {str(e)}")
+            self.log_debug(f"Error loading analytics: {str(e)}")
         finally:
             self.analytics_loading = False
     

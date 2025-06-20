@@ -5,7 +5,7 @@ from pydantic import BaseModel, EmailStr, ConfigDict
 
 
 class SurveyBase(BaseModel):
-    meta_prompt: Optional[str] = ""
+    meta_prompt: str
 
 
 class SurveyCreate(SurveyBase):

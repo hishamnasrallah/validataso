@@ -23,8 +23,8 @@ async def get_current_user(
     )
     
     try:
-        payload = security.decode_access_token(token, credentials_exception)
-        email: str = payload.email
+        payload = security.decode_access_token(token)
+        email: str = payload.get("sub")
         if email is None:
             raise credentials_exception
     except Exception as e:

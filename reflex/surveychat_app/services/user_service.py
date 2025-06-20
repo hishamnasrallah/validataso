@@ -11,18 +11,6 @@ def create_user(db: Session, user: UserCreate) -> UserModel:
     """
     Creates a new user in the database.
     """
-    # Validate password strength
-    if len(user.password) < 8:
-        raise ValueError("Password must be at least 8 characters")
-    
-    has_digit = any(char.isdigit() for char in user.password)
-    has_alpha = any(char.isalpha() for char in user.password)
-    
-    if not has_digit:
-        raise ValueError("Password must contain at least one digit")
-    if not has_alpha:
-        raise ValueError("Password must contain at least one letter")
-
     hashed_password = ph.hash(user.password)
     db_user = UserModel(
         id=uuid.uuid4(),

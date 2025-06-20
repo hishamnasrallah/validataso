@@ -10,7 +10,7 @@ def sidebar() -> rx.Component:
             rx.hstack(
                 rx.cond(
                     ~AppState.sidebar_collapsed,
-                    rx.heading("📊 surveychat", size="4", color=rx.color("blue", 11)),
+                    rx.heading("📊 Validata", size="4", color=rx.color("blue", 11)),
                     rx.icon("menu", size=20, color=rx.color("blue", 11)),
                 ),
                 rx.spacer(),

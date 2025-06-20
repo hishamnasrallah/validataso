@@ -16,39 +16,21 @@ class ResponsesState(AppState):
         
         try:
             self.responses_loading = True
-            # Use direct function calls instead of HTTP requests to avoid deadlocks
-            from surveychat_app.db.session import get_db
-            from surveychat_app.services import response_service
+            import requests
+            response = requests.get(f"{self.API_URL}/surveys/{self.current_survey_id}/responses", timeout=10)
             
-            # Get database session
-            db = next(get_db())
-            
-            try:
-                # Get responses for current survey
-                responses = response_service.get_survey_responses(db, self.current_survey_id)
-                self.current_responses = [
-                    {
-                        "id": str(r.id),
-                        "survey_id": str(r.survey_id),
-                        "responses": r.responses,
-                        "respondent_name": r.respondent_name,
-                        "respondent_email": r.respondent_email,
-                        "submitted_at": r.submitted_at.isoformat() if r.submitted_at else "",
-                        "status": "completed"
-                    }
-                    for r in responses
-                ]
-                self.log_debug(f"Loaded {len(self.current_responses)} responses via direct calls")
+            if response.status_code == 200:
+                self.current_responses = response.json()
+                self.log_debug(f"Loaded {len(self.current_responses)} responses")
                 
                 # Also load analytics data
-                from surveychat_app.components.analytics import AnalyticsState
                 analytics_state = AnalyticsState()
                 analytics_state.load_survey_analytics(self.current_survey_id)
-            finally:
-                db.close()
+            else:
+                self.log_debug(f"Failed to load responses: {response.status_code}")
                 
         except Exception as e:
-            self.log_debug(f"Error loading responses via direct calls: {str(e)}")
+            self.log_debug(f"Error loading responses: {str(e)}")
         finally:
             self.responses_loading = False
     

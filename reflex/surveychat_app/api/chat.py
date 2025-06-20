@@ -6,7 +6,6 @@ import requests
 import json
 from ..core.config import settings
 from typing import List
-import sys
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -25,13 +24,14 @@ def get_openai_client():
         logger.warning(f"Could not import client from surveychat_app: {e}")
         return None
 
-def call_ollama_directly(message: str, model: str) -> str:
-    """Call Ollama API directly using requests."""
-    if os.getenv("TESTING", "false").lower() == "true" or 'pytest' in sys.modules:
-        return "Mocked Ollama response"
+def call_ollama_directly(message: str, model: str = None) -> str:
+    """Direct HTTP call to Ollama API as fallback when OpenAI client fails"""
+    if model is None:
+        model = settings.OLLAMA_MODEL
     
-    ollama_host = os.getenv("OLLAMA_HOST", "http://host.docker.internal:11434")
-    url = f"{ollama_host}/api/generate"
+    ollama_url = settings.OLLAMA_BASE_URL.replace('/v1', '')  # Remove /v1 for direct Ollama API
+    url = f"{ollama_url}/api/generate"
+    
     payload = {
         "model": model,
         "prompt": message,

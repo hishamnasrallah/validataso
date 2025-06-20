@@ -9,16 +9,10 @@ from .chat_session import ChatSession
 from .chat_message import ChatMessage
 from .event_log import EventLog
 from .question import Question
-
-# Import Base for integration tests
-from ..db.session import Base
-
-# Prefer DB Survey as default export to avoid confusion in tests
-Survey = DBSurvey  # Alias for backward compatibility
+from .survey_model import Survey
 
 # This will make all models available when importing from app.models
 __all__ = [
-    "Base",
     "User",
     "OAuthAccount",
     "Subscription",
