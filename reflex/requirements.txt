@@ -11,7 +11,7 @@ hypothesis
 hypothesis-jsonschema
 itsdangerous
 mock
-openai
+openai>=1.35.0
 passlib[argon2]
 psycopg2-binary
 pydantic-settings

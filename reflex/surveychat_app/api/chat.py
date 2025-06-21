@@ -30,8 +30,8 @@ def call_ollama_directly(message: str, model: str) -> str:
     if os.getenv("TESTING", "false").lower() == "true" or 'pytest' in sys.modules:
         return "Mocked Ollama response"
     
-    ollama_host = os.getenv("OLLAMA_HOST", "http://host.docker.internal:11434")
-    url = f"{ollama_host}/api/generate"
+    ollama_url = settings.OLLAMA_BASE_URL.replace('/v1', '')   
+    url = f"{ollama_url}/api/generate"
     payload = {
         "model": model,
         "prompt": message,
@@ -53,7 +53,7 @@ def call_ollama_directly(message: str, model: str) -> str:
         logger.error("Ollama request timed out after 5 minutes")
         raise HTTPException(status_code=504, detail="Request timed out - please try with a shorter message")
     except requests.exceptions.ConnectionError:
-        logger.error("Could not connect to Ollama server")
+        logger.error(f"Could not connect to Ollama server at url: {str(url)}")
         raise HTTPException(status_code=503, detail="Ollama server is not available")
     except Exception as e:
         logger.error(f"Direct Ollama call failed: {str(e)}")
@@ -63,8 +63,8 @@ def call_ollama_streaming(message: str, model: str = None):
     """Stream responses from Ollama API for better UX (future implementation)"""
     if model is None:
         model = settings.OLLAMA_MODEL
-    
-    ollama_url = settings.OLLAMA_BASE_URL.replace('/v1', '')
+
+    ollama_url = settings.OLLAMA_BASE_URL.replace('/v1', '')   
     url = f"{ollama_url}/api/generate"
     
     payload = {
@@ -148,7 +148,7 @@ def chat_completion(payload: ChatRequest):
     client = get_openai_client()
     if client is not None:
         try:
-            logger.info(f"Trying OpenAI client with model {settings.OLLAMA_MODEL}")
+            logger.info(f"Using OpenAI client with model {settings.OLLAMA_MODEL} at url {url}")
             response = client.chat.completions.create(
                 model=settings.OLLAMA_MODEL,
                 messages=[{"role": "user", "content": payload.message}],
@@ -161,7 +161,7 @@ def chat_completion(payload: ChatRequest):
     
     # Fallback to direct Ollama API call
     try:
-        logger.info(f"Using direct Ollama API call with model {settings.OLLAMA_MODEL}")
+        logger.info(f"Using direct Ollama API call with model {settings.OLLAMA_MODEL} at url {url}")
         reply = call_ollama_directly(payload.message, settings.OLLAMA_MODEL)
         logger.info(f"Direct Ollama success: {reply[:100] if reply else 'None'}... (truncated)")
         return ChatResponse(reply=reply or "No response generated")

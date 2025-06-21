@@ -3109,27 +3109,41 @@ We appreciate your time and participation.
     
     def _call_openai(self, message: str) -> str:
         """Call OpenAI API"""
-        import openai
-        
-        # Use own API key if provided, otherwise use default (if configured)
-        api_key = self.openai_api_key if (self.use_own_api_key and self.openai_api_key) else None
-        
-        if not api_key:
-            raise Exception("OpenAI API key not provided. Please set your API key or use the default service.")
-        
-        client = openai.OpenAI(api_key=api_key)
-        
-        response = client.chat.completions.create(
-            model=self.current_model,
-            messages=[
-                {"role": "system", "content": "You are a helpful assistant that helps create surveys and answer questions."},
-                {"role": "user", "content": message}
-            ],
-            max_tokens=1000,
-            temperature=0.7,
-        )
-        
-        return response.choices[0].message.content or "No response generated"
+        try:
+            import openai
+            
+            # Use own API key if provided, otherwise use default (if configured)
+            api_key = self.openai_api_key if (self.use_own_api_key and self.openai_api_key) else None
+            
+            if not api_key:
+                raise Exception("OpenAI API key not provided. Please set your API key or use the default service.")
+            
+            # Initialize OpenAI client with only the required parameters
+            try:
+                client = openai.OpenAI(api_key=api_key)
+            except TypeError as e:
+                if "proxies" in str(e):
+                    # Handle legacy OpenAI client version compatibility
+                    client = openai.OpenAI(api_key=api_key, timeout=30)
+                else:
+                    raise e
+            
+            response = client.chat.completions.create(
+                model=self.current_model,
+                messages=[
+                    {"role": "system", "content": "You are a helpful assistant that helps create surveys and answer questions."},
+                    {"role": "user", "content": message}
+                ],
+                max_tokens=1000,
+                temperature=0.7,
+            )
+            
+            return response.choices[0].message.content or "No response generated"
+            
+        except Exception as e:
+            error_msg = f"OpenAI API call failed: {str(e)}"
+            self.log_error(error_msg)
+            raise Exception(error_msg)
     
     def _call_anthropic(self, message: str) -> str:
         """Call Anthropic API"""

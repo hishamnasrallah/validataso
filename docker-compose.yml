@@ -47,7 +47,7 @@ services:
       - SECRET_KEY=${SECRET_KEY:-your-secret-key-here}
       - DEBUG=${DEBUG:-true}
       - ENVIRONMENT=${ENVIRONMENT:-development}
-      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://localhost:11434/v1}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://llmbox.xyc:11434/v1}
       - OLLAMA_MODEL=${OLLAMA_MODEL:-deepseek-r1:latest}
       - REFLEX_APP_NAME=${REFLEX_APP_NAME:-surveychat_app}
       - REFLEX_FRONTEND_PORT=${REFLEX_FRONTEND_PORT:-3000}
@@ -171,12 +171,9 @@ services:
     command: |
       /bin/bash -c "
         echo '=== Waiting for application to be fully ready ===' &&
-        for i in $(seq 1 30); do
-          curl -k https://api:8000/health/ready && break || sleep 2;
-        done &&
-        echo '=== Running E2E Tests ===' &&
-        pytest tests/e2e/ -v --tb=short --junit-xml=/app/test-results/e2e-results.xml -m 'e2e or playwright' &&
-        echo '=== E2E Tests Completed Successfully ==='
+          echo '=== Running E2E Tests ===' &&
+          pytest tests/e2e/ -v --tb=short --junit-xml=/app/test-results/e2e-results.xml -m 'e2e or playwright' &&
+          echo '=== E2E Tests Completed Successfully ==='
       "
     profiles: ["test"]
     networks:
