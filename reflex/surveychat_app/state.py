@@ -23,7 +23,7 @@ from pydantic import BaseModel
 from surveychat_app.core.config import settings
 from surveychat_app.db.session import init_db
 
-from .models import Question, Survey
+from .models import Question
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +37,31 @@ class DebugLog(BaseModel):
     timestamp: str
     message: str
     data: Optional[Dict] = None
+
+
+class ChatMessage(BaseModel):
+    """Chat message for UI state management"""
+    
+    role: str  # "user", "assistant", "system"
+    content: str
+    message_type: str = "text"  # "text", "typing", "thinking", "question", "question_summary", "streaming"
+    question_data: Optional[Dict] = None
+
+
+class Survey(BaseModel):
+    """Survey model for UI state management"""
+    
+    id: str = ""
+    title: str = "Untitled Survey"
+    description: str = ""
+    welcome_title: str = ""
+    welcome_message: str = ""
+    thank_you_message: str = ""
+    topic: str = ""
+    is_published: bool = False
+    meta_prompt: str = ""
+    status: str = "draft"
+    created_at: str = ""
 
 
 # Fallback base class for when rx.State is not available
@@ -136,6 +161,7 @@ class AppState(_StateBase):
     survey_completed: bool = False
     answers: Dict[str, Any] = {}  # question_id -> answer
     survey_id: str = ""
+    conditional_end_message: Optional[str] = None  # Custom end message from conditional logic
 
     # AI Provider and Model Selection
     current_ai_provider: str = "ollama"  # ollama, openai, anthropic, custom
@@ -198,6 +224,15 @@ class AppState(_StateBase):
     # App status
     status_message: str = "Initialized"
     _state_version: int = 0
+
+    # Streaming Chat State
+    streaming_active: bool = False
+    current_stream_content: str = ""
+    stream_buffer: List[str] = []
+    stream_message_id: str = ""
+    stream_start_time: float = 0.0
+    stream_token_count: int = 0
+    stream_error_count: int = 0
 
     def _trigger_ui_refresh(self):
         """Force UI refresh by updating counter - fixes background thread sync issue"""
@@ -2241,10 +2276,8 @@ We appreciate your time and participation.
             # Show typing indicator immediately
             self.show_typing_indicator = True
 
-+            self.processing = True
-+            self.show_typing_indicator = True
-+            self.add_message("assistant", "")
-+            self.start_stream(user_message)
+            # Start background AI processing
+            self._process_ai_response_async(user_message)
 
         except Exception as e:
             self.log_error(f"Chat submit failed: {str(e)}")
@@ -2872,6 +2905,7 @@ We appreciate your time and participation.
         self.show_welcome = True
         self.survey_completed = False
         self.answers = {}
+        self.conditional_end_message = None
 
     def reset_survey_state(self):
         """Reset all survey state"""
@@ -2882,6 +2916,7 @@ We appreciate your time and participation.
         self.survey_questions = []
         self.survey_id = ""
         self.current_survey = Survey()
+        self.conditional_end_message = None
 
     def save_survey_results(self):
         """Save survey results (placeholder implementation)"""
@@ -2895,6 +2930,131 @@ We appreciate your time and participation.
             self.log_info("Survey results saved", results)
         except Exception as e:
             self.log_error(f"Failed to save survey results: {str(e)}")
+
+    def evaluate_question_conditions(self) -> Optional[Dict[str, Any]]:
+        """Evaluate conditional logic for current question and answer"""
+        try:
+            current_q = self.get_current_question()
+            if not current_q or not hasattr(current_q, 'conditions') or not current_q.conditions:
+                return None
+            
+            current_answer = self.get_answer()
+            if current_answer is None:
+                return None
+            
+            # Convert answer to string for comparison
+            answer_str = str(current_answer).strip()
+            
+            # Check each condition
+            for condition in current_q.conditions:
+                condition_answer = condition.get('answer_value', '')
+                
+                # Special handling for wildcard conditions
+                if condition_answer == "*":
+                    # Check for count-based conditions
+                    if 'answer_count_limit' in condition:
+                        answered_count = self.get_answered_count()
+                        if answered_count >= condition['answer_count_limit']:
+                            return condition
+                    else:
+                        # Wildcard matches any non-empty answer
+                        if answer_str:
+                            return condition
+                
+                # Exact match condition
+                elif answer_str == condition_answer:
+                    return condition
+            
+            return None
+            
+        except Exception as e:
+            self.log_error(f"Error evaluating question conditions: {str(e)}")
+            return None
+
+    def evaluate_all_question_conditions(self) -> Optional[Dict[str, Any]]:
+        """Evaluate conditional logic for ALL questions with count-based conditions"""
+        try:
+            if not self.survey_questions:
+                return None
+            
+            answered_count = self.get_answered_count()
+            
+            # Check all questions for count-based conditions
+            for question in self.survey_questions:
+                if not hasattr(question, 'conditions') or not question.conditions:
+                    continue
+                    
+                for condition in question.conditions:
+                    condition_answer = condition.get('answer_value', '')
+                    
+                    # Only check wildcard count-based conditions
+                    if condition_answer == "*" and 'answer_count_limit' in condition:
+                        count_limit = condition['answer_count_limit']
+                        if answered_count >= count_limit:
+                            return condition
+            
+            return None
+            
+        except Exception as e:
+            self.log_error(f"Error evaluating all question conditions: {str(e)}")
+            return None
+
+    def apply_conditional_navigation(self):
+        """Apply conditional navigation based on current question conditions"""
+        try:
+            # First check current question conditions
+            condition_result = self.evaluate_question_conditions()
+            
+            # If no current question conditions, check all questions for count-based conditions
+            if not condition_result:
+                condition_result = self.evaluate_all_question_conditions()
+            
+            if not condition_result:
+                return
+            
+            action = condition_result.get('action', '')
+            
+            if action == "end_survey":
+                self.survey_completed = True
+                end_message = condition_result.get('end_message')
+                if end_message:
+                    self.conditional_end_message = end_message
+                self.log_info(f"Survey ended early due to condition: {condition_result}")
+                
+            elif action == "skip_to_question":
+                target_question_id = condition_result.get('target_question_id')
+                if target_question_id:
+                    # Find the question with the target ID
+                    for i, question in enumerate(self.survey_questions):
+                        if question.id == target_question_id:
+                            self.survey_step = i + 1  # Convert to 1-based step
+                            self.log_info(f"Skipped to question {target_question_id} (step {self.survey_step})")
+                            break
+                    else:
+                        self.log_warning(f"Target question {target_question_id} not found")
+                        
+            elif action == "end_after_count":
+                self.survey_completed = True
+                end_message = condition_result.get('end_message')
+                if end_message:
+                    self.conditional_end_message = end_message
+                answered_count = self.get_answered_count()
+                self.log_info(f"Survey ended after {answered_count} answers")
+                    
+            elif action == "skip_after_count":
+                target_question_id = condition_result.get('target_question_id')
+                if target_question_id:
+                    for i, question in enumerate(self.survey_questions):
+                        if question.id == target_question_id:
+                            self.survey_step = i + 1
+                            answered_count = self.get_answered_count()
+                            self.log_info(f"Skipped to question {target_question_id} after {answered_count} answers")
+                            break
+                    else:
+                        self.log_warning(f"Target question {target_question_id} not found")
+                            
+        except Exception as e:
+            self.log_error(f"Error applying conditional navigation: {str(e)}")
 
     def set_page(self, page: str):
         """Set the current page"""
@@ -3913,6 +4073,7 @@ JSON ONLY:"""
             self.survey_completed = False
             self.answers = {}
             self.survey_id = ""
+            self.conditional_end_message = None
 
             # AI Provider and Model Selection
             self.current_ai_provider = "ollama"
@@ -3976,9 +4137,137 @@ JSON ONLY:"""
             self.status_message = "Initialized"
             self._state_version = 0
 
+            # Reset streaming state
+            self.streaming_active = False
+            self.current_stream_content = ""
+            self.stream_buffer = []
+            self.stream_message_id = ""
+            self.stream_start_time = 0.0
+            self.stream_token_count = 0
+            self.stream_error_count = 0
+
             # Only log reset in non-test mode to avoid affecting test assertions
             if not (os.getenv("PYTEST_CURRENT_TEST") or "pytest" in sys.modules):
                 self.log_info("All state reset to initial values")
 
         except Exception as e:
             logger.error(f"Failed to reset state: {str(e)}")
+
+    # Streaming Chat Methods
+    def start_streaming(self, message: str):
+        """Start streaming chat response"""
+        try:
+            # Initialize streaming state
+            self.streaming_active = True
+            self.current_stream_content = ""
+            self.stream_buffer = []
+            self.stream_message_id = str(uuid.uuid4())
+            self.stream_start_time = time.time()
+            self.stream_token_count = 0
+            self.stream_error_count = 0
+            
+            # Create placeholder message in chat
+            placeholder_message = ChatMessage(
+                role="assistant",
+                content="",
+                message_type="streaming"
+            )
+            self.chat_history.append(placeholder_message)
+            
+            self.log_info(f"Started streaming for message: {message[:50]}...")
+            self._trigger_ui_refresh()
+            
+        except Exception as e:
+            self.log_error(f"Failed to start streaming: {str(e)}")
+            self.handle_streaming_error(e)
+
+    def process_stream_token(self, token: str):
+        """Process a single streaming token"""
+        try:
+            if not self.streaming_active:
+                self.log_warning("Received token but streaming not active")
+                return
+                
+            # Add token to buffer and content
+            self.stream_buffer.append(token)
+            self.current_stream_content += token
+            self.stream_token_count += 1
+            
+            # Update the streaming message in chat history
+            if self.chat_history and self.chat_history[-1].message_type == "streaming":
+                self.chat_history[-1].content = self.current_stream_content
+                self._trigger_ui_refresh()
+            
+            self.log_debug(f"Processed token {self.stream_token_count}: {token}")
+            
+        except Exception as e:
+            self.log_error(f"Failed to process stream token: {str(e)}")
+            self.handle_streaming_error(e)
+
+    def stop_streaming(self):
+        """Stop streaming and finalize the message"""
+        try:
+            if not self.streaming_active:
+                return
+                
+            # Finalize the streaming message
+            if self.chat_history and self.chat_history[-1].message_type == "streaming":
+                # Convert streaming message to regular message
+                self.chat_history[-1].message_type = "text"
+                self.chat_history[-1].content = self.current_stream_content
+            
+            # Calculate streaming stats
+            duration = time.time() - self.stream_start_time
+            tokens_per_second = self.stream_token_count / duration if duration > 0 else 0
+            
+            self.log_info(f"Streaming completed: {self.stream_token_count} tokens in {duration:.2f}s ({tokens_per_second:.1f} tokens/s)")
+            
+            # Reset streaming state
+            self.streaming_active = False
+            self.current_stream_content = ""
+            self.stream_buffer = []
+            self.stream_message_id = ""
+            self.stream_token_count = 0
+            
+            self._trigger_ui_refresh()
+            
+        except Exception as e:
+            self.log_error(f"Failed to stop streaming: {str(e)}")
+            self.handle_streaming_error(e)
+
+    def handle_streaming_error(self, error: Exception):
+        """Handle streaming errors with recovery"""
+        try:
+            self.stream_error_count += 1
+            error_msg = str(error)
+            
+            self.log_error(f"Streaming error #{self.stream_error_count}: {error_msg}")
+            
+            # Preserve partial content if any
+            if self.current_stream_content:
+                # Add partial content as error message
+                error_content = f"⚠️ **Streaming interrupted** (partial response):\n\n{self.current_stream_content}\n\n*Error: {error_msg}*"
+                
+                # Update or add error message
+                if self.chat_history and self.chat_history[-1].message_type == "streaming":
+                    self.chat_history[-1].content = error_content
+                    self.chat_history[-1].message_type = "text"
+                else:
+                    self.add_message("assistant", error_content)
+            else:
+                # No partial content, just add error message
+                self.add_message("assistant", f"❌ **Streaming Error:** {error_msg}")
+            
+            # Reset streaming state
+            self.streaming_active = False
+            self.current_stream_content = ""
+            self.stream_buffer = []
+            self.stream_message_id = ""
+            self.stream_token_count = 0
+            
+            self._trigger_ui_refresh()
+            
+        except Exception as e:
+            self.log_error(f"Failed to handle streaming error: {str(e)}")
+            # Last resort: just reset streaming state
+            self.streaming_active = False
