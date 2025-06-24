@@ -414,6 +414,17 @@ def question_editor(question: Question) -> rx.Component:
                         rx.badge("Optional", color_scheme="gray", size="1"),
                     ),
                     rx.badge(question.question_type.replace("_", " ").title(), color_scheme="blue", size="1"),
+                    # Show routing badge if question has conditions
+                    rx.cond(
+                        question.conditions.length() > 0,
+                        rx.badge(
+                            rx.icon("git-branch", size=12),
+                            f"{question.conditions.length()} routing rule{'s' if question.conditions.length() != 1 else ''}",
+                            color_scheme="purple", 
+                            size="1"
+                        ),
+                        rx.fragment(),
+                    ),
                     spacing="2",
                     wrap="wrap",
                 ),
@@ -527,6 +538,9 @@ def question_editor(question: Question) -> rx.Component:
                     ),
                 ),
                 
+                # Question Routing Logic Section
+                question_routing_section(question, question_index),
+                
                 spacing="2",
                 width="100%",
             ),
@@ -536,6 +550,225 @@ def question_editor(question: Question) -> rx.Component:
         ),
         margin_bottom="1rem",
     )
+
+def question_routing_section(question: Question, question_index: int) -> rx.Component:
+    """Question routing logic configuration section"""
+    return rx.vstack(
+        # Section header
+        rx.vstack(
+            rx.hstack(
+                rx.icon("git-branch", size=16, color=rx.color("purple", 11)),
+                rx.text("Question Routing Logic", weight="bold", size="2", color=rx.color("purple", 11)),
+                rx.spacer(),
+                rx.button(
+                    rx.icon("plus", size=12),
+                    "Add Rule",
+                    on_click=lambda: AppState.add_routing_condition(question_index),
+                    variant="outline",
+                    color_scheme="purple",
+                    size="1",
+                ),
+                width="100%",
+                align_items="center",
+            ),
+            rx.text(
+                "Define how the survey should behave based on answers to this question",
+                size="1",
+                color=rx.color("gray", 11),
+            ),
+            spacing="1",
+            width="100%",
+        ),
+        
+        # Routing conditions list
+        rx.cond(
+            question.conditions.length() > 0,
+            rx.vstack(
+                rx.foreach(
+                    question.conditions,
+                    lambda condition, idx: routing_condition_editor(condition, question_index, idx),
+                ),
+                spacing="2",
+                width="100%",
+            ),
+            rx.box(
+                rx.vstack(
+                    rx.icon("arrow-right", size=24, color=rx.color("gray", 7)),
+                    rx.text("No routing rules defined", size="2", color=rx.color("gray", 9)),
+                    rx.text("Add rules to control survey flow based on answers", size="1", color=rx.color("gray", 8)),
+                    spacing="2",
+                    align_items="center",
+                ),
+                background=rx.color("gray", 2),
+                border=f"1px dashed {rx.color('gray', 6)}",
+                border_radius="8px",
+                padding="1.5rem",
+                width="100%",
+                text_align="center",
+            ),
+        ),
+        
+        spacing="3",
+        width="100%",
+        padding="1rem",
+        background=rx.color("purple", 1),
+        border=f"1px solid {rx.color('purple', 6)}",
+        border_radius="8px",
+    )
+
+def routing_condition_editor(condition: dict, question_index: int, condition_index: int) -> rx.Component:
+    """Editor for individual routing conditions"""
+    return rx.card(
+        rx.vstack(
+            # Condition header
+            rx.hstack(
+                rx.text(f"Rule {condition_index + 1}", weight="bold", size="2"),
+                rx.spacer(),
+                rx.button(
+                    rx.icon("trash-2", size=12),
+                    variant="ghost",
+                    color_scheme="red",
+                    size="1",
+                    on_click=lambda: AppState.delete_routing_condition(question_index, condition_index),
+                ),
+                width="100%",
+                align_items="center",
+            ),
+            
+            # Condition configuration
+            rx.vstack(
+                # Trigger condition
+                rx.vstack(
+                    rx.text("When answer is:", size="1", color=rx.color("gray", 11)),
+                    rx.input(
+                        value=condition.get("answer_value", ""),
+                        placeholder="Answer value that triggers this rule...",
+                        width="100%",
+                        on_blur=lambda val: AppState.update_routing_condition_trigger(question_index, condition_index, val),
+                    ),
+                    spacing="1",
+                    width="100%",
+                ),
+                
+                # Action type
+                rx.vstack(
+                    rx.text("Action:", size="1", color=rx.color("gray", 11)),
+                    rx.select(
+                        ["end_survey", "skip_to_question", "end_after_count"],
+                        value=condition.get("action", "end_survey"),
+                        placeholder="Choose action...",
+                        width="100%",
+                        on_change=lambda action: AppState.update_routing_condition_action(question_index, condition_index, action),
+                    ),
+                    spacing="1",
+                    width="100%",
+                ),
+                
+                # Action-specific settings
+                rx.cond(
+                    condition.get("action") == "end_survey",
+                    rx.vstack(
+                        rx.text("End message:", size="1", color=rx.color("gray", 11)),
+                        rx.text_area(
+                            value=condition.get("end_message", ""),
+                            placeholder="Message to show when survey ends...",
+                            rows="2",
+                            width="100%",
+                            on_blur=lambda msg: AppState.update_routing_condition_end_message(question_index, condition_index, msg),
+                        ),
+                        spacing="1",
+                        width="100%",
+                    ),
+                ),
+                
+                rx.cond(
+                    condition.get("action") == "skip_to_question",
+                    rx.vstack(
+                        rx.text("Skip to question:", size="1", color=rx.color("gray", 11)),
+                        rx.select(
+                            AppState.get_available_question_targets(question_index),
+                            value=condition.get("target_question_id", ""),
+                            placeholder="Choose target question...",
+                            width="100%",
+                            on_change=lambda target: AppState.update_routing_condition_target(question_index, condition_index, target),
+                        ),
+                        spacing="1",
+                        width="100%",
+                    ),
+                ),
+                
+                rx.cond(
+                    condition.get("action") == "end_after_count",
+                    rx.vstack(
+                        rx.hstack(
+                            rx.vstack(
+                                rx.text("Answer count limit:", size="1", color=rx.color("gray", 11)),
+                                rx.input(
+                                    value=str(condition.get("answer_count_limit", 1)),
+                                    placeholder="Number of answers",
+                                    width="120px",
+                                    type="number",
+                                    on_blur=lambda count: AppState.update_routing_condition_count_limit(question_index, condition_index, count),
+                                ),
+                                spacing="1",
+                            ),
+                            rx.vstack(
+                                rx.text("End message:", size="1", color=rx.color("gray", 11)),
+                                rx.input(
+                                    value=condition.get("end_message", ""),
+                                    placeholder="Message when limit reached...",
+                                    flex="1",
+                                    on_blur=lambda msg: AppState.update_routing_condition_end_message(question_index, condition_index, msg),
+                                ),
+                                spacing="1",
+                                flex="1",
+                            ),
+                            spacing="3",
+                            align_items="end",
+                            width="100%",
+                        ),
+                        spacing="1",
+                        width="100%",
+                    ),
+                ),
+                
+                spacing="3",
+                width="100%",
+            ),
+            
+            # Preview of condition logic
+            rx.box(
+                rx.text(
+                    f"Preview: If answer is '{condition.get('answer_value', '...')}', then {format_action_preview(condition)}",
+                    size="1",
+                    color=rx.color("purple", 11),
+                    style={"font-style": "italic"},
+                ),
+                background=rx.color("purple", 2),
+                padding="0.5rem",
+                border_radius="4px",
+                width="100%",
+            ),
+            
+            spacing="3",
+            width="100%",
+        ),
+        background=rx.color("gray", 1),
+        border=f"1px solid {rx.color('gray', 6)}",
+    )
+
+def format_action_preview(condition: dict) -> str:
+    """Format action preview text for routing condition"""
+    action = condition.get("action", "")
+    if action == "end_survey":
+        return "end the survey"
+    elif action == "skip_to_question":
+        target = condition.get("target_question_id", "...")
+        return f"skip to question {target}"
+    elif action == "end_after_count":
+        count = condition.get("answer_count_limit", 1)
+        return f"end survey after {count} answers"
+    return "perform action"
 
 def option_editor(option: str, question_index: int) -> rx.Component:
     """Editor for individual multiple choice options"""
