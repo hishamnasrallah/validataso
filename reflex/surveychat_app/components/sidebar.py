@@ -44,23 +44,6 @@ def sidebar() -> rx.Component:
                     
                     rx.divider(margin="1rem 0"),
                     
-                    # New Survey button
-                    rx.button(
-                        rx.hstack(
-                            rx.icon("plus", size=16),
-                            rx.text("New Survey", size="2", weight="medium"),
-                            width="100%",
-                            align_items="center",
-                            spacing="2",
-                        ),
-                        on_click=AppState.reset_survey,
-                        color_scheme="blue",
-                        size="2",
-                        width="100%",
-                        justify="start",
-                        margin_bottom="1rem",
-                    ),
-                    
                     # Surveys list
                     rx.vstack(
                         rx.heading("📝 My Surveys", size="3", color=rx.color("gray", 11), margin_bottom="0.5rem"),
@@ -126,14 +109,6 @@ def sidebar() -> rx.Component:
                         on_click=lambda: AppState.navigate_to("profile"),
                         variant=rx.cond(AppState.current_page == "profile", "soft", "ghost"),
                         color_scheme=rx.cond(AppState.current_page == "profile", "blue", "gray"),
-                        size="2",
-                        width="100%",
-                        padding="0.5rem",
-                    ),
-                    rx.button(
-                        rx.icon("plus", size=18),
-                        on_click=AppState.reset_survey,
-                        color_scheme="blue",
                         size="2",
                         width="100%",
                         padding="0.5rem",

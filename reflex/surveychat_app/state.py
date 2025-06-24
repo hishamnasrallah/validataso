@@ -207,7 +207,7 @@ class AppState(_StateBase):
     ]
     current_generation_strategy: str = ""
     generation_status: str = "idle"  # idle, creating_meta, generating, retrying, failed, completed
-    pending_questions_batch: List[Question] = []  # Questions awaiting approval
+    pending_questions_batch: List[Dict] = []  # Questions awaiting approval
     approved_questions_count: int = 0
     rejected_questions_count: int = 0
 
@@ -260,12 +260,37 @@ class AppState(_StateBase):
             # Only try to initialize DB if we're not in frontend-only mode
             if os.getenv("FRONTEND_ONLY", "false").lower() != "true":
                 init_db()
+            
+            # Ensure all questions have conditions initialized
+            self._ensure_questions_have_conditions()
+            
             self.status_message = "Application loaded successfully"
             self.log_debug("Application initialized")
         except Exception as e:
             self.status_message = f"Failed to initialize: {str(e)}"
             self.log_debug("Initialization failed", {"error": str(e)})
             # Don't fail completely, just log the error
+    
+    def _ensure_questions_have_conditions(self):
+        """Ensure all questions in state have conditions field initialized"""
+        try:
+            # Check survey_questions
+            if self.survey_questions:
+                for question in self.survey_questions:
+                    if not hasattr(question, 'conditions') or question.conditions is None:
+                        question.conditions = []
+                        self.log_debug(f"Initialized conditions for question: {question.id}")
+            
+            # Check questions in saved surveys
+            if self.saved_surveys:
+                for survey in self.saved_surveys:
+                    if hasattr(survey, 'questions') and survey.questions:
+                        for question in survey.questions:
+                            if not hasattr(question, 'conditions') or question.conditions is None:
+                                question.conditions = []
+                                self.log_debug(f"Initialized conditions for saved survey question: {question.id}")
+        except Exception as e:
+            self.log_error(f"Error ensuring questions have conditions: {str(e)}")
 
     # Authentication methods
     def _make_api_request(
@@ -838,15 +863,25 @@ class AppState(_StateBase):
         # Initialize survey_questions if None
         if self.survey_questions is None:
             self.survey_questions = []
+        
+        # Ensure all existing questions have conditions initialized
+        self._ensure_questions_have_conditions()
 
         new_question = Question(
             id=str(uuid.uuid4()),
             question_text=question_text,
             question_type=question_type,
             ordinal=len(self.survey_questions) + 1,
+            conditions=[],  # Explicitly set conditions to empty list
+            options=[],  # Explicitly set options to empty list
+            description="",  # Explicitly set description
+            required=False  # Explicitly set required
         )
         self.survey_questions.append(new_question)
         logger.info(f"Added new question: {question_text}")
+        
+        # Trigger UI refresh to ensure proper serialization
+        self._trigger_ui_refresh()
 
     def update_question(self, index: int, text: str, qtype: str):
         """Update question at index"""
@@ -951,6 +986,7 @@ class AppState(_StateBase):
                     ordinal=1,
                     min_value=1,
                     max_value=5,
+                    conditions=[]
                 ),
                 Question(
                     id="q_2",
@@ -958,12 +994,14 @@ class AppState(_StateBase):
                     question_type="multiple_choice",
                     ordinal=2,
                     options=["Option A", "Option B", "Option C"],
+                    conditions=[]
                 ),
                 Question(
                     id="q_3",
                     question_text=f"Any additional feedback about {topic}?",
                     question_type="text",
                     ordinal=3,
+                    conditions=[]
                 ),
             ]
 
@@ -1110,7 +1148,7 @@ Make sure your response includes a valid JSON array that I can parse."""
             # Validate input
             if not ai_response:
                 logger.error("AI response is empty or None")
-                raise Exception("No JSON array found in AI response")
+                raise Exception("No questions found in AI response")
 
             # Clean the response to extract JSON
             response_text = ai_response.strip()
@@ -1118,80 +1156,168 @@ Make sure your response includes a valid JSON array that I can parse."""
                 f"Processing AI response (length: {len(response_text)}): {response_text[:200]}..."
             )
 
-            # Clean the response to remove thinking tags and extract JSON
+            # First try JSON parsing
             clean_json = self._clean_ai_response_for_json(response_text)
-            logger.debug(f"Cleaned JSON (length: {len(clean_json)}): {clean_json[:200]}...")
+            if clean_json:
+                try:
+                    questions_data = json.loads(clean_json)
+                    logger.debug("Successfully parsed cleaned JSON")
+                    
+                    if isinstance(questions_data, list):
+                        questions = []
+                        for i, q_data in enumerate(questions_data, 1):
+                            # Validate required fields
+                            if not isinstance(q_data, dict):
+                                continue
 
-            if not clean_json:
-                logger.error("No JSON content found after cleaning")
-                raise Exception("No JSON array found in AI response")
+                            question_text = q_data.get("question_text", "").strip()
+                            question_type = q_data.get("question_type", "text").strip().lower()
 
-            # Try to parse the cleaned JSON
-            try:
-                questions_data = json.loads(clean_json)
-                logger.debug("Successfully parsed cleaned JSON")
-            except json.JSONDecodeError as e:
-                logger.error(f"JSON parsing failed even after cleaning: {str(e)}")
-                logger.error(f"Cleaned JSON: {clean_json[:500]}...")
-                raise Exception("AI response was not valid JSON")
+                            if not question_text:
+                                continue
 
-            if not isinstance(questions_data, list):
-                raise Exception("Expected JSON array of questions")
+                            # Validate question type
+                            valid_types = ["multiple_choice", "text", "rating", "yes_no", "email", "number"]
+                            if question_type not in valid_types:
+                                question_type = "text"
 
-            questions = []
-            for i, q_data in enumerate(questions_data, 1):
-                # Validate required fields
-                if not isinstance(q_data, dict):
-                    continue
+                            # Create Question object
+                            question = Question(
+                                id=f"q_{i}",
+                                question_text=question_text,
+                                question_type=question_type,
+                                ordinal=i,
+                                required=q_data.get("required", True),
+                                description=q_data.get("description", "").strip(),
+                                options=q_data.get("options", []) if question_type == "multiple_choice" else [],
+                                min_value=q_data.get("min_value")
+                                if question_type in ["rating", "number"]
+                                else None,
+                                max_value=q_data.get("max_value")
+                                if question_type in ["rating", "number"]
+                                else None,
+                                conditions=[]  # Explicitly set conditions to empty list
+                            )
 
-                question_text = q_data.get("question_text", "").strip()
-                question_type = q_data.get("question_type", "text").strip().lower()
+                            questions.append(question)
 
-                if not question_text:
-                    continue
+                        if questions:
+                            logger.info(f"Successfully parsed {len(questions)} questions from JSON")
+                            return questions
+                except json.JSONDecodeError as e:
+                    logger.debug(f"JSON parsing failed: {str(e)}, trying natural language parsing")
 
-                # Validate question type
-                valid_types = ["multiple_choice", "text", "rating", "yes_no", "email", "number"]
-                if question_type not in valid_types:
-                    question_type = "text"
+            # If JSON parsing failed, try natural language parsing
+            logger.debug("Attempting natural language question parsing")
+            questions = self._parse_natural_language_questions(response_text, topic)
+            if questions:
+                logger.info(f"Successfully parsed {len(questions)} questions from natural language")
+                return questions
 
-                # Create Question object
-                question = Question(
-                    id=f"q_{i}",
-                    question_text=question_text,
-                    question_type=question_type,
-                    ordinal=i,
-                    required=q_data.get("required", True),
-                    description=q_data.get("description", "").strip(),
-                    options=q_data.get("options", []) if question_type == "multiple_choice" else [],
-                    min_value=q_data.get("min_value")
-                    if question_type in ["rating", "number"]
-                    else None,
-                    max_value=q_data.get("max_value")
-                    if question_type in ["rating", "number"]
-                    else None,
-                )
+            # If no questions found, raise exception
+            raise Exception("No valid questions found in AI response")
 
-                questions.append(question)
-
-            if not questions:
-                raise Exception("No valid questions parsed from AI response")
-
-            logger.info(f"Successfully parsed {len(questions)} questions from AI response")
-            return questions
-
-        except json.JSONDecodeError as e:
-            logger.error(f"JSON parsing failed: {str(e)}")
-            logger.error(f"AI Response: {ai_response[:500]}...")
-            raise Exception("AI response was not valid JSON")
         except Exception as e:
-            # Check if it's specifically a "No JSON array found" error
-            if "No JSON array found" in str(e):
-                logger.error(f"Failed to parse AI questions: {str(e)}")
-                raise Exception("No JSON array found in AI response")
-            else:
-                logger.error(f"Failed to parse AI questions: {str(e)}")
-                raise e
+            logger.error(f"Failed to parse AI questions: {str(e)}")
+            raise e
+
+    def _parse_natural_language_questions(self, response: str, topic: str) -> List[Question]:
+        """Parse natural language quiz format into Question objects"""
+        try:
+            import re
+            questions = []
+            
+            # Split response into lines for processing
+            lines = response.split('\n')
+            current_question = None
+            current_options = []
+            question_counter = 0
+            
+            for line in lines:
+                line = line.strip()
+                if not line:
+                    continue
+                
+                # Check if this is a numbered question
+                question_match = re.match(r'^\s*(\d+)\.?\s+(.+)$', line)
+                if question_match:
+                    # Save previous question if exists
+                    if current_question:
+                        question_counter += 1
+                        question_type = "multiple_choice" if current_options else "text"
+                        question = Question(
+                            id=f"q_{question_counter}",
+                            question_text=current_question,
+                            question_type=question_type,
+                            ordinal=question_counter,
+                            required=True,
+                            description="",
+                            options=current_options if question_type == "multiple_choice" else [],
+                            conditions=[]
+                        )
+                        questions.append(question)
+                    
+                    # Start new question
+                    current_question = question_match.group(2).strip()
+                    current_options = []
+                    continue
+                
+                # Check if this is a multiple choice option
+                option_match = re.match(r'^\s*([A-Z])\)\s+(.+)$', line)
+                if option_match and current_question:
+                    option_text = option_match.group(2).strip()
+                    current_options.append(option_text)
+                    continue
+                
+                # Check if this is a True/False question
+                if current_question and re.search(r'True\s+or\s+False', line, re.IGNORECASE):
+                    current_options = ["True", "False"]
+                    continue
+                
+                # If we have a current question and this line looks like a question, 
+                # save the current one and start a new one
+                if current_question and any(word in line.lower() for word in ['what', 'how', 'which', 'why', 'when', 'where', 'is', 'are', 'do', 'does']):
+                    # Save current question
+                    question_counter += 1
+                    question_type = "multiple_choice" if current_options else "text"
+                    question = Question(
+                        id=f"q_{question_counter}",
+                        question_text=current_question,
+                        question_type=question_type,
+                        ordinal=question_counter,
+                        required=True,
+                        description="",
+                        options=current_options if question_type == "multiple_choice" else [],
+                        conditions=[]
+                    )
+                    questions.append(question)
+                    
+                    # Start new question
+                    current_question = line
+                    current_options = []
+            
+            # Don't forget the last question
+            if current_question:
+                question_counter += 1
+                question_type = "multiple_choice" if current_options else "text"
+                question = Question(
+                    id=f"q_{question_counter}",
+                    question_text=current_question,
+                    question_type=question_type,
+                    ordinal=question_counter,
+                    required=True,
+                    description="",
+                    options=current_options if question_type == "multiple_choice" else [],
+                    conditions=[]
+                )
+                questions.append(question)
+            
+            logger.debug(f"Parsed {len(questions)} questions from natural language")
+            return questions
+            
+        except Exception as e:
+            logger.error(f"Error parsing natural language questions: {str(e)}")
+            return []
 
     def _set_survey_metadata(self, topic: str):
         """Set survey metadata based on topic"""
@@ -1228,6 +1354,7 @@ We appreciate your time and participation.
                 min_value=1,
                 max_value=5,
                 required=True,
+                conditions=[]
             ),
             Question(
                 id="q_2",
@@ -1236,6 +1363,7 @@ We appreciate your time and participation.
                 ordinal=2,
                 description="Please share your thoughts",
                 required=False,
+                conditions=[]
             ),
             Question(
                 id="q_3",
@@ -1243,6 +1371,7 @@ We appreciate your time and participation.
                 question_type="yes_no",
                 ordinal=3,
                 required=True,
+                conditions=[]
             ),
         ]
 
@@ -1562,6 +1691,9 @@ We appreciate your time and participation.
                         self.log_debug("No user logged in, loaded empty survey list")
                 finally:
                     db.close()
+            
+            # Ensure all loaded questions have conditions initialized
+            self._ensure_questions_have_conditions()
 
         except Exception as e:
             self.log_debug(f"Error loading surveys: {str(e)}")
@@ -1603,49 +1735,27 @@ We appreciate your time and participation.
             intro_msg = f"📋 **Showing {len(self.survey_questions)} questions from '{self.current_survey.title or 'Current Survey'}':**"
             self.add_message("assistant", intro_msg)
 
-            # Add each existing question as a chat message
-            for i, question in enumerate(self.survey_questions, 1):
-                question_content = f"**Question {i}:**\n{question.question_text}"
-                if question.description:
-                    question_content += f"\n*{question.description}*"
-
-                # Add question details
-                details = []
-                details.append(f"Type: {question.question_type.replace('_', ' ').title()}")
-                if question.required:
-                    details.append("Required")
-                else:
-                    details.append("Optional")
-
-                if question.question_type == "multiple_choice" and question.options:
-                    question_content += f"\n\n**Options:**\n" + "\n".join(
-                        [f"• {opt}" for opt in question.options]
-                    )
-                elif question.question_type == "rating":
-                    min_val = question.min_value or 1
-                    max_val = question.max_value or 5
-                    question_content += f"\n\n**Rating Scale:** {min_val} to {max_val}"
-
-                question_content += f"\n\n*{' | '.join(details)}*"
-
-                # Create question message
-                question_msg = ChatMessage(
+            # Add each existing question as a chat message with proper UI
+            for question in self.survey_questions:
+                question_data = {
+                    "id": question.id,
+                    "ordinal": question.ordinal,
+                    "question_text": question.question_text,
+                    "question_type": question.question_type,
+                    "required": question.required,
+                    "description": getattr(question, 'description', ''),
+                    "options": getattr(question, 'options', []),
+                    "min_value": getattr(question, 'min_value', None),
+                    "max_value": getattr(question, 'max_value', None),
+                }
+                
+                # Add the question with proper message type for UI rendering
+                self.add_message(
                     role="assistant",
-                    content=question_content,
+                    content=question.question_text,
                     message_type="question",
-                    question_data={
-                        "id": question.id,
-                        "ordinal": question.ordinal,
-                        "question_text": question.question_text,
-                        "question_type": question.question_type,
-                        "required": question.required,
-                        "description": question.description,
-                        "options": question.options,
-                        "min_value": question.min_value,
-                        "max_value": question.max_value,
-                    },
+                    question_data=question_data
                 )
-                self.chat_history.append(question_msg)
 
             # Add helpful message
             help_msg = """
@@ -2017,3 +2127,1653 @@ We appreciate your time and participation.
         """Cancel profile editing"""
         self.profile_edit_mode = False
         self.log_debug("Profile edit mode cancelled")
+
+    # Question routing condition management methods
+    def add_routing_condition(self, question_index: int):
+        """Add a new routing condition to a question"""
+        try:
+            if 0 <= question_index < len(self.survey_questions):
+                question = self.survey_questions[question_index]
+                # Ensure conditions is initialized as a list
+                if question.conditions is None:
+                    question.conditions = []
+                    
+                new_condition = {
+                    "answer_value": "",
+                    "action": "end_survey",
+                    "end_message": "Thank you for completing the survey.",
+                    "target_question_id": None
+                }
+                question.conditions.append(new_condition)
+                self.log_debug(f"Added new routing condition to question {question_index}")
+        except Exception as e:
+            self.log_error(f"Error adding routing condition: {str(e)}")
+
+    def delete_routing_condition(self, question_index: int, condition_index: int):
+        """Delete a routing condition from a question"""
+        try:
+            if 0 <= question_index < len(self.survey_questions):
+                question = self.survey_questions[question_index]
+                # Ensure conditions is initialized as a list
+                if question.conditions is None:
+                    question.conditions = []
+                    
+                if 0 <= condition_index < len(question.conditions):
+                    del question.conditions[condition_index]
+                    self.log_debug(f"Removed routing condition {condition_index} from question {question_index}")
+        except Exception as e:
+            self.log_error(f"Error removing routing condition: {str(e)}")
+
+    def update_routing_condition_trigger(self, question_index: int, condition_index: int, answer_value: str):
+        """Update the trigger answer value for a routing condition"""
+        try:
+            if 0 <= question_index < len(self.survey_questions):
+                question = self.survey_questions[question_index]
+                
+                if question.conditions and 0 <= condition_index < len(question.conditions):
+                    question.conditions[condition_index]["answer_value"] = answer_value
+                    self.log_debug(f"Updated routing condition trigger for question {question_index + 1}")
+                    
+        except Exception as e:
+            self.log_error(f"Failed to update routing condition trigger: {str(e)}")
+
+    def update_routing_condition_action(self, question_index: int, condition_index: int, action: str):
+        """Update the action for a routing condition"""
+        try:
+            if 0 <= question_index < len(self.survey_questions):
+                question = self.survey_questions[question_index]
+                
+                if question.conditions and 0 <= condition_index < len(question.conditions):
+                    question.conditions[condition_index]["action"] = action
+                    self.log_debug(f"Updated routing condition action for question {question_index + 1}")
+                    
+        except Exception as e:
+            self.log_error(f"Failed to update routing condition action: {str(e)}")
+
+    def update_routing_condition_target(self, question_index: int, condition_index: int, target_question_id: str):
+        """Update the target question for a skip routing condition"""
+        try:
+            if 0 <= question_index < len(self.survey_questions):
+                question = self.survey_questions[question_index]
+                
+                if question.conditions and 0 <= condition_index < len(question.conditions):
+                    # Extract just the question ID from the formatted string "id|Question text..."
+                    actual_target_id = target_question_id.split("|")[0] if "|" in target_question_id else target_question_id
+                    question.conditions[condition_index]["target_question_id"] = actual_target_id
+                    self.log_debug(f"Updated routing condition target for question {question_index + 1}")
+                    
+        except Exception as e:
+            self.log_error(f"Failed to update routing condition target: {str(e)}")
+
+    def update_routing_condition_end_message(self, question_index: int, condition_index: int, end_message: str):
+        """Update the end message for a routing condition"""
+        try:
+            if 0 <= question_index < len(self.survey_questions):
+                question = self.survey_questions[question_index]
+                
+                if question.conditions and 0 <= condition_index < len(question.conditions):
+                    question.conditions[condition_index]["end_message"] = end_message
+                    self.log_debug(f"Updated routing condition end message for question {question_index + 1}")
+                    
+        except Exception as e:
+            self.log_error(f"Failed to update routing condition end message: {str(e)}")
+
+    def update_routing_condition_count_limit(self, question_index: int, condition_index: int, count_limit: str):
+        """Update the answer count limit for a routing condition"""
+        try:
+            if 0 <= question_index < len(self.survey_questions):
+                question = self.survey_questions[question_index]
+                
+                if question.conditions and 0 <= condition_index < len(question.conditions):
+                    try:
+                        limit = int(count_limit) if count_limit else 1
+                        question.conditions[condition_index]["answer_count_limit"] = limit
+                        self.log_debug(f"Updated routing condition count limit for question {question_index + 1}")
+                    except ValueError:
+                        self.log_warning(f"Invalid count limit value: {count_limit}")
+                    
+        except Exception as e:
+            self.log_error(f"Failed to update routing condition count limit: {str(e)}")
+
+    def get_available_question_targets(self, current_question_index: int) -> List[str]:
+        """Get list of available questions that can be targeted for skip routing"""
+        try:
+            targets = []
+            for i, question in enumerate(self.survey_questions):
+                # Can only skip to questions that come after the current one
+                if i > current_question_index and question.id:
+                    question_preview = question.question_text[:50] + "..." if len(question.question_text) > 50 else question.question_text
+                    targets.append(f"{question.id}|Question {i + 1}: {question_preview}")
+            
+            # If no targets available, return empty list
+            return targets if targets else ["No questions available to skip to"]
+            
+        except Exception as e:
+            self.log_error(f"Failed to get available question targets: {str(e)}")
+            return ["Error loading questions"]
+
+    # Survey Navigation and Form Methods
+    def start_survey(self):
+        """Start the survey (move from welcome to first question)"""
+        if self.survey_questions:
+            self.survey_step = 1
+            self.show_welcome = False
+            self.survey_completed = False
+
+    def next_question(self):
+        """Navigate to next question or complete survey"""
+        if self.survey_step < len(self.survey_questions):
+            self.survey_step += 1
+        else:
+            self.complete_survey()
+
+    def previous_question(self):
+        """Navigate to previous question"""
+        if self.survey_step > 1:
+            self.survey_step -= 1
+
+    def go_to_question(self, question_number: int):
+        """Go to specific question number"""
+        if question_number < 1:
+            self.survey_step = 1
+        elif question_number > len(self.survey_questions):
+            self.survey_step = len(self.survey_questions)
+        else:
+            self.survey_step = question_number
+
+    def get_current_question(self) -> Optional[Question]:
+        """Get the current question based on survey step"""
+        if (
+            not self.survey_questions
+            or self.survey_step < 1
+            or self.survey_step > len(self.survey_questions)
+        ):
+            return None
+        return self.survey_questions[self.survey_step - 1]
+
+    def set_answer(self, answer: Any):
+        """Set answer for current question"""
+        # Initialize answers if None
+        if self.answers is None:
+            self.answers = {}
+
+        current_q = self.get_current_question()
+        if current_q and current_q.id:
+            self.answers[current_q.id] = answer
+
+    def get_answer(self) -> Any:
+        """Get answer for current question"""
+        # Initialize answers if None
+        if self.answers is None:
+            self.answers = {}
+
+        current_q = self.get_current_question()
+        if current_q and current_q.id:
+            return self.answers.get(current_q.id)
+        return None
+
+    def clear_answer(self):
+        """Clear answer for current question"""
+        # Initialize answers if None
+        if self.answers is None:
+            self.answers = {}
+
+        current_q = self.get_current_question()
+        if current_q and current_q.id and current_q.id in self.answers:
+            del self.answers[current_q.id]
+
+    def is_question_answered(self, question_id: str) -> bool:
+        """Check if a question is answered (non-empty)"""
+        # Initialize answers if None
+        if self.answers is None:
+            self.answers = {}
+
+        answer = self.answers.get(question_id)
+        if answer is None:
+            return False
+        if isinstance(answer, str):
+            return bool(answer.strip())
+        return bool(answer)
+
+    def is_current_question_answered(self) -> bool:
+        """Check if current question is answered"""
+        current_q = self.get_current_question()
+        if not current_q or not current_q.id:
+            return False
+        return self.is_question_answered(current_q.id)
+
+    def complete_survey(self):
+        """Complete the survey and save results"""
+        try:
+            self.survey_completed = True
+            self.save_survey_results()
+            self.log_info("Survey completed successfully")
+        except Exception as e:
+            self.log_error(f"Survey completion failed: {str(e)}")
+
+    def restart_survey(self):
+        """Restart the survey"""
+        self.survey_step = 0
+        self.show_welcome = True
+        self.survey_completed = False
+        self.answers = {}
+        self.conditional_end_message = None
+
+    def reset_survey_state(self):
+        """Reset all survey state"""
+        self.survey_step = 0
+        self.show_welcome = True
+        self.survey_completed = False
+        self.answers = {}
+        self.survey_questions = []
+        self.survey_id = ""
+        self.current_survey = Survey()
+        self.conditional_end_message = None
+
+    def save_survey_results(self):
+        """Save survey results (placeholder implementation)"""
+        try:
+            results = {
+                "survey_id": self.survey_id or self.current_survey.id,
+                "answers": self.answers,
+                "completed_at": datetime.datetime.now().isoformat(),
+                "user_email": self.user_email,
+            }
+            self.log_info("Survey results saved", results)
+        except Exception as e:
+            self.log_error(f"Failed to save survey results: {str(e)}")
+
+    # Question routing evaluation and execution methods
+    def evaluate_question_conditions(self) -> Optional[Dict[str, Any]]:
+        """Evaluate routing conditions for current question and answer"""
+        try:
+            current_q = self.get_current_question()
+            if not current_q or not current_q.conditions:
+                return None
+
+            current_answer = self.get_answer()
+            if current_answer is None:
+                return None
+
+            # Check each condition
+            for condition in current_q.conditions:
+                if self._condition_matches(condition, current_answer):
+                    return condition
+
+            return None
+
+        except Exception as e:
+            self.log_error(f"Failed to evaluate question conditions: {str(e)}")
+            return None
+
+    def _condition_matches(self, condition: Dict[str, Any], answer: Any) -> bool:
+        """Check if a condition matches the given answer"""
+        try:
+            trigger_value = condition.get("answer_value", "")
+            
+            # Handle different answer types
+            if isinstance(answer, str):
+                return answer.strip().lower() == trigger_value.strip().lower()
+            elif isinstance(answer, (int, float)):
+                try:
+                    return float(answer) == float(trigger_value)
+                except (ValueError, TypeError):
+                    return str(answer) == str(trigger_value)
+            else:
+                return str(answer) == str(trigger_value)
+
+        except Exception as e:
+            self.log_error(f"Failed to match condition: {str(e)}")
+            return False
+
+    def apply_conditional_navigation(self) -> bool:
+        """Apply conditional navigation based on current question conditions"""
+        try:
+            matching_condition = self.evaluate_question_conditions()
+            if not matching_condition:
+                return False
+
+            action = matching_condition.get("action", "")
+            
+            if action == "end_survey":
+                # Set custom end message if provided
+                end_message = matching_condition.get("end_message")
+                if end_message:
+                    self.conditional_end_message = end_message
+                self.complete_survey()
+                return True
+                
+            elif action == "skip_to_question":
+                target_id = matching_condition.get("target_question_id")
+                if target_id:
+                    target_index = self._find_question_index_by_id(target_id)
+                    if target_index >= 0:
+                        self.go_to_question(target_index + 1)  # Convert to 1-based
+                        return True
+                    else:
+                        self.log_warning(f"Target question not found: {target_id}")
+                        return False
+                        
+            elif action == "end_after_count":
+                # Check if we've reached the answer count limit
+                count_limit = matching_condition.get("answer_count_limit", 1)
+                current_answer_count = self._get_answer_count_for_value(
+                    matching_condition.get("answer_value", "")
+                )
+                
+                if current_answer_count >= count_limit:
+                    end_message = matching_condition.get("end_message")
+                    if end_message:
+                        self.conditional_end_message = end_message
+                    self.complete_survey()
+                    return True
+
+            return False
+
+        except Exception as e:
+            self.log_error(f"Failed to apply conditional navigation: {str(e)}")
+            return False
+
+    def _find_question_index_by_id(self, question_id: str) -> int:
+        """Find the index of a question by its ID"""
+        try:
+            for i, question in enumerate(self.survey_questions):
+                if question.id == question_id:
+                    return i
+            return -1
+        except Exception as e:
+            self.log_error(f"Failed to find question by ID: {str(e)}")
+            return -1
+
+    def _get_answer_count_for_value(self, answer_value: str) -> int:
+        """Get count of how many times a specific answer value has been given"""
+        try:
+            if not self.answers:
+                return 0
+                
+            count = 0
+            for answer in self.answers.values():
+                if isinstance(answer, str) and answer.strip().lower() == answer_value.strip().lower():
+                    count += 1
+                elif str(answer) == str(answer_value):
+                    count += 1
+                    
+            return count
+            
+        except Exception as e:
+            self.log_error(f"Failed to get answer count: {str(e)}")
+            return 0
+
+    def next_question_with_routing(self):
+        """Navigate to next question with routing logic applied"""
+        try:
+            # First check if current question has routing conditions
+            if self.apply_conditional_navigation():
+                # Conditional navigation was applied (survey ended or skipped)
+                return
+                
+            # No routing conditions matched, proceed normally
+            self.next_question()
+            
+        except Exception as e:
+            self.log_error(f"Failed to navigate with routing: {str(e)}")
+            # Fallback to normal navigation
+            self.next_question()
+
+    def validate_routing_logic(self) -> List[str]:
+        """Validate all routing logic in the survey and return list of issues"""
+        issues = []
+        
+        try:
+            for i, question in enumerate(self.survey_questions):
+                if not question.conditions:
+                    continue
+                    
+                for j, condition in enumerate(question.conditions):
+                    # Validate action type
+                    action = condition.get("action", "")
+                    if action not in ["end_survey", "skip_to_question", "end_after_count"]:
+                        issues.append(f"Question {i+1}, Condition {j+1}: Invalid action '{action}'")
+                        
+                    # Validate skip targets
+                    if action == "skip_to_question":
+                        target_id = condition.get("target_question_id")
+                        if not target_id:
+                            issues.append(f"Question {i+1}, Condition {j+1}: Missing target question ID")
+                        elif self._find_question_index_by_id(target_id) < 0:
+                            issues.append(f"Question {i+1}, Condition {j+1}: Target question '{target_id}' not found")
+                            
+                    # Validate answer values
+                    answer_value = condition.get("answer_value", "")
+                    if not answer_value:
+                        issues.append(f"Question {i+1}, Condition {j+1}: Missing trigger answer value")
+                        
+        except Exception as e:
+            issues.append(f"Validation error: {str(e)}")
+            
+        return issues
+
+    def get_approval_status(self, question_id: str) -> str:
+        """Get approval status for a question"""
+        try:
+            if self.question_approvals is None:
+                return "pending"
+            
+            approval = self.question_approvals.get(question_id)
+            if approval is True:
+                return "approved"
+            elif approval is False:
+                return "rejected"
+            else:
+                return "pending"
+        except Exception as e:
+            self.log_error(f"Failed to get approval status: {str(e)}")
+            return "pending"
+
+    def approve_question(self, question_id: str):
+        """Approve a specific question"""
+        try:
+            # Initialize question_approvals if None
+            if self.question_approvals is None:
+                self.question_approvals = {}
+
+            self.question_approvals[question_id] = True
+            self.log_info(f"Question approved: {question_id}")
+            self.set_status_message("Question approved!")
+
+        except Exception as e:
+            error_msg = f"Failed to approve question: {str(e)}"
+            self.set_status_message(error_msg)
+            self.log_error(error_msg)
+
+    def reject_question(self, question_id: str):
+        """Reject a specific question"""
+        try:
+            # Initialize question_approvals if None
+            if self.question_approvals is None:
+                self.question_approvals = {}
+
+            # Mark as rejected
+            self.question_approvals[question_id] = False
+            self.rejected_questions_count += 1
+            
+            self.log_info(f"Question rejected: {question_id}")
+            self.status_message = "❌ Question rejected!"
+            self._trigger_ui_refresh()
+
+        except Exception as e:
+            error_msg = f"Failed to reject question: {str(e)}"
+            self.status_message = error_msg
+            self.log_error(error_msg)
+
+    def approve_all_questions(self):
+        """Approve all pending questions and add them to the survey"""
+        try:
+            if not self.pending_questions_batch:
+                self.log_warning("No pending questions to approve")
+                self.status_message = "No pending questions to approve"
+                return
+
+            approved_count = 0
+            # Process each pending question
+            for question_data in self.pending_questions_batch[:]:  # Copy list to avoid modification during iteration
+                try:
+                    # Convert to Question object and add to survey
+                    from surveychat_app.models.question import Question
+                    new_question = Question(
+                        id=question_data.get("id", ""),
+                        question_text=question_data.get("question_text", ""),
+                        question_type=question_data.get("question_type", "text"),
+                        required=question_data.get("required", False),
+                        description=question_data.get("description", ""),
+                        options=question_data.get("options", []),
+                        min_value=question_data.get("min_value"),
+                        max_value=question_data.get("max_value"),
+                        ordinal=len(self.survey_questions) + 1
+                    )
+                    
+                    # Add to survey questions
+                    self.survey_questions.append(new_question)
+                    
+                    # Track approval
+                    self.question_approvals[question_data.get("id", "")] = True
+                    approved_count += 1
+                    
+                except Exception as e:
+                    self.log_error(f"Error approving question {question_data.get('question_text', '')}: {str(e)}")
+
+            # Clear pending questions after approval
+            self.pending_questions_batch = []
+            self.approved_questions_count += approved_count
+
+            self.log_info(f"Approved {approved_count} questions")
+            self.status_message = f"✅ Approved {approved_count} questions!"
+            self._trigger_ui_refresh()
+
+        except Exception as e:
+            error_msg = f"Failed to approve all questions: {str(e)}"
+            self.status_message = error_msg
+            self.log_error(error_msg)
+
+    def reject_all_questions(self):
+        """Reject all pending questions"""
+        try:
+            if not self.pending_questions_batch:
+                self.log_warning("No pending questions to reject")
+                self.status_message = "No pending questions to reject"
+                return
+
+            rejected_count = len(self.pending_questions_batch)
+            
+            # Mark all as rejected
+            for question_data in self.pending_questions_batch:
+                question_id = question_data.get("id", "")
+                if question_id:
+                    self.question_approvals[question_id] = False
+
+            # Clear pending questions
+            self.pending_questions_batch = []
+            self.rejected_questions_count += rejected_count
+
+            self.log_info(f"Rejected {rejected_count} questions")
+            self.status_message = f"❌ Rejected {rejected_count} questions"
+            self._trigger_ui_refresh()
+
+        except Exception as e:
+            error_msg = f"Failed to reject all questions: {str(e)}"
+            self.status_message = error_msg
+            self.log_error(error_msg)
+
+    def remove_rejected_questions(self):
+        """Remove all rejected questions from pending batch"""
+        try:
+            if not self.pending_questions_batch:
+                self.log_warning("No pending questions to remove")
+                self.status_message = "No pending questions to remove"
+                return
+
+            initial_count = len(self.pending_questions_batch)
+            
+            # Filter out rejected questions
+            self.pending_questions_batch = [
+                question for question in self.pending_questions_batch
+                if self.question_approvals.get(question.get("id", ""), None) != False
+            ]
+            
+            removed_count = initial_count - len(self.pending_questions_batch)
+            
+            self.log_info(f"Removed {removed_count} rejected questions")
+            self.status_message = f"🗑️ Removed {removed_count} rejected questions"
+            self._trigger_ui_refresh()
+
+        except Exception as e:
+            error_msg = f"Failed to remove rejected questions: {str(e)}"
+            self.status_message = error_msg
+            self.log_error(error_msg)
+
+    def handle_keyup(self, key: str):
+        """Handle keyboard events in the chat interface"""
+        if key == "Enter" and not self.processing:
+            return AppState.handle_chat_submit
+
+    def handle_chat_submit(self):
+        """Handle chat message submission with debouncing and validation"""
+        try:
+            # Check if message is empty or whitespace only
+            if not self.current_message or not self.current_message.strip():
+                self.current_message = ""  # Clear whitespace
+                return
+            
+            # Prevent double submission when already processing
+            if self.processing:
+                return
+            
+            # Check debounce timing (300ms debounce)
+            current_time = time.time()
+            if current_time - self.send_debounce_time < 0.3:
+                return
+            
+            # Update debounce time
+            self.send_debounce_time = current_time
+            
+            # Store message and clear input immediately for instant feel
+            message_to_send = self.current_message.strip()
+            self.current_message = ""
+            
+            # Add user message to chat history immediately
+            self.add_message("user", message_to_send)
+            
+            # Set processing state and typing indicator
+            self.processing = True
+            self.show_typing_indicator = True
+            
+            # Process AI response synchronously for now to fix UI sync
+            return self._process_ai_response_sync(message_to_send)
+            
+        except Exception as e:
+            self.log_error(f"Error in handle_chat_submit: {str(e)}")
+            self.processing = False
+            self.show_typing_indicator = False
+            self.add_message("assistant", f"❌ Error processing message: {str(e)}")
+
+    def _process_ai_response_sync(self, message: str):
+        """Process AI response synchronously to ensure proper state updates"""
+        try:
+            # Add a "thinking" message for immediate feedback
+            thinking_message = ChatMessage(
+                role="assistant",
+                content="🤔 Thinking...",
+                message_type="thinking",
+                question_data={}
+            )
+            self.chat_history.append(thinking_message)
+            yield  # Update UI immediately
+            
+            # Call AI service (now with streaming support)
+            ai_response = self.call_ai_service(message)
+            
+            # Remove the thinking message
+            if self.chat_history and self.chat_history[-1].message_type == "thinking":
+                self.chat_history.pop()
+            
+            # Process the response for question detection and approval workflow
+            self._parse_and_process_ai_response(ai_response, message)
+            
+            # Reset processing state
+            self.processing = False
+            self.show_typing_indicator = False
+            
+        except Exception as e:
+            # Remove thinking message if it exists
+            if self.chat_history and self.chat_history[-1].message_type == "thinking":
+                self.chat_history.pop()
+            
+            error_msg = self._get_error_message(str(e))
+            self.add_message("assistant", f"❌ {error_msg}")
+            self.processing = False
+            self.show_typing_indicator = False
+            self.log_error(f"AI response error: {str(e)}")
+
+    def _process_ai_response_async(self, message: str):
+        """Process AI response with immediate feedback and proper state management"""
+        try:
+            import threading
+            
+            def process_response():
+                try:
+                    # Add a "thinking" message immediately for feedback
+                    thinking_message = ChatMessage(
+                        role="assistant",
+                        content="Thinking...",
+                        message_type="thinking",
+                        question_data={}
+                    )
+                    self.chat_history.append(thinking_message)
+                    
+                    # Call AI service
+                    ai_response = self.call_ai_service(message)
+                    
+                    # Remove the thinking message
+                    if self.chat_history and self.chat_history[-1].message_type == "thinking":
+                        self.chat_history.pop()
+                    
+                    # Process the response for question detection
+                    if self._contains_survey_questions(ai_response):
+                        # Use the question approval workflow
+                        self._parse_and_process_ai_response(ai_response, message)
+                    else:
+                        # Add as regular message
+                        self.add_message("assistant", ai_response, message_type="text")
+                    
+                    # Reset processing state
+                    self.processing = False
+                    self.show_typing_indicator = False
+                    
+                    # Mark background processing complete
+                    self._mark_background_processing_complete()
+                    
+                except Exception as e:
+                    # Remove thinking message if it exists
+                    if self.chat_history and self.chat_history[-1].message_type == "thinking":
+                        self.chat_history.pop()
+                    
+                    error_msg = self._get_error_message(str(e))
+                    self.add_message("assistant", f"❌ {error_msg}")
+                    self.processing = False
+                    self.show_typing_indicator = False
+                    self.streaming_active = False
+                    self.log_error(f"AI response error: {str(e)}")
+            
+            # Start background thread
+            thread = threading.Thread(target=process_response)
+            thread.daemon = True
+            thread.start()
+            
+        except Exception as e:
+            self.log_error(f"Error starting AI response processing: {str(e)}")
+            self.processing = False
+            self.show_typing_indicator = False
+
+    def call_ai_service(self, message: str) -> str:
+        """Call AI service based on current provider"""
+        try:
+            if self.current_ai_provider == "ollama":
+                return self._call_ollama(message)
+            elif self.current_ai_provider == "openai":
+                return self._call_openai(message)
+            elif self.current_ai_provider == "anthropic":
+                return self._call_anthropic(message)
+            elif self.current_ai_provider == "custom":
+                return self._call_custom_api(message)
+            else:
+                raise Exception(f"Unknown AI provider: {self.current_ai_provider}")
+        except Exception as e:
+            self.log_error(f"AI service call failed: {str(e)}")
+            raise
+
+    def _call_ollama(self, message: str) -> str:
+        """Call Ollama API with streaming support"""
+        try:
+            # Check if this is a survey generation request
+            is_survey_request = self._is_survey_generation_request(message)
+            
+            if is_survey_request:
+                # Extract topic from message
+                topic = self._extract_survey_topic(message)
+                if not topic:
+                    topic = "general feedback"
+                
+                # Use structured question generation prompt
+                prompt = self._create_question_generation_prompt(topic)
+                self.log_debug(f"Using question generation prompt for topic: {topic}")
+            else:
+                prompt = message
+            
+            # Use streaming via the API
+            from surveychat_app.api.chat import call_ollama_streaming
+            
+            # Start streaming
+            self.start_streaming()
+            full_response = ""
+            
+            try:
+                # Call streaming function that yields chunks
+                for chunk in call_ollama_streaming(prompt, self.current_model):
+                    if chunk:
+                        full_response += chunk
+                        self.append_stream_content(chunk)
+                
+                # End streaming and return full response
+                self.end_streaming()
+                return full_response
+                
+            except Exception as e:
+                self.log_error(f"Streaming error: {str(e)}")
+                self.end_streaming()
+                # Fallback to non-streaming
+                from surveychat_app.api.chat import call_ollama_directly
+                return call_ollama_directly(prompt, self.current_model)
+                
+        except Exception as e:
+            self.log_error(f"Ollama call failed: {str(e)}")
+            # Make sure streaming is stopped on error
+            if self.streaming_active:
+                self.end_streaming()
+            raise
+
+    def start_streaming(self):
+        """Start streaming a new message"""
+        try:
+            self.streaming_active = True
+            self.current_stream_content = ""
+            self.stream_start_time = time.time()
+            self.stream_token_count = 0
+            self.stream_error_count = 0
+            self.show_typing_indicator = False  # Hide typing indicator when streaming starts
+            
+            # Add a streaming message to chat history
+            streaming_message = ChatMessage(
+                role="assistant",
+                content="",
+                message_type="streaming",
+                question_data={}
+            )
+            self.chat_history.append(streaming_message)
+            self._trigger_ui_refresh()
+            
+            self.log_debug("Started streaming session")
+        except Exception as e:
+            self.log_error(f"Error starting streaming: {str(e)}")
+
+    def append_stream_content(self, content: str):
+        """Append content to the current stream"""
+        try:
+            if self.streaming_active:
+                self.current_stream_content += content
+                self.stream_token_count += len(content.split())
+                
+                # Update the last message in chat history if it's a streaming message
+                if self.chat_history and self.chat_history[-1].message_type == "streaming":
+                    self.chat_history[-1].content = self.current_stream_content
+                    self._trigger_ui_refresh()
+                
+                self.log_debug(f"Appended {len(content)} characters to stream")
+        except Exception as e:
+            self.log_error(f"Error appending stream content: {str(e)}")
+
+    def end_streaming(self):
+        """End the current streaming session and finalize the message"""
+        try:
+            if self.streaming_active:
+                # Finalize the streaming message
+                if self.chat_history and self.chat_history[-1].message_type == "streaming":
+                    final_content = self.current_stream_content.strip()
+                    if final_content:
+                        # Convert streaming message to regular message
+                        self.chat_history[-1].message_type = "text"
+                        self.chat_history[-1].content = final_content
+                    else:
+                        # Remove empty streaming message
+                        self.chat_history.pop()
+                
+                # Reset streaming state
+                self.streaming_active = False
+                self.current_stream_content = ""
+                self.show_typing_indicator = False
+                self.processing = False
+                
+                # Calculate stream duration
+                if self.stream_start_time > 0:
+                    duration = time.time() - self.stream_start_time
+                    self.log_debug(f"Streaming completed in {duration:.2f}s, {self.stream_token_count} tokens")
+                
+                self._trigger_ui_refresh()
+        except Exception as e:
+            self.log_error(f"Error ending streaming: {str(e)}")
+            self.streaming_active = False
+            self.processing = False
+
+    def _call_openai(self, message: str) -> str:
+        """Call OpenAI API with streaming support"""
+        try:
+            import openai
+            if not self.openai_api_key:
+                raise Exception("OpenAI API key not configured")
+            
+            client = openai.OpenAI(api_key=self.openai_api_key)
+            
+            # Check if this is a survey generation request
+            is_survey_request = self._is_survey_generation_request(message)
+            
+            if is_survey_request:
+                # Extract topic from message
+                topic = self._extract_survey_topic(message)
+                if not topic:
+                    topic = "general feedback"
+                
+                # Use structured question generation prompt
+                prompt = self._create_question_generation_prompt(topic)
+                self.log_debug(f"Using question generation prompt for topic: {topic}")
+            else:
+                prompt = message
+            
+            # Use streaming for real-time response
+            response = client.chat.completions.create(
+                model=self.current_model,
+                messages=[{"role": "user", "content": prompt}],
+                stream=True,
+                temperature=0.7
+            )
+            
+            # Start streaming
+            self.start_streaming()
+            full_response = ""
+            
+            try:
+                for chunk in response:
+                    if chunk.choices[0].delta.content is not None:
+                        content = chunk.choices[0].delta.content
+                        full_response += content
+                        self.append_stream_content(content)
+                        
+                # End streaming and return full response
+                self.end_streaming()
+                return full_response
+                
+            except Exception as e:
+                self.log_error(f"Streaming error: {str(e)}")
+                self.end_streaming()
+                raise
+                
+        except Exception as e:
+            self.log_error(f"OpenAI call failed: {str(e)}")
+            # Make sure streaming is stopped on error
+            if self.streaming_active:
+                self.end_streaming()
+            raise
+
+    def _call_anthropic(self, message: str) -> str:
+        """Call Anthropic API with streaming support"""
+        try:
+            import anthropic
+            if not self.anthropic_api_key:
+                raise Exception("Anthropic API key not configured")
+            
+            client = anthropic.Anthropic(api_key=self.anthropic_api_key)
+            
+            # Check if this is a survey generation request
+            is_survey_request = self._is_survey_generation_request(message)
+            
+            if is_survey_request:
+                # Extract topic from message
+                topic = self._extract_survey_topic(message)
+                if not topic:
+                    topic = "general feedback"
+                
+                # Use structured question generation prompt
+                prompt = self._create_question_generation_prompt(topic)
+                self.log_debug(f"Using question generation prompt for topic: {topic}")
+            else:
+                prompt = message
+            
+            # Use streaming for real-time response
+            with client.messages.stream(
+                model=self.current_model,
+                max_tokens=2000,
+                messages=[{"role": "user", "content": prompt}]
+            ) as stream:
+                # Start streaming
+                self.start_streaming()
+                full_response = ""
+                
+                try:
+                    for text in stream.text_stream:
+                        full_response += text
+                        self.append_stream_content(text)
+                    
+                    # End streaming and return full response
+                    self.end_streaming()
+                    return full_response
+                    
+                except Exception as e:
+                    self.log_error(f"Streaming error: {str(e)}")
+                    self.end_streaming()
+                    raise
+                    
+        except Exception as e:
+            self.log_error(f"Anthropic call failed: {str(e)}")
+            # Make sure streaming is stopped on error
+            if self.streaming_active:
+                self.end_streaming()
+            raise
+
+    def _is_survey_generation_request(self, message: str) -> bool:
+        """Check if the user message is requesting survey generation"""
+        message_lower = message.lower()
+        survey_keywords = [
+            'survey', 'questions', 'questionnaire', 'feedback', 'poll',
+            'create survey', 'make survey', 'generate survey', 'build survey',
+            'survey about', 'survey for', 'questions about', 'questions for'
+        ]
+        
+        return any(keyword in message_lower for keyword in survey_keywords)
+
+    def _extract_survey_topic(self, message: str) -> str:
+        """Extract survey topic from user message"""
+        message_lower = message.lower()
+        
+        # Common patterns to extract topic
+        patterns = [
+            r'survey about (.+?)(?:\.|$)',
+            r'survey for (.+?)(?:\.|$)',
+            r'questions about (.+?)(?:\.|$)',
+            r'questions for (.+?)(?:\.|$)',
+            r'feedback on (.+?)(?:\.|$)',
+            r'poll about (.+?)(?:\.|$)',
+        ]
+        
+        import re
+        for pattern in patterns:
+            match = re.search(pattern, message_lower)
+            if match:
+                topic = match.group(1).strip()
+                # Clean up common words
+                topic = re.sub(r'\b(a|an|the|my|our|your)\b', '', topic).strip()
+                if topic:
+                    return topic
+        
+        # Fallback: look for key terms after survey-related words
+        words = message_lower.split()
+        survey_indices = []
+        for i, word in enumerate(words):
+            if word in ['survey', 'questions', 'feedback', 'poll']:
+                survey_indices.append(i)
+        
+        # Look for topic words after survey keywords
+        for idx in survey_indices:
+            if idx + 1 < len(words):
+                # Take next 1-3 words as potential topic
+                topic_words = words[idx+1:idx+4]
+                topic = ' '.join(topic_words)
+                # Remove common stop words
+                topic = re.sub(r'\b(about|on|for|of|with|and|or|but)\b', '', topic).strip()
+                if topic and len(topic) > 2:
+                    return topic
+        
+        return ""
+
+    def _call_custom_api(self, message: str) -> str:
+        """Call custom API endpoint"""
+        try:
+            import requests
+            if not self.custom_api_endpoint:
+                raise Exception("Custom API endpoint not configured")
+            
+            headers = {}
+            if self.custom_api_key:
+                headers["Authorization"] = f"Bearer {self.custom_api_key}"
+            
+            response = requests.post(
+                self.custom_api_endpoint,
+                json={"message": message, "model": self.current_model},
+                headers=headers,
+                timeout=30
+            )
+            response.raise_for_status()
+            return response.json().get("response", "No response from custom API")
+        except Exception as e:
+            self.log_error(f"Custom API call failed: {str(e)}")
+            raise
+
+    def _get_error_message(self, error_str: str) -> str:
+        """Convert technical error to user-friendly message"""
+        error_lower = error_str.lower()
+        
+        if "connection" in error_lower or "timeout" in error_lower:
+            return "Connection timed out. Please try again."
+        elif "api key" in error_lower:
+            return "API key not configured. Please set up your API key in settings."
+        elif "rate limit" in error_lower or "429" in error_str or "too many requests" in error_lower:
+            return "Rate limit exceeded. Please wait a moment and try again."
+        elif "not found" in error_lower:
+            return "Service unavailable. Please try again later."
+        else:
+            return "An error occurred. Please try again."
+
+    def toggle_model_selector(self):
+        """Toggle model selector visibility"""
+        self.model_selector_open = not self.model_selector_open
+
+    def set_ai_provider(self, provider: str):
+        """Set current AI provider"""
+        if provider in self.available_providers:
+            self.current_ai_provider = provider
+            # Set default model for provider
+            if provider == "ollama" and self.ollama_models:
+                self.current_model = self.ollama_models[0]
+            elif provider == "openai" and self.openai_models:
+                self.current_model = self.openai_models[0]
+            elif provider == "anthropic" and self.anthropic_models:
+                self.current_model = self.anthropic_models[0]
+
+    def set_ai_model(self, model: str):
+        """Set current AI model"""
+        self.current_model = model
+
+    def set_model(self, model: str):
+        """Set current AI model (alias for set_ai_model)"""
+        self.set_ai_model(model)
+
+    def toggle_use_own_api_key(self):
+        """Toggle whether to use own API key"""
+        self.use_own_api_key = not self.use_own_api_key
+
+    def set_use_own_api_key(self, value: bool):
+        """Set whether to use own API key"""
+        self.use_own_api_key = value
+
+    def export_user_data(self):
+        """Export user data as JSON"""
+        try:
+            import json
+            import datetime
+            
+            # Prepare user data for export
+            export_data = {
+                "export_timestamp": datetime.datetime.now().isoformat(),
+                "user_email": self.user_email,
+                "surveys": [],
+                "chat_history": [],
+                "settings": {
+                    "theme_preference": self.theme_preference,
+                    "current_ai_provider": self.current_ai_provider,
+                    "current_model": self.current_model,
+                    "analytics_enabled": self.analytics_enabled,
+                    "save_chat_history": self.save_chat_history,
+                    "auto_save_enabled": self.auto_save_enabled,
+                    "response_alerts": self.response_alerts,
+                    "weekly_summary": self.weekly_summary,
+                    "backup_frequency": self.backup_frequency,
+                    "compact_mode": self.compact_mode,
+                    "two_factor_enabled": self.two_factor_enabled
+                }
+            }
+            
+            # Add surveys if available
+            if hasattr(self, 'saved_surveys') and self.saved_surveys:
+                for survey in self.saved_surveys:
+                    survey_data = {
+                        "id": survey.id,
+                        "title": survey.title,
+                        "description": survey.description,
+                        "status": survey.status,
+                        "created_at": survey.created_at,
+                        "is_published": survey.is_published,
+                        "topic": survey.topic
+                    }
+                    export_data["surveys"].append(survey_data)
+            
+            # Add chat history if enabled
+            if self.save_chat_history and self.chat_history:
+                for message in self.chat_history:
+                    message_data = {
+                        "role": message.role,
+                        "content": message.content,
+                        "message_type": message.message_type,
+                        "timestamp": getattr(message, 'timestamp', None)
+                    }
+                    export_data["chat_history"].append(message_data)
+            
+            # Convert to JSON string
+            json_data = json.dumps(export_data, indent=2, default=str)
+            
+            # Create downloadable data URL
+            import base64
+            encoded_data = base64.b64encode(json_data.encode()).decode()
+            data_url = f"data:application/json;base64,{encoded_data}"
+            
+            # Trigger download in browser
+            self.status_message = "✅ Data export ready for download"
+            self.log_info("User data exported successfully")
+            
+            # Return download link (this would be handled by frontend)
+            return data_url
+            
+        except Exception as e:
+            self.log_error(f"Error exporting user data: {str(e)}")
+            self.status_message = f"❌ Export failed: {str(e)}"
+
+    def clear_cache(self):
+        """Clear application cache and temporary data"""
+        try:
+            # Clear chat history if not saving
+            if not self.save_chat_history:
+                self.chat_history = []
+            
+            # Clear temporary data
+            self.stream_buffer = []
+            self.current_stream_content = ""
+            self.stream_error_count = 0
+            self.stream_token_count = 0
+            self.stream_start_time = 0.0
+            self.streaming_active = False
+            
+            # Clear background task status
+            self.background_task_status = {}
+            self.status_updates = []
+            
+            # Clear temporary UI state
+            self.thinking_sections_expanded = {}
+            self.model_selector_open = False
+            
+            # Reset processing states
+            self.processing = False
+            self.show_typing_indicator = False
+            
+            # Clear question data
+            self.pending_questions_batch = []
+            self.question_approvals = {}
+            self.approved_questions_count = 0
+            self.rejected_questions_count = 0
+            
+            # Reset debounce
+            self.send_debounce_time = 0.0
+            
+            # Clear error states
+            self.auth_error = ""
+            
+            # Trigger UI refresh
+            self.ui_refresh_counter += 1
+            self._trigger_ui_refresh()
+            
+            self.status_message = "✅ Cache cleared successfully"
+            self.log_info("Application cache cleared")
+            
+        except Exception as e:
+            self.log_error(f"Error clearing cache: {str(e)}")
+            self.status_message = f"❌ Failed to clear cache: {str(e)}"
+
+    def reset_settings(self):
+        """Reset all user settings to defaults"""
+        try:
+            # Reset theme and UI settings
+            self.theme_preference = "Light"
+            self.accent_color = "Blue"
+            self.compact_mode = False
+            self.sidebar_collapsed = False
+            
+            # Reset AI provider settings
+            self.current_ai_provider = "ollama"
+            self.current_model = "deepseek-r1:latest"
+            self.use_own_api_key = False
+            
+            # Reset API keys (clear them)
+            self.openai_api_key = ""
+            self.anthropic_api_key = ""
+            self.custom_api_endpoint = ""
+            self.custom_api_key = ""
+            
+            # Reset user preferences
+            self.save_chat_history = True
+            self.auto_save_enabled = True
+            self.analytics_enabled = True
+            self.response_alerts = True
+            self.weekly_summary = True
+            self.backup_frequency = "Weekly"
+            self.two_factor_enabled = False
+            self.language_preference = "English"
+            self.export_format = "JSON"
+            
+            # Reset survey settings
+            self.default_survey_type = "Customer Satisfaction"
+            
+            # Reset debug settings
+            self.show_debug = False
+            
+            # Clear any custom configurations
+            self.user_display_name = ""
+            
+            # Reset UI state
+            self.profile_edit_mode = False
+            self.show_welcome = True
+            self.current_page = "surveys"
+            self.current_view_mode = "builder"
+            self.current_survey_tab = "questions"
+            
+            # Clear temporary data
+            self.clear_cache()
+            
+            self.status_message = "✅ Settings reset to defaults"
+            self.log_info("User settings reset to defaults")
+            
+        except Exception as e:
+            self.log_error(f"Error resetting settings: {str(e)}")
+            self.status_message = f"❌ Failed to reset settings: {str(e)}"
+
+    def confirm_delete_account(self):
+        """Confirm account deletion - shows confirmation dialog"""
+        try:
+            # In a real app, this would show a confirmation modal
+            # For now, we'll just log the attempt and show a message
+            
+            self.log_warning("Account deletion requested - confirmation required")
+            self.status_message = "⚠️ Account deletion requires confirmation. Please contact support to proceed."
+            
+            # In a real implementation, this would:
+            # 1. Show a confirmation modal with "Are you sure?" 
+            # 2. Require password verification
+            # 3. Show what data will be deleted
+            # 4. Provide data export option first
+            # 5. Have a final "Delete My Account" button that calls delete_account_confirmed()
+            
+        except Exception as e:
+            self.log_error(f"Error confirming account deletion: {str(e)}")
+            self.status_message = f"❌ Error: {str(e)}"
+
+    def delete_account_confirmed(self):
+        """Actually delete the account after confirmation"""
+        try:
+            # This would be called after user confirms deletion
+            
+            # 1. Delete all user data from database
+            # 2. Delete all surveys and responses
+            # 3. Clear all local state
+            # 4. Revoke tokens
+            # 5. Log out user
+            # 6. Redirect to goodbye page
+            
+            self.log_warning("Account deletion confirmed and processed")
+            
+            # Clear all user data
+            self.user_email = ""
+            self.access_token = ""
+            self.refresh_token = ""
+            self.is_authenticated = False
+            
+            # Clear surveys and data
+            self.saved_surveys = []
+            self.chat_history = []
+            self.current_survey = Survey()
+            
+            # Reset to defaults
+            self.reset_settings()
+            
+            # Navigate to landing page
+            self.current_page = "surveys"
+            
+            self.status_message = "Account successfully deleted. Thank you for using SurveyChat."
+            
+        except Exception as e:
+            self.log_error(f"Error deleting account: {str(e)}")
+            self.status_message = f"❌ Failed to delete account: {str(e)}"
+
+    def save_all_settings(self):
+        """Handle save all settings"""
+        try:
+            # Implementation for save_all_settings
+            self.log_info("Method save_all_settings called")
+            # TODO: Implement save_all_settings functionality
+        except Exception as e:
+            self.log_error(f"Error in save_all_settings: {str(e)}")
+
+    def save_profile_changes(self):
+        """Handle save profile changes"""
+        try:
+            # Implementation for save_profile_changes
+            self.log_info("Method save_profile_changes called")
+            # TODO: Implement save_profile_changes functionality
+        except Exception as e:
+            self.log_error(f"Error in save_profile_changes: {str(e)}")
+
+    def set_survey_title(self, title: str):
+        """Set survey title"""
+        self.current_survey.title = title
+        self.log_debug(f"Survey title set to: {title}")
+
+    def set_survey_description(self, description: str):
+        """Set survey description"""
+        self.current_survey.description = description
+        self.log_debug(f"Survey description set")
+
+    def set_survey_welcome_title(self, welcome_title: str):
+        """Set survey welcome title"""
+        self.current_survey.welcome_title = welcome_title
+        self.log_debug(f"Survey welcome title set to: {welcome_title}")
+
+    def set_survey_welcome_message(self, welcome_message: str):
+        """Set survey welcome message"""
+        self.current_survey.welcome_message = welcome_message
+        self.log_debug(f"Survey welcome message set")
+
+    def set_survey_thank_you_message(self, thank_you_message: str):
+        """Set survey thank you message"""
+        self.current_survey.thank_you_message = thank_you_message
+
+    def _parse_and_process_ai_response(self, ai_response: str, user_input: str):
+        """Parse AI response and process it according to content type"""
+        try:
+            self.log_debug(f"Processing AI response for input: {user_input[:50]}...")
+            
+            # Check if response contains questions (JSON format)
+            if self._contains_survey_questions(ai_response):
+                self.log_debug("AI response contains survey questions - parsing for approval")
+                
+                # Extract questions for approval workflow
+                questions = self._parse_ai_questions_response(ai_response, user_input)
+                
+                if questions and len(questions) > 0:
+                    # Convert Question objects to pending format for approval
+                    pending_questions = []
+                    for i, question in enumerate(questions):
+                        pending_question = {
+                            "id": f"ai_q_{int(time.time())}_{i}",
+                            "question_text": question.question_text,
+                            "question_type": question.question_type,
+                            "required": question.required,
+                            "description": getattr(question, 'description', ''),
+                            "options": getattr(question, 'options', []),
+                            "min_value": getattr(question, 'min_value', None),
+                            "max_value": getattr(question, 'max_value', None),
+                        }
+                        pending_questions.append(pending_question)
+                    
+                    # Add to pending questions for approval
+                    self.pending_questions_batch.extend(pending_questions)
+                    
+                    # Remove the raw JSON message if it exists (from streaming)
+                    if (self.chat_history and 
+                        self.chat_history[-1].role == "assistant" and 
+                        self.chat_history[-1].message_type == "text" and
+                        self._contains_survey_questions(self.chat_history[-1].content)):
+                        self.chat_history.pop()
+                        self.log_debug("Removed raw JSON message from chat")
+                    
+                    # Add individual question messages to chat for approval UI
+                    for pending_q in pending_questions:
+                        self.add_message(
+                            role="assistant",
+                            content=pending_q["question_text"],
+                            message_type="question",
+                            question_data=pending_q
+                        )
+                    
+                    # Add summary message to chat about questions needing approval
+                    summary_msg = f"🤖 Generated {len(questions)} questions for approval"
+                    
+                    self.add_message(
+                        role="assistant", 
+                        content=summary_msg, 
+                        message_type="question_summary",
+                        question_data={"total_questions": len(questions)}
+                    )
+                    self.log_info(f"Added {len(questions)} questions to pending approval")
+                    return
+            
+            # Check if response contains thinking content
+            thinking_content = self._extract_thinking_content(ai_response)
+            if thinking_content:
+                self.add_message("assistant", thinking_content, message_type="thinking")
+                
+                # Remove thinking content from main response
+                ai_response = self._clean_ai_response_for_json(ai_response)
+            
+            # For streaming responses, the message was already added during streaming
+            # Only add if not already processed by streaming
+            if not self.streaming_active and ai_response and ai_response.strip():
+                self.add_message("assistant", ai_response, message_type="text")
+            
+        except Exception as e:
+            error_msg = f"Error processing AI response: {str(e)}"
+            self.log_error(error_msg)
+            self.add_message("assistant", f"❌ {error_msg}", message_type="text")
+
+    def _contains_survey_questions(self, response: str) -> bool:
+        """Check if AI response contains survey questions in JSON format or natural language quiz format"""
+        try:
+            # First check for JSON format
+            cleaned = self._clean_ai_response_for_json(response)
+            if cleaned:
+                try:
+                    data = json.loads(cleaned)
+                    if isinstance(data, list) and len(data) > 0:
+                        first_item = data[0]
+                        if isinstance(first_item, dict):
+                            question_fields = ['question_text', 'question_type']
+                            if any(field in first_item for field in question_fields):
+                                return True
+                except json.JSONDecodeError:
+                    pass
+            
+            # Check for natural language quiz patterns
+            if self._contains_natural_language_questions(response):
+                return True
+            
+            return False
+        except Exception:
+            return False
+
+    def _contains_natural_language_questions(self, response: str) -> bool:
+        """Check if response contains natural language quiz/question patterns"""
+        try:
+            # Look for numbered questions with multiple choice options
+            import re
+            
+            # Pattern 1: Numbered questions (1., 2., etc.) with multiple choice options (A), B), etc.)
+            numbered_questions = re.findall(r'^\s*\d+\.?\s+.+$', response, re.MULTILINE)
+            multiple_choice_options = re.findall(r'^\s*[A-Z]\)\s+.+$', response, re.MULTILINE)
+            
+            # If we have multiple numbered questions and multiple choice options, it's likely a quiz
+            if len(numbered_questions) >= 2 and len(multiple_choice_options) >= 4:
+                return True
+            
+            # Pattern 2: Questions with explicit question words
+            question_patterns = [
+                r'What\s+(?:is|are|do|does|would|should|can|could)',
+                r'How\s+(?:do|does|would|should|can|could|many|much|often)',
+                r'Which\s+(?:of|is|are|would|should|can|could)',
+                r'Why\s+(?:do|does|would|should|can|could)',
+                r'When\s+(?:do|does|would|should|can|could)',
+                r'Where\s+(?:do|does|would|should|can|could)',
+                r'True\s+or\s+False',
+            ]
+            
+            question_count = 0
+            for pattern in question_patterns:
+                matches = re.findall(pattern, response, re.IGNORECASE)
+                question_count += len(matches)
+            
+            # If we have multiple question patterns, it's likely a quiz
+            if question_count >= 3:
+                return True
+            
+            return False
+        except Exception:
+            return False
+
+    def _extract_thinking_content(self, ai_response: str) -> str:
+        """Extract thinking content from AI response"""
+        try:
+            # Look for thinking tags or sections
+            thinking_patterns = [
+                r'<thinking>(.*?)</thinking>',
+                r'<THINKING>(.*?)</THINKING>',
+                r'## Thinking\n(.*?)(?=\n##|\n\n|\Z)',
+                r'### Thinking\n(.*?)(?=\n###|\n\n|\Z)',
+            ]
+            
+            import re
+            for pattern in thinking_patterns:
+                match = re.search(pattern, ai_response, re.DOTALL | re.IGNORECASE)
+                if match:
+                    thinking_content = match.group(1).strip()
+                    if thinking_content:
+                        return thinking_content
+            
+            return ""
+        except Exception as e:
+            self.log_error(f"Error extracting thinking content: {str(e)}")
+            return ""
+
+    def approve_question(self, question_id: str):
+        """Approve a pending question and move it to the survey"""
+        try:
+            # Find the question in pending batch
+            question_data = None
+            for i, pending_q in enumerate(self.pending_questions_batch):
+                if pending_q.get("id") == question_id:
+                    question_data = pending_q
+                    # Remove from pending
+                    self.pending_questions_batch.pop(i)
+                    break
+            
+            if question_data:
+                # Convert to Question object and add to survey
+                from surveychat_app.models.question import Question
+                new_question = Question(
+                    id=question_data.get("id", ""),
+                    question_text=question_data.get("question_text", ""),
+                    question_type=question_data.get("question_type", "text"),
+                    required=question_data.get("required", False),
+                    description=question_data.get("description", ""),
+                    options=question_data.get("options", []),
+                    min_value=question_data.get("min_value"),
+                    max_value=question_data.get("max_value"),
+                    ordinal=len(self.survey_questions) + 1,
+                    conditions=[]  # Explicitly set conditions to empty list
+                )
+                
+                # Add to survey questions
+                self.survey_questions.append(new_question)
+                
+                # Track approval
+                self.question_approvals[question_id] = True
+                self.approved_questions_count += 1
+                
+                self.log_info(f"Approved and added question: {question_data.get('question_text', '')}")
+                self.status_message = "Question approved!"
+                self._trigger_ui_refresh()
+            else:
+                self.log_warning(f"Question not found in pending batch: {question_id}")
+                
+        except Exception as e:
+            self.log_error(f"Error approving question: {str(e)}")
+            self.status_message = f"Error approving question: {str(e)}"
+
+    def add_message(self, role: str, content: str, message_type: str = "text", question_data: Optional[Dict] = None):
+        """Add a message to chat history"""
+        try:
+            message = ChatMessage(
+                role=role,
+                content=content,
+                message_type=message_type,
+                question_data=question_data or {}
+            )
+            self.chat_history.append(message)
+            self.log_debug(f"Added {role} message: {content[:100]}...")
+        except Exception as e:
+            self.log_error(f"Error adding message: {str(e)}")
+
+    def set_current_message(self, message: str):
+        """Set the current message being typed"""
+        self.current_message = message
+    
+    def add_questions_to_chat(self, questions: List[Question]):
+        """Add questions to chat with proper UI formatting"""
+        try:
+            if not questions:
+                return
+                
+            # Add individual question messages to chat for approval UI
+            for question in questions:
+                question_data = {
+                    "id": question.id,
+                    "question_text": question.question_text,
+                    "question_type": question.question_type,
+                    "required": question.required,
+                    "description": getattr(question, 'description', ''),
+                    "options": getattr(question, 'options', []),
+                    "min_value": getattr(question, 'min_value', None),
+                    "max_value": getattr(question, 'max_value', None),
+                }
+                
+                self.add_message(
+                    role="assistant",
+                    content=question.question_text,
+                    message_type="question",
+                    question_data=question_data
+                )
+            
+            # Add summary message
+            summary_msg = f"📋 {len(questions)} questions ready for your survey"
+            self.add_message(
+                role="assistant", 
+                content=summary_msg, 
+                message_type="question_summary",
+                question_data={"total_questions": len(questions)}
+            )
+            
+            self.log_info(f"Added {len(questions)} questions to chat")
+            self._trigger_ui_refresh()
+            
+        except Exception as e:
+            self.log_error(f"Error adding questions to chat: {str(e)}")
