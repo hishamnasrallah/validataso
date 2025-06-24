@@ -54,6 +54,7 @@ class Question(BaseModel):
     options: List[str] = []  # For multiple choice questions
     min_value: Optional[int] = None  # For rating/number questions
     max_value: Optional[int] = None  # For rating/number questions
+    conditions: List[Dict[str, Any]] = []  # Conditional logic for question flow
 
 class DebugLog(BaseModel):
     """Debug log entry"""
@@ -162,6 +163,7 @@ class AppState(_StateBase):
     survey_completed: bool = False
     answers: Dict[str, Any] = {}  # question_id -> answer
     survey_id: str = ""
+    conditional_end_message: Optional[str] = None  # Message when survey ends via conditions
     
     # AI Provider and Model Selection
     current_ai_provider: str = "ollama"  # ollama, openai, anthropic, custom
@@ -2779,6 +2781,81 @@ We appreciate your time and participation.
         self.survey_questions = []
         self.survey_id = ""
         self.current_survey = Survey()
+        
+    def evaluate_question_conditions(self) -> Optional[Dict[str, Any]]:
+        """Evaluate conditions for the current question based on the current answer"""
+        current_question = self.get_current_question()
+        if not current_question or not current_question.conditions:
+            return None
+            
+        current_answer = self.get_answer()
+        if current_answer is None:
+            return None
+            
+        # Check each condition for the current question
+        for condition in current_question.conditions:
+            answer_value = condition.get('answer_value')
+            
+            # Check if condition matches - either exact match or wildcard "*"
+            if answer_value == current_answer or answer_value == "*":
+                return {
+                    'action': condition.get('action'),
+                    'target_question_id': condition.get('target_question_id'),
+                    'end_message': condition.get('end_message'),
+                    'answer_count_limit': condition.get('answer_count_limit')
+                }
+                
+        return None
+        
+    def apply_conditional_navigation(self):
+        """Apply conditional navigation logic based on current question and answer"""
+        # First check conditions for the current question (answer-based conditions)
+        condition_result = self.evaluate_question_conditions()
+        
+        if condition_result is not None:
+            action = condition_result.get('action')
+            
+            if action == "end_survey":
+                self.survey_completed = True
+                self.conditional_end_message = condition_result.get('end_message')
+                self.log_info(f"Survey ended via condition: {self.conditional_end_message}")
+                return
+                
+            elif action == "skip_to_question":
+                target_question_id = condition_result.get('target_question_id')
+                if target_question_id:
+                    # Find the target question and navigate to it
+                    for i, question in enumerate(self.survey_questions):
+                        if question.id == target_question_id:
+                            self.survey_step = i + 1  # Convert to 1-based index
+                            self.log_info(f"Skipped to question {target_question_id} at step {self.survey_step}")
+                            return
+        
+        # Check all questions for count-based conditions (not just current question)
+        answered_count = self.get_answered_count()
+        
+        for question in self.survey_questions:
+            if not question.conditions:
+                continue
+                
+            for condition in question.conditions:
+                action = condition.get('action')
+                answer_count_limit = condition.get('answer_count_limit', 0)
+                
+                if action == "end_after_count" and answered_count >= answer_count_limit:
+                    self.survey_completed = True
+                    self.conditional_end_message = condition.get('end_message')
+                    self.log_info(f"Survey ended after {answered_count} answers (limit: {answer_count_limit})")
+                    return
+                    
+                elif action == "skip_after_count" and answered_count >= answer_count_limit:
+                    target_question_id = condition.get('target_question_id')
+                    if target_question_id:
+                        for i, target_question in enumerate(self.survey_questions):
+                            if target_question.id == target_question_id:
+                                self.survey_step = i + 1
+                                self.log_info(f"Skipped to question {target_question_id} after {answered_count} answers")
+                                return
     
     def save_survey_results(self):
         """Save survey results (placeholder implementation)"""

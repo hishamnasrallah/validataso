@@ -12,6 +12,7 @@ help:
 	@echo "  make test-all         - Run complete containerized test pipeline"
 	@echo "  make test-unit        - Run unit tests in Docker container"
 	@echo "  make test-unit-local  - Run unit tests locally from current directory (excludes integration tests)"
+	@echo "  make test-unit-xml    - Run unit tests locally with XML reports (test-results/)"
 	@echo "  make test-unit-all    - Run all tests locally including integration tests (requires API running)"
 	@echo "  make test-property    - Run property-based tests locally"
 	@echo "  make test-integration - Run integration tests locally"
@@ -54,6 +55,11 @@ test-unit:
 test-unit-local:
 	@echo "🧪 Running unit tests in current directory (reflex)..."
 	@python -m pytest reflex/ -v --tb=short --maxfail=1 -m 'not (e2e or playwright or integration)' --ignore=test_live_headful.py --ignore=test_live_playwright.py --ignore=test_websocket_final.py || echo "Unit tests completed with issues"
+
+test-unit-xml:
+	@echo "🧪 Running unit tests with XML reports..."
+	@mkdir -p test-results
+	@python -m pytest reflex/ tests/unit/ -v --tb=short --maxfail=50 -m 'not (e2e or playwright)' --junit-xml=test-results/unit-results.xml --cov=reflex/surveychat_app --cov-report=xml:test-results/unit-coverage.xml || echo "Unit tests completed with issues"
 
 test-unit-all:
 	@echo "🧪 Running all tests including integration tests..."

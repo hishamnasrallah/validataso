@@ -70,7 +70,7 @@ e2e = [
 [tool.uv]
 dev-dependencies = [
     "pytest",
-    "pytest-asyncio", 
+    "pytest-asyncio",
     "pytest-cov",
     "hypothesis",
     "pre-commit",
