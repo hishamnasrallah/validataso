@@ -9,7 +9,7 @@ from .db.session import init_db, check_db_health, get_db
 from .api.router import api_router
 from .api.surveys import router as surveys_router
 from .api.chat import router as chat_router
-from .components import auth_page, survey_builder, chat_interface, debug_panel
+from .components import auth_page, survey_builder, chat_interface
 from .components.sidebar import sidebar
 from .components.pages import surveys_page, responses_page, analysis_page, settings_page, profile_page
 from .pages import responses, survey_public
@@ -248,8 +248,8 @@ def main_app() -> rx.Component:
                         rx.box(
                             survey_builder(),
                             flex="1",
-                            min_width="400px",
-                            max_width="60%",
+                            min_width="300px",
+                            max_width="75%",
                             height="100vh",
                             overflow_y="auto",
                             padding="1rem",
@@ -259,7 +259,7 @@ def main_app() -> rx.Component:
                         rx.box(
                             chat_interface(),
                             flex="1", 
-                            min_width="350px",
+                            min_width="250px",
                             height="100vh",
                             overflow_y="auto",
                             padding="1rem",
@@ -421,9 +421,6 @@ def main_app() -> rx.Component:
             height="100vh",
             spacing="0",
         ),
-        
-        # Debug panel (floating)
-        debug_panel(),
         
         width="100vw",
         height="100vh",

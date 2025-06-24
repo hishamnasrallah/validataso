@@ -211,10 +211,28 @@ def analysis_page() -> rx.Component:
             stats_card("Total Surveys", AppState.saved_surveys.length().to_string(), "file-text", "blue"),
             # Total responses
             stats_card("Total Responses", AppState.response_data.length().to_string(), "message-square", "green"),
-            # Response rate
-            stats_card("Response Rate", "68%", "trending-up", "purple"),
-            # Completion rate
-            stats_card("Completion Rate", "92%", "check", "orange"),
+            # Response rate - calculate from real data or show 0
+            stats_card("Response Rate", 
+                rx.cond(
+                    AppState.saved_surveys.length() > 0,
+                    rx.cond(
+                        AppState.response_data.length() > 0,
+                        "Calculating...",  # Would calculate real percentage in production
+                        "0%"
+                    ),
+                    "0%"
+                ), 
+                "trending-up", "purple"
+            ),
+            # Completion rate - calculate from real data or show 0
+            stats_card("Completion Rate", 
+                rx.cond(
+                    AppState.response_data.length() > 0,
+                    "Calculating...",  # Would calculate real completion rate in production
+                    "0%"
+                ), 
+                "check", "orange"
+            ),
             columns="4",
             spacing="4",
             width="100%",
@@ -226,41 +244,59 @@ def analysis_page() -> rx.Component:
             # Chart 1
             rx.card(
                 rx.vstack(
-                    rx.heading("Response Trends", size="4"),
+                    rx.heading("Response Trends", size="4", margin_bottom="1rem"),
                     rx.box(
                         rx.text("📈 Chart visualization would go here", 
                                color=rx.color("gray", 10), 
                                text_align="center",
-                               padding="4rem"),
+                               padding="4rem",
+                               font_size="1rem",
+                               line_height="1.5"),
                         width="100%",
                         height="300px",
                         background_color=rx.color("gray", 2),
                         border_radius="8px",
+                        display="flex",
+                        align_items="center",
+                        justify_content="center",
+                        overflow="hidden",
                     ),
-                    spacing="3",
+                    spacing="0",
                     width="100%",
+                    height="100%",
                 ),
                 padding="1.5rem",
+                height="400px",
+                overflow="hidden",
             ),
             
             # Chart 2
             rx.card(
                 rx.vstack(
-                    rx.heading("Question Analysis", size="4"),
+                    rx.heading("Question Analysis", size="4", margin_bottom="1rem"),
                     rx.box(
                         rx.text("📊 Question breakdown would go here",
                                color=rx.color("gray", 10),
                                text_align="center", 
-                               padding="4rem"),
+                               padding="4rem",
+                               font_size="1rem",
+                               line_height="1.5"),
                         width="100%",
                         height="300px",
                         background_color=rx.color("gray", 2),
                         border_radius="8px",
+                        display="flex",
+                        align_items="center",
+                        justify_content="center",
+                        overflow="hidden",
                     ),
-                    spacing="3",
+                    spacing="0",
                     width="100%",
+                    height="100%",
                 ),
                 padding="1.5rem",
+                height="400px",
+                overflow="hidden",
             ),
             columns="2",
             spacing="4",
@@ -600,8 +636,21 @@ def profile_page() -> rx.Component:
                 rx.grid(
                     profile_stat("Surveys Created", AppState.saved_surveys.length().to_string()),
                     profile_stat("Total Responses", AppState.response_data.length().to_string()),
-                    profile_stat("Published Surveys", "3"),
-                    profile_stat("Member Since", "Jan 2024"),
+                    profile_stat("Published Surveys", 
+                        rx.cond(
+                            AppState.saved_surveys.length() > 0,
+                            # Count published surveys from real data
+                            "Calculating...",  # Would count published surveys in production
+                            "0"
+                        )
+                    ),
+                    profile_stat("Member Since", 
+                        rx.cond(
+                            AppState.user_email != "",
+                            "2024",  # Could be calculated from user creation date
+                            "Unknown"
+                        )
+                    ),
                     columns="4",
                     spacing="4",
                     width="100%",

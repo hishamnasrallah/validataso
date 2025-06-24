@@ -56,6 +56,11 @@ def chat_interface() -> rx.Component:
                 autocomplete="off",
                 disabled=AppState.processing,
                 auto_focus=True,
+                type="text",
+                name="chat_message",
+                data_form_type="other",
+                data_lpignore="true",
+                spellcheck="true",
             ),
             rx.hstack(
                 rx.hstack(
@@ -161,37 +166,42 @@ def chat_message(message: ChatMessage) -> rx.Component:
                     message.message_type == "thinking",
                     # Thinking message with collapsible content
                     thinking_message(message),
-                    # Regular assistant message
-                    rx.hstack(
-                        rx.box(
-                            rx.vstack(
-                                rx.hstack(
-                                    rx.icon("bot", size=14, color=rx.color("blue", 11)),
-                                    rx.text("Assistant", size="1", color=rx.color("gray", 11), weight="medium"),
-                                    spacing="1",
-                                    align_items="center",
+                    rx.cond(
+                        message.message_type == "streaming",
+                        # Streaming message with typing indicator
+                        streaming_message(message),
+                        # Regular assistant message
+                        rx.hstack(
+                            rx.box(
+                                rx.vstack(
+                                    rx.hstack(
+                                        rx.icon("bot", size=14, color=rx.color("blue", 11)),
+                                        rx.text("Assistant", size="1", color=rx.color("gray", 11), weight="medium"),
+                                        spacing="1",
+                                        align_items="center",
+                                    ),
+                                    rx.markdown(
+                                        message.content,
+                                        color=rx.color("gray", 12),
+                                    ),
+                                    spacing="2",
+                                    align_items="start",
                                 ),
-                                rx.markdown(
-                                    message.content,
-                                    color=rx.color("gray", 12),
-                                ),
-                                spacing="2",
-                                align_items="start",
+                                background=rx.color("gray", 2),
+                                border=f"1px solid {rx.color('gray', 6)}",
+                                color=rx.color("gray", 12),
+                                padding="0.75rem 1rem",
+                                border_radius="16px 16px 16px 4px",
+                                max_width="85%",
+                                position="relative",
+                                word_break="break-word",
+                                overflow_wrap="break-word",
                             ),
-                            background=rx.color("gray", 2),
-                            border=f"1px solid {rx.color('gray', 6)}",
-                            color=rx.color("gray", 12),
-                            padding="0.75rem 1rem",
-                            border_radius="16px 16px 16px 4px",
-                            max_width="85%",
-                            position="relative",
-                            word_break="break-word",
-                            overflow_wrap="break-word",
+                            rx.spacer(),
+                            width="100%",
+                            max_width="100%",
+                            align_items="start",
                         ),
-                        rx.spacer(),
-                        width="100%",
-                        max_width="100%",
-                        align_items="start",
                     ),
                 ),
             ),
@@ -374,7 +384,7 @@ def question_summary_card(message: ChatMessage) -> rx.Component:
                         flex="1",
                     ),
                                             rx.button(
-                            rx.icon("edit", size=14),
+                            rx.icon("pencil", size=14),
                             "Go to Survey Builder",
                         on_click=lambda: AppState.navigate_to("surveys"),
                         color_scheme="blue",
@@ -443,6 +453,45 @@ def thinking_message(message: ChatMessage) -> rx.Component:
             border_radius="12px",
             width="100%",
             max_width="90%",
+        ),
+        rx.spacer(),
+        width="100%",
+        max_width="100%",
+        align_items="start",
+    )
+
+def streaming_message(message: ChatMessage) -> rx.Component:
+    """Special styling for the 'streaming' message type with typing indicator"""
+    return rx.hstack(
+        rx.box(
+            rx.vstack(
+                rx.hstack(
+                    rx.icon("bot", size=14, color=rx.color("blue", 11)),
+                    rx.text("Assistant", size="1", color=rx.color("blue", 11), weight="medium"),
+                    rx.icon("loader", size=12, color=rx.color("blue", 9)),
+                    spacing="1",
+                    align_items="center",
+                ),
+                rx.cond(
+                    message.content != "",
+                    rx.markdown(
+                        message.content,
+                        color=rx.color("gray", 12),
+                    ),
+                    rx.text("Thinking...", size="2", color=rx.color("gray", 9), style={"font-style": "italic"}),
+                ),
+                spacing="2",
+                align_items="start",
+            ),
+            background=rx.color("blue", 1),
+            border=f"1px solid {rx.color('blue', 4)}",
+            color=rx.color("gray", 12),
+            padding="0.75rem 1rem",
+            border_radius="16px 16px 16px 4px",
+            max_width="85%",
+            position="relative",
+            word_break="break-word",
+            overflow_wrap="break-word",
         ),
         rx.spacer(),
         width="100%",

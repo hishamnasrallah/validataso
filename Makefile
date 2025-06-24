@@ -1,6 +1,6 @@
 # Surveychat Testing Pipeline Makefile
 
-.PHONY: help test-all test-unit test-property test-integration test-e2e test-report test-clean
+.PHONY: help test-all test-unit test-property test-integration test-e2e test-report test-clean test-comprehensive test-comprehensive-ui test-comprehensive-api test-comprehensive-properties test-list-suites
 
 # Default target
 help:
@@ -30,7 +30,9 @@ help:
 	@echo ""
 	@echo "Docker commands:"
 	@echo "  make docker-build     - Build all containers (fresh build)"
-	@echo "  make docker-up        - Start all services in background"
+	@echo "  make docker-build-dev - Build all containers for development"
+	@echo "  make docker-up        - Start all services in PRODUCTION mode"
+	@echo "  make up               - Start services in DEVELOPMENT mode (faster)"
 	@echo "  make docker-down      - Stop all services and remove volumes"
 	@echo "  make docker-restart   - Restart all services"
 	@echo "  make docker-logs      - Show logs (follow mode)"
@@ -39,7 +41,7 @@ help:
 	@echo "  make docker-prune-all - DANGER: Remove ALL Docker data"
 	@echo ""
 	@echo "Development shortcuts:"
-	@echo "  make dev              - Start development environment"
+	@echo "  make dev              - Start development environment (fast)"
 	@echo "  make dev-clean        - Clean development environment"
 	@echo "  make fresh-start      - Complete rebuild and restart"
 	@echo "  make status           - Check service health"
@@ -118,14 +120,25 @@ docker-build:
 	@echo "🔨 Building all containers..."
 	docker-compose -f docker-compose.yml build --no-cache
 
+docker-build-dev:
+	@echo "🔨 Building all containers for development..."
+	docker-compose -f docker-compose.dev.yml build --no-cache
+
 docker-up:
-	@echo "🚀 Starting all services..."
+	@echo "🚀 Starting all services in PRODUCTION mode..."
+	@echo "⚠️  This will do a production build (slow). Use 'make up' for development."
 	docker-compose up -d
 	@echo "✅ Services started. Check status with 'docker-compose ps'"
+
+up:
+	@echo "🚀 Starting all services in DEVELOPMENT mode (faster)..."
+	docker-compose -f docker-compose.dev.yml up -d
+	@echo "✅ Development services started. Check status with 'docker-compose -f docker-compose.dev.yml ps'"
 
 docker-down:
 	@echo "🛑 Stopping all services..."
 	docker-compose down -v --remove-orphans
+	docker-compose -f docker-compose.dev.yml down -v --remove-orphans 2>/dev/null || true
 	@echo "✅ All services stopped and volumes removed"
 
 docker-restart: docker-down docker-up
@@ -188,7 +201,7 @@ test-clean:
 	rm -rf htmlcov/
 
 # Development shortcuts
-dev: docker-up
+dev: up
 	@echo "🚀 Development environment ready!"
 	@echo "API: http://localhost:8000"
 	@echo "Frontend: http://localhost:3000"
@@ -216,3 +229,24 @@ ci-test:
 	@exit_code=$$?; \
 	docker-compose -f docker-compose.test.yml down -v; \
 	exit $$exit_code 
+
+# Comprehensive functionality tests
+test-comprehensive:
+	@echo "🧪 Running comprehensive UI and API functionality tests..."
+	cd reflex && python ../tests/run_comprehensive_tests.py
+
+test-comprehensive-ui:
+	@echo "🖥️  Running UI functionality tests..."
+	cd reflex && python ../tests/run_comprehensive_tests.py --suites ui_functionality ai_functionality data_consistency
+
+test-comprehensive-api:
+	@echo "🔌 Running API functionality tests..."
+	cd reflex && python ../tests/run_comprehensive_tests.py --suites api_functionality ai_integration user_interface api_data_consistency
+
+test-comprehensive-properties:
+	@echo "🔬 Running property-based tests..."
+	cd reflex && python ../tests/run_comprehensive_tests.py --suites ui_properties ai_properties data_integrity api_properties state_management edge_cases concurrency
+
+test-list-suites:
+	@echo "📋 Listing all available test suites..."
+	cd reflex && python ../tests/run_comprehensive_tests.py --list-suites

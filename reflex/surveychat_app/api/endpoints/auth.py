@@ -12,7 +12,7 @@ from ...core import security
 from ...core.oauth import oauth  # Import oauth object
 from starlette.requests import Request  # For OAuth
 from ...core.config import settings  # For redirect URI
-from datetime import datetime  # For expires_at
+from datetime import datetime, timezone  # For expires_at
 import urllib.parse
 
 router = APIRouter()
@@ -117,7 +117,7 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
     expires_at_timestamp = token_data.get("expires_at")
     oauth_expires_at = None
     if expires_at_timestamp:
-        oauth_expires_at = datetime.utcfromtimestamp(expires_at_timestamp)
+        oauth_expires_at = datetime.fromtimestamp(expires_at_timestamp, timezone.utc)
 
     db_user = user_service.get_or_create_oauth_user(
         db=db,
@@ -179,7 +179,7 @@ async def google_callback_json(request: Request, db: Session = Depends(get_db)):
     expires_at_timestamp = token_data.get("expires_at")
     oauth_expires_at = None
     if expires_at_timestamp:
-        oauth_expires_at = datetime.utcfromtimestamp(expires_at_timestamp)
+        oauth_expires_at = datetime.fromtimestamp(expires_at_timestamp, timezone.utc)
 
     db_user = user_service.get_or_create_oauth_user(
         db=db,
