@@ -73,6 +73,9 @@ instance/
 # Sphinx documentation
 docs/_build/
 
+# Reflex
+.web/
+
 # PyBuilder
 .pybuilder/
 target/
