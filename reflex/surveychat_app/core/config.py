@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     POSTGRES_PORT: str = "5432"
 
     # Security Settings
-    JWT_SECRET: str = Field(default="devsecret", env="JWT_SECRET")
+    JWT_SECRET: str = "devsecret"
 
     # CORS Settings
     CORS_ORIGINS: List[str] = [
@@ -52,12 +52,12 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_ID: str = "YOUR_GOOGLE_CLIENT_ID"
     GOOGLE_CLIENT_SECRET: str = "YOUR_GOOGLE_CLIENT_SECRET"
     GOOGLE_REDIRECT_URI: str = "http://137.184.43.233:8000/api/v1/auth/google/callback"
-    FRONTEND_ONLY: bool = Field(default=False, env="FRONTEND_ONLY")
+    FRONTEND_ONLY: bool = False
 
     # Ollama / OpenAI settings
     OLLAMA_BASE_URL: str = "http://localhost:11434/v1"
     OLLAMA_MODEL: str = "deepseek-r1:latest"
-    TESTING: bool = Field(default=False, env="TESTING")
+    TESTING: bool = False
 
     @property
     def DATABASE_URL(self) -> str:

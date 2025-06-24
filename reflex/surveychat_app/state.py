@@ -713,7 +713,7 @@ class AppState(_StateBase):
                 oauth_expires_at = None
                 if "expires_in" in google_tokens:
                     expires_at_timestamp = datetime.now().timestamp() + google_tokens["expires_in"]
-                    oauth_expires_at = datetime.utcfromtimestamp(expires_at_timestamp)
+                    oauth_expires_at = datetime.fromtimestamp(expires_at_timestamp, timezone.utc)
 
                 # Create or get OAuth user directly
                 db_user = user_service.get_or_create_oauth_user(
@@ -3519,20 +3519,14 @@ We appreciate your time and participation.
                 "user_intent": user_input,
             }
 
-            # In testing mode, use HTTP requests so tests can mock them
+            # In testing mode, simulate meta prompt creation without HTTP requests to avoid deadlocks
             if os.getenv("TESTING", "false").lower() == "true":
-                response = requests.post(f"{self.API_URL}/meta-prompts/", json=meta_prompt_data)
-
-                # Always check for HTTP errors first
-                response.raise_for_status()
-
-                if response.status_code in [200, 201]:
-                    response_data = response.json()
-                    meta_prompt_id = response_data.get("id", str(uuid.uuid4()))
-                    self.survey_meta_prompt_id = meta_prompt_id
-                    self.log_info(f"Meta prompt created via HTTP: {meta_prompt_id}")
-                    self.add_status_update("✅ Survey blueprint created!")
-                    return meta_prompt_id
+                # Generate a unique meta prompt ID for testing
+                meta_prompt_id = str(uuid.uuid4())
+                self.survey_meta_prompt_id = meta_prompt_id
+                self.log_info(f"Meta prompt created in testing mode: {meta_prompt_id}")
+                self.add_status_update("✅ Survey blueprint created!")
+                return meta_prompt_id
             else:
                 # Use direct function calls instead of HTTP requests to avoid deadlocks
                 # For now, generate a unique meta prompt ID and log the data

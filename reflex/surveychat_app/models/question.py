@@ -1,5 +1,5 @@
 import reflex as rx
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 
 # Fallback if reflex.Base is not available (e.g., newer Reflex versions)
 try:
@@ -17,5 +17,6 @@ class Question(_Base):
     required: bool = False
     description: str = ""
     options: List[str] = []
-    min_value: int = 1
-    max_value: int = 5 
+    min_value: Optional[int] = 1
+    max_value: Optional[int] = 5
+    conditions: Optional[List[Dict[str, Any]]] = None 

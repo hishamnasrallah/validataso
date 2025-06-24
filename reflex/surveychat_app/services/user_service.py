@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from ..models.user import User as UserModel
 from ..schemas.user import UserCreate
@@ -29,7 +29,7 @@ def create_user(db: Session, user: UserCreate) -> UserModel:
         email=user.email,
         hashed_password=hashed_password,
         role=user.role,
-        created_at=datetime.utcnow(),
+        created_at=datetime.now(timezone.utc),
     )
     db.add(db_user)
     db.commit()
