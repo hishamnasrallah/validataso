@@ -297,33 +297,87 @@ def main_app() -> rx.Component:
                         ),
                         rx.cond(
                             AppState.current_page == "analysis",
-                            # Full width for analysis page (no chat needed)
-                            rx.box(
-                                analysis_page(),
+                            # Analysis page with chat UI
+                            rx.hstack(
+                                # Analysis content area
+                                rx.box(
+                                    analysis_page(),
+                                    flex="1",
+                                    min_width="400px",
+                                    max_width="60%",
+                                    height="100vh",
+                                    overflow_y="auto",
+                                    padding="1rem",
+                                    border_right=f"1px solid {rx.color('gray', 6)}",
+                                ),
+                                # Chat interface area
+                                rx.box(
+                                    chat_interface(),
+                                    flex="1",
+                                    min_width="350px",
+                                    height="100vh",
+                                    overflow_y="auto",
+                                    padding="1rem",
+                                ),
                                 width="100%",
                                 height="100vh",
-                                overflow_y="auto",
-                                padding="2rem",
+                                spacing="0",
                             ),
                             rx.cond(
                                 AppState.current_page == "settings",
-                                # Full width for settings page
-                                rx.box(
-                                    settings_page(),
+                                # Settings page with chat UI
+                                rx.hstack(
+                                    # Settings content area
+                                    rx.box(
+                                        settings_page(),
+                                        flex="1",
+                                        min_width="400px",
+                                        max_width="60%",
+                                        height="100vh",
+                                        overflow_y="auto",
+                                        padding="1rem",
+                                        border_right=f"1px solid {rx.color('gray', 6)}",
+                                    ),
+                                    # Chat interface area
+                                    rx.box(
+                                        chat_interface(),
+                                        flex="1",
+                                        min_width="350px",
+                                        height="100vh",
+                                        overflow_y="auto",
+                                        padding="1rem",
+                                    ),
                                     width="100%",
                                     height="100vh",
-                                    overflow_y="auto",
-                                    padding="2rem",
+                                    spacing="0",
                                 ),
                                 rx.cond(
                                     AppState.current_page == "profile",
-                                    # Full width for profile page
-                                    rx.box(
-                                        profile_page(),
+                                    # Profile page with chat UI
+                                    rx.hstack(
+                                        # Profile content area
+                                        rx.box(
+                                            profile_page(),
+                                            flex="1",
+                                            min_width="400px",
+                                            max_width="60%",
+                                            height="100vh",
+                                            overflow_y="auto",
+                                            padding="1rem",
+                                            border_right=f"1px solid {rx.color('gray', 6)}",
+                                        ),
+                                        # Chat interface area
+                                        rx.box(
+                                            chat_interface(),
+                                            flex="1",
+                                            min_width="350px",
+                                            height="100vh",
+                                            overflow_y="auto",
+                                            padding="1rem",
+                                        ),
                                         width="100%",
                                         height="100vh",
-                                        overflow_y="auto",
-                                        padding="2rem",
+                                        spacing="0",
                                     ),
                                     # Default fallback to surveys
                                     rx.hstack(

@@ -268,8 +268,8 @@ def analysis_page() -> rx.Component:
         ),
         
         width="100%",
-        padding="2rem",
-        spacing="4",
+        padding="1rem",
+        spacing="3",
     )
 
 def stats_card(title: str, value: str, icon: str, color: str) -> rx.Component:
@@ -505,9 +505,9 @@ def settings_page() -> rx.Component:
         ),
         
         width="100%",
-        padding="2rem",
+        padding="1rem",
         align_items="center",
-        spacing="4",
+        spacing="3",
     )
 
 def settings_section(title: str, items: List[rx.Component]) -> rx.Component:
@@ -679,9 +679,9 @@ def profile_page() -> rx.Component:
         ),
         
         width="100%",
-        padding="2rem",
+        padding="1rem",
         align_items="center",
-        spacing="4",
+        spacing="3",
     )
 
 def profile_stat(label: str, value: str) -> rx.Component:
