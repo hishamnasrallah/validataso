@@ -119,6 +119,7 @@ class AppState(_StateBase):
     send_debounce_time: float = 0.0  # Prevent rapid submissions
     last_ai_response_time: float = 0.0
     show_typing_indicator: bool = False
+    _event_source: var = None
 
     # Thinking sections expansion tracking
     thinking_sections_expanded: Dict[str, bool] = {}
