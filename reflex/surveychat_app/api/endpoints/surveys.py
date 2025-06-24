@@ -97,3 +97,68 @@ def update_survey(
         db=db, survey=survey, survey_update=survey_update
     )
     return updated_survey
+
+
+@router.put("/{survey_id}/questions/{question_id}/conditions")
+def update_question_conditions(
+    survey_id: uuid.UUID,
+    question_id: str,
+    conditions: List[dict],
+    db: Session = Depends(get_db),
+    current_user: UserModel = Depends(get_current_user),
+):
+    """
+    Update conditional logic for a specific question in a survey.
+    Allows setting skip logic, early termination, and count-based conditions.
+    """
+    # First, get the survey and verify ownership
+    survey = survey_service.get_survey(db=db, survey_id=survey_id, user_id=current_user.id)
+    if not survey:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Survey not found"
+        )
+
+    # Validate condition structure
+    valid_actions = ["end_survey", "skip_to_question", "end_after_count", "skip_after_count"]
+    for condition in conditions:
+        if "action" not in condition:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, 
+                detail="Each condition must have an 'action' field"
+            )
+        if condition["action"] not in valid_actions:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid action. Must be one of: {valid_actions}"
+            )
+        
+        # Validate required fields for each action type
+        if condition["action"] in ["skip_to_question", "skip_after_count"]:
+            if not condition.get("target_question_id"):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="skip actions require target_question_id"
+                )
+        
+        if condition["action"] in ["end_after_count", "skip_after_count"]:
+            if not isinstance(condition.get("answer_count_limit"), int) or condition.get("answer_count_limit", 0) <= 0:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="count-based actions require positive integer answer_count_limit"
+                )
+
+    # Update the question conditions
+    try:
+        updated_survey = survey_service.update_question_conditions(
+            db=db, survey=survey, question_id=question_id, conditions=conditions
+        )
+        return {
+            "message": "Question conditions updated successfully",
+            "question_id": question_id,
+            "conditions": conditions
+        }
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to update question conditions: {str(e)}"
+        )

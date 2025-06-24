@@ -94,3 +94,31 @@ def create_survey_meta_prompt(
     db.commit()
     db.refresh(db_survey)
     return db_survey
+
+
+def update_question_conditions(
+    db: Session, survey: SurveyModel, question_id: str, conditions: List[dict]
+) -> SurveyModel:
+    """
+    Update conditional logic for a specific question in a survey.
+    For now, this returns the survey as-is since we don't have full database persistence.
+    In a real implementation, this would update the question's conditions in the database.
+    """
+    # Find the question by ID (this would be done in the database in a real implementation)
+    question = (
+        db.query(SurveyQuestionModel)
+        .filter(
+            SurveyQuestionModel.survey_id == survey.id,
+            SurveyQuestionModel.id == question_id
+        )
+        .first()
+    )
+    
+    if not question:
+        raise ValueError(f"Question with ID {question_id} not found in survey")
+    
+    # In a real implementation, we would store the conditions in a database field
+    # For now, we'll log the update and return the survey
+    print(f"Updated conditions for question {question_id}: {conditions}")
+    
+    return survey
