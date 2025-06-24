@@ -6,63 +6,67 @@ build-backend = "hatchling.build"
 name = "surveychat-reflex"
 version = "1.0.0"
 description = "surveychat Reflex Frontend Application"
-requires-python = ">=3.10"
-license = {text = "MIT"}
-authors = [
-    {name = "surveychat Team"}
-]
+requires-python = ">=3.13"
+license = { text = "MIT" }
+authors = [{ name = "surveychat Team" }]
 keywords = ["survey", "chat", "reflex", "frontend", "ai"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
 ]
 
 [tool.hatch.build.targets.wheel]
 packages = ["surveychat_app"]
 
 dependencies = [
-    "reflex",
+    "alembic",
+    "authlib",
+    "email-validator",
+    "fastapi",
+    "granian",
+    "httpx",
+    "itsdangerous",
     "openai",
+    "passlib[argon2]",
     "psycopg2-binary",
     "pydantic-settings",
-    "sqlalchemy",
-    "granian",
-    "uvicorn",
-    "fastapi",
     "python-dotenv",
-    "alembic",
-    "passlib[argon2]",
     "python-jose[cryptography]",
     "python-multipart",
-    "authlib",
-    "itsdangerous",
-    "email-validator",
-    "httpx",
     "requests",
+    "reflex",
+    "sqlalchemy",
+    "uvicorn",
 ]
 
 [project.optional-dependencies]
 dev = [
+    "black",
+    "coverage",
+    "factory-boy",
+    "faker",
+    "hypothesis",
+    "hypothesis-jsonschema",
+    "mock",
+    "pre-commit",
     "pytest",
     "pytest-asyncio",
     "pytest-cov",
-    "black",
+    "pytest-mock",
+    "pytest-timeout",
+    "reflex",
     "ruff",
+    "websockets",
 ]
 
+test = ["hypothesis", "pytest", "pytest-asyncio", "pytest-cov"]
+e2e = ["aiohttp", "playwright", "pytest-playwright"]
+
 [tool.uv]
-dev-dependencies = [
-    "pytest",
-    "pytest-asyncio",
-    "pytest-cov",
-    "black",
-    "ruff",
-]
+dev-dependencies = ["pytest", "pytest-asyncio", "pytest-cov", "black", "ruff"]
 
 [tool.black]
 line-length = 100
@@ -82,9 +86,9 @@ select = [
     "UP", # pyupgrade
 ]
 ignore = [
-    "E501",  # line too long, handled by black
-    "B008",  # do not perform function calls in argument defaults
-    "C901",  # too complex
+    "E501", # line too long, handled by black
+    "B008", # do not perform function calls in argument defaults
+    "C901", # too complex
 ]
 
 [tool.ruff.per-file-ignores]
@@ -93,6 +97,4 @@ ignore = [
 [tool.pytest.ini_options]
 minversion = "6.0"
 addopts = "-ra -q --strict-markers"
-testpaths = [
-    "tests",
-] 
+testpaths = ["tests"]
