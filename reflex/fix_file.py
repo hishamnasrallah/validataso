@@ -1,1 +1,0 @@
-with open("surveychat_app/api/surveys.py", "w") as f: f.write(content)

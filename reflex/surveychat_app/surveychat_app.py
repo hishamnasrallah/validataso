@@ -1,32 +1,40 @@
+import logging
+import os
+import sys
+from contextlib import asynccontextmanager
+
 import reflex as rx
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from openai import OpenAI
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
+
 from rxconfig import config
-from .state import AppState
-from .core.config import settings
-from .db.session import init_db, check_db_health, get_db
+
+from .api.chat import router as chat_router
 from .api.router import api_router
 from .api.surveys import router as surveys_router
-from .api.chat import router as chat_router
-from .components import auth_page, survey_builder, chat_interface
+from .components import auth_page, chat_interface, survey_builder
+from .components.pages import (
+    analysis_page,
+    profile_page,
+    responses_page,
+    settings_page,
+    surveys_page,
+)
 from .components.sidebar import sidebar
-from .components.pages import surveys_page, responses_page, analysis_page, settings_page, profile_page
+from .core.config import settings
+from .db.session import check_db_health, get_db, init_db
 from .pages import responses, survey_public
-
-from contextlib import asynccontextmanager
-from openai import OpenAI
-from sqlalchemy.orm import Session
-from sqlalchemy import text
-import logging
-import sys
-import os
+from .state import AppState
 
 # Configure logging to stdout
 logging.basicConfig(
     level=logging.DEBUG,
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    handlers=[logging.StreamHandler(sys.stdout)]
+    handlers=[logging.StreamHandler(sys.stdout)],
 )
 
 logger = logging.getLogger(__name__)
@@ -34,28 +42,33 @@ logger = logging.getLogger(__name__)
 # Global OpenAI client
 client = None
 
+
 def initialize_openai_client():
     """Initialize database and OpenAI client (currently using direct Ollama calls)"""
     global client
     try:
         # Initialize database first
         init_db()
-        
+
         # For now, use direct Ollama calls which are more reliable
         # OpenAI client integration can be added later if needed
         logger.info("Database initialized successfully")
-        logger.info(f"Chat system will use direct Ollama calls to {settings.OLLAMA_BASE_URL} with model {settings.OLLAMA_MODEL}")
+        logger.info(
+            f"Chat system will use direct Ollama calls to {settings.OLLAMA_BASE_URL} with model {settings.OLLAMA_MODEL}"
+        )
         client = None  # Use direct calls instead of OpenAI client wrapper
         return True
-        
+
     except Exception as e:
         logger.error(f"Failed to initialize database: {str(e)}")
         client = None
         return False
 
+
 # Initialize client at module level - defer to background thread
 logger.info("Database initialization will be handled by background thread...")
 # Remove blocking module-level initialization
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -64,12 +77,12 @@ async def lifespan(app: FastAPI):
     try:
         # Try to initialize database in background, but don't block startup
         logger.info("Starting application lifespan...")
-        
+
         # Initialize database with timeout protection
         try:
             import asyncio
             import threading
-            
+
             def init_db_thread():
                 try:
                     logger.info("Starting background database initialization...")
@@ -77,21 +90,22 @@ async def lifespan(app: FastAPI):
                         initialize_openai_client()
                 except Exception as e:
                     logger.error(f"Background database initialization failed: {str(e)}")
-            
+
             # Start database initialization in background thread
             init_thread = threading.Thread(target=init_db_thread, daemon=True)
             init_thread.start()
             logger.info("Database initialization started in background")
-            
+
         except Exception as e:
             logger.error(f"Failed to start background initialization: {str(e)}")
-            
+
     except Exception as e:
         logger.error(f"Failed to initialize during lifespan: {str(e)}")
     yield
     # Cleanup on shutdown
     logger.info("Application shutting down...")
     pass
+
 
 fastapi_app = FastAPI(
     title="Survey & Chat Platform",
@@ -124,6 +138,7 @@ fastapi_app.include_router(api_router, prefix="/api/v1")
 fastapi_app.include_router(surveys_router, prefix="/api/v1/simple")
 fastapi_app.include_router(chat_router, prefix="/api/v1")
 
+
 @fastapi_app.get("/liveness")
 def liveness():
     """Simple liveness check that doesn't depend on any external services"""
@@ -132,6 +147,7 @@ def liveness():
     except Exception as e:
         logger.error(f"Liveness check failed: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Liveness check failed: {str(e)}")
+
 
 @fastapi_app.get("/readiness")
 def readiness():
@@ -145,15 +161,18 @@ def readiness():
         logger.error(f"Readiness check failed: {str(e)}")
         raise HTTPException(status_code=503, detail=f"Readiness check failed: {str(e)}")
 
+
 @fastapi_app.get("/health/live")
 def health_liveness():
     """Alternative health check endpoint for compatibility"""
     return liveness()
 
+
 @fastapi_app.get("/health/ready")
 def health_readiness():
     """Alternative health check endpoint for compatibility"""
     return readiness()
+
 
 @fastapi_app.get("/db-test")
 def db_test():
@@ -161,13 +180,11 @@ def db_test():
     try:
         with next(get_db()) as db:
             db.execute(text("SELECT 1"))
-            return {
-                "message": "Hello World",
-                "database": "connected"
-            }
+            return {"message": "Hello World", "database": "connected"}
     except Exception as e:
         logger.error(f"DB test failed: {str(e)}")
         raise HTTPException(status_code=500, detail=f"DB test failed: {str(e)}")
+
 
 @fastapi_app.post("/initialize")
 def initialize():
@@ -175,12 +192,17 @@ def initialize():
     try:
         success = initialize_openai_client()
         if success:
-            return {"status": f"Successfully initialized database and client with base_url: {settings.OLLAMA_BASE_URL}"}
+            return {
+                "status": f"Successfully initialized database and client with base_url: {settings.OLLAMA_BASE_URL}"
+            }
         else:
-            return {"status": "Database initialized successfully, OpenAI client initialization failed"}
+            return {
+                "status": "Database initialized successfully, OpenAI client initialization failed"
+            }
     except Exception as e:
         logger.error(f"Initialization failed: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Initialization failed: {str(e)}")
+
 
 @fastapi_app.get("/")
 def root():
@@ -190,6 +212,7 @@ def root():
     except Exception as e:
         logger.error(f"Error in root endpoint: {str(e)}")
         raise HTTPException(status_code=500, detail="Internal error")
+
 
 # OpenAI-compatible models endpoint (nested under /api/v1)
 @fastapi_app.get("/api/v1/v1/models")
@@ -206,6 +229,7 @@ def list_models_nested():
         ],
     }
 
+
 # OpenAI-compatible models endpoint (root level)
 @fastapi_app.get("/v1/models")
 def list_models():
@@ -221,7 +245,9 @@ def list_models():
         ],
     }
 
+
 # Reflex UI Components and Pages
+
 
 def index() -> rx.Component:
     """Main application page"""
@@ -231,13 +257,13 @@ def index() -> rx.Component:
         auth_page(),
     )
 
+
 def main_app() -> rx.Component:
     """Main application layout with responsive design"""
     return rx.box(
         rx.hstack(
             # Sidebar
             sidebar(),
-            
             # Main content container - full height, responsive layout
             rx.box(
                 # Page content based on current_page
@@ -258,7 +284,7 @@ def main_app() -> rx.Component:
                         # Chat interface area
                         rx.box(
                             chat_interface(),
-                            flex="1", 
+                            flex="1",
                             min_width="250px",
                             height="100vh",
                             overflow_y="auto",
@@ -286,7 +312,7 @@ def main_app() -> rx.Component:
                             rx.box(
                                 chat_interface(),
                                 flex="1",
-                                min_width="350px", 
+                                min_width="350px",
                                 height="100vh",
                                 overflow_y="auto",
                                 padding="1rem",
@@ -385,7 +411,7 @@ def main_app() -> rx.Component:
                                             survey_builder(),
                                             flex="1",
                                             min_width="400px",
-                                            max_width="60%", 
+                                            max_width="60%",
                                             height="100vh",
                                             overflow_y="auto",
                                             padding="1rem",
@@ -408,31 +434,30 @@ def main_app() -> rx.Component:
                         ),
                     ),
                 ),
-                
                 # Responsive margin for sidebar
                 margin_left=rx.cond(AppState.sidebar_collapsed, "60px", "280px"),
                 transition="margin-left 0.3s ease",
-                width=rx.cond(AppState.sidebar_collapsed, "calc(100vw - 60px)", "calc(100vw - 280px)"),
+                width=rx.cond(
+                    AppState.sidebar_collapsed, "calc(100vw - 60px)", "calc(100vw - 280px)"
+                ),
                 height="100vh",
                 background_color=rx.color("gray", 1),
             ),
-            
             width="100vw",
             height="100vh",
             spacing="0",
         ),
-        
         width="100vw",
         height="100vh",
         overflow="hidden",  # Prevent overall page scroll
         on_mount=AppState.load_saved_surveys,  # Load data when app mounts
     )
 
+
 def responses_view() -> rx.Component:
     """Responses view for the selected survey"""
     return rx.vstack(
         rx.heading("💬 Survey Responses", size="6", margin_bottom="1rem"),
-        
         # Survey selector
         rx.cond(
             AppState.saved_surveys.length() > 0,
@@ -440,7 +465,9 @@ def responses_view() -> rx.Component:
                 rx.text("Survey:", size="3", weight="medium"),
                 rx.select(
                     [],
-                    value=rx.cond(AppState.current_survey.title != "", AppState.current_survey.title, ""),
+                    value=rx.cond(
+                        AppState.current_survey.title != "", AppState.current_survey.title, ""
+                    ),
                     placeholder="Select survey",
                     size="2",
                     on_change=lambda title: AppState.select_survey_by_title(title),
@@ -451,7 +478,6 @@ def responses_view() -> rx.Component:
                 margin_bottom="1rem",
             ),
         ),
-        
         # Responses table
         rx.cond(
             AppState.response_data.length() > 0,
@@ -518,10 +544,10 @@ def responses_view() -> rx.Component:
                 width="100%",
             ),
         ),
-        
         width="100%",
         spacing="4",
     )
+
 
 # Create the Reflex app with FastAPI integration
 app = rx.App(
@@ -537,5 +563,3 @@ app = rx.App(
 
 # Add the main page
 app.add_page(index, route="/", title="surveychat - Create surveys through conversation")
-
-
