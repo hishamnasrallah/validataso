@@ -5,7 +5,7 @@ from surveychat_app.state import AppState
 
 
 def chat_interface() -> rx.Component:
-    """Chat interface with message history and input"""
+    """Get component for chat interface with message history and input."""
     return rx.vstack(
         # Chat history container - flexible height
         rx.box(

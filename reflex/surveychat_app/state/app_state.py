@@ -1,3 +1,5 @@
+"""Runs the state of the reflex application."""
+
 import datetime
 import json
 import json as json_module
@@ -24,8 +26,10 @@ from pydantic import BaseModel
 from surveychat_app.core.config import settings
 from surveychat_app.db.session import init_db
 from surveychat_app.models import ChatMessage
-from surveychat_app.state.survey import Survey
+
+# from surveychat_app.state.chat_message import ChatMessage
 from surveychat_app.state.question import Question
+from surveychat_app.state.survey import Survey
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +43,7 @@ class DebugLog(BaseModel):
 
     timestamp: str
     message: str
-    data: Dict | None = None
+    data: dict | None = None
 
 
 # Fallback base class for when rx.State is not available
@@ -83,12 +87,12 @@ class AppState(_StateBase):
     current_survey_id: str = ""
     current_survey_public_url: str = ""
     survey_topic: str = ""
-    survey_questions: List[Question] = []
-    saved_surveys: List[Survey] = []
+    survey_questions: list[Question] = []
+    saved_surveys: list[Survey] = []
     current_question_index: int = 0
 
     # Response data for analysis
-    response_data: List[Dict] = []
+    response_data: list[dict] = []
     selected_survey_for_responses: str = ""
 
     # User settings
@@ -116,7 +120,7 @@ class AppState(_StateBase):
     profile_edit_mode: bool = False
 
     # Chat
-    chat_history: List[ChatMessage] = []
+    chat_history: list[ChatMessage] = []
     current_message: str = ""
     processing: bool = False
     send_debounce_time: float = 0.0  # Prevent rapid submissions
@@ -124,7 +128,7 @@ class AppState(_StateBase):
     show_typing_indicator: bool = False
 
     # Thinking sections expansion tracking
-    thinking_sections_expanded: Dict[str, bool] = {}
+    thinking_sections_expanded: dict[str, bool] = {}
 
     # UI Refresh mechanism for background thread synchronization
     ui_refresh_counter: int = 0
@@ -136,15 +140,15 @@ class AppState(_StateBase):
     survey_step: int = 0  # 0 = welcome, 1+ = question numbers
     show_welcome: bool = True
     survey_completed: bool = False
-    answers: Dict[str, Any] = {}  # question_id -> answer
+    answers: dict[str, Any] = {}  # question_id -> answer
     survey_id: str = ""
-    conditional_end_message: Optional[str] = None  # Custom end message from conditional logic
+    conditional_end_message: str | None = None  # Custom end message from conditional logic
 
     # AI Provider and Model Selection
     current_ai_provider: str = "ollama"  # ollama, openai, anthropic, custom
     current_model: str = "deepseek-r1:latest"
     model_selector_open: bool = False
-    available_providers: List[str] = ["ollama", "openai", "anthropic", "custom"]
+    available_providers: list[str] = ["ollama", "openai", "anthropic", "custom"]
 
     # API Keys (encrypted/hashed in real implementation)
     openai_api_key: str = ""
@@ -154,29 +158,29 @@ class AppState(_StateBase):
     use_own_api_key: bool = False
 
     # Available models by provider
-    ollama_models: List[str] = [
+    ollama_models: list[str] = [
         "deepseek-r1:latest",
         "llama3.2:latest",
         "qwen2.5:latest",
         "codellama:latest",
     ]
-    openai_models: List[str] = ["gpt-4o", "gpt-4o-mini", "gpt-3.5-turbo", "o1-preview", "o1-mini"]
-    anthropic_models: List[str] = [
+    openai_models: list[str] = ["gpt-4o", "gpt-4o-mini", "gpt-3.5-turbo", "o1-preview", "o1-mini"]
+    anthropic_models: list[str] = [
         "claude-3-5-sonnet-20241022",
         "claude-3-5-haiku-20241022",
         "claude-3-opus-20240229",
     ]
-    custom_models: List[str] = []  # User-defined models
+    custom_models: list[str] = []  # User-defined models
 
     # Question approval tracking
-    question_approvals: Dict[str, bool] = {}  # question_id -> approved/rejected
+    question_approvals: dict[str, bool] = {}  # question_id -> approved/rejected
     current_question_batch_id: str = ""  # Track current batch of questions for bulk actions
 
     # Advanced AI Generation System
     survey_meta_prompt_id: str = ""  # Track meta prompt creation
     generation_retry_count: int = 0
     max_generation_retries: int = 5
-    generation_strategies: List[str] = [
+    generation_strategies: list[str] = [
         "structured_json",
         "conversational",
         "step_by_step",
@@ -185,17 +189,17 @@ class AppState(_StateBase):
     ]
     current_generation_strategy: str = ""
     generation_status: str = "idle"  # idle, creating_meta, generating, retrying, failed, completed
-    pending_questions_batch: List[Dict] = []  # Questions awaiting approval
+    pending_questions_batch: list[dict] = []  # Questions awaiting approval
     approved_questions_count: int = 0
     rejected_questions_count: int = 0
 
     # UI Sync and Status Tracking
     ui_sync_id: str = ""  # Track UI state changes
-    background_task_status: Dict[str, str] = {}  # task_id -> status
-    status_updates: List[str] = []  # Real-time status messages
+    background_task_status: dict[str, str] = {}  # task_id -> status
+    status_updates: list[str] = []  # Real-time status messages
 
     # Debug
-    debug_logs: List[DebugLog] = []
+    debug_logs: list[DebugLog] = []
     show_debug: bool = False
 
     # App status
@@ -205,29 +209,29 @@ class AppState(_StateBase):
     # Streaming Chat State
     streaming_active: bool = False
     current_stream_content: str = ""
-    stream_buffer: List[str] = []
+    stream_buffer: list[str] = []
     stream_message_id: str = ""
     stream_start_time: float = 0.0
     stream_token_count: int = 0
     stream_error_count: int = 0
 
-    def _trigger_ui_refresh(self):
-        """Force UI refresh by updating counter - fixes background thread sync issue"""
+    def _trigger_ui_refresh(self) -> None:
+        """Force UI refresh by updating counter - fixes background thread sync issue."""
         try:
             self.ui_refresh_counter += 1
             self._background_processing_complete = True
             # Don't assign to self._trigger_ui_refresh as it overwrites the method
             self.log_debug(f"UI refresh triggered (counter: {self.ui_refresh_counter})")
         except Exception as e:
-            self.log_error(f"UI refresh trigger failed: {str(e)}")
+            self.log_error(f"UI refresh trigger failed: {e | str}")
 
     def _mark_background_processing_start(self):
-        """Mark that background processing has started"""
+        """Mark that background processing has started."""
         self._background_processing_complete = False
         self.log_debug("Background processing started")
 
     def _mark_background_processing_complete(self):
-        """Mark that background processing is complete and trigger UI refresh"""
+        """Mark that background processing is complete and trigger UI refresh."""
         self._background_processing_complete = True
         self._trigger_ui_refresh()
         self.log_debug("Background processing completed, UI refreshed")

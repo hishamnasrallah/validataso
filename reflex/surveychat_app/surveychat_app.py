@@ -1,17 +1,12 @@
 import logging
-import os
 import sys
 from contextlib import asynccontextmanager
 
 import reflex as rx
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from openai import OpenAI
 from sqlalchemy import text
-from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
-
-from rxconfig import config
 
 from .api.chat import router as chat_router
 from .api.router import api_router
