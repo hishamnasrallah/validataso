@@ -1,3 +1,4 @@
+import datetime
 import json
 import json as json_module
 import logging
@@ -22,10 +23,12 @@ from pydantic import BaseModel
 
 from surveychat_app.core.config import settings
 from surveychat_app.db.session import init_db
-
-from .models import Question
+from surveychat_app.models import ChatMessage
+from surveychat_app.state.survey import Survey
+from surveychat_app.state.question import Question
 
 logger = logging.getLogger(__name__)
+
 
 # API configuration
 API_URL: str = "http://137.184.43.233:8000/api"  # Updated to match production IP
@@ -37,33 +40,6 @@ class DebugLog(BaseModel):
     timestamp: str
     message: str
     data: Dict | None = None
-
-
-class ChatMessage(BaseModel):
-    """Chat message for UI state management."""
-
-    role: str  # "user", "assistant", "system"
-    content: str
-    message_type: str = (
-        "text"  # "text", "typing", "thinking", "question", "question_summary", "streaming"
-    )
-    question_data: Dict | None = None
-
-
-class Survey(BaseModel):
-    """Survey model for UI state management."""
-
-    id: str = ""
-    title: str = "Untitled Survey"
-    description: str = ""
-    welcome_title: str = ""
-    welcome_message: str = ""
-    thank_you_message: str = ""
-    topic: str = ""
-    is_published: bool = False
-    meta_prompt: str = ""
-    status: str = "draft"
-    created_at: str = ""
 
 
 # Fallback base class for when rx.State is not available

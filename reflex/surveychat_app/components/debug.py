@@ -1,9 +1,10 @@
 import reflex as rx
-from ..state import AppState, DebugLog
+from surveychat_app.state import AppState, DebugLog
 import json
 
+
 def debug_panel() -> rx.Component:
-    """Debug panel for development"""
+    """Debug panel for development."""
     return rx.cond(
         AppState.show_debug,
         rx.card(
@@ -20,7 +21,6 @@ def debug_panel() -> rx.Component:
                     width="100%",
                     align_items="center",
                 ),
-                
                 rx.hstack(
                     # Session State
                     rx.vstack(
@@ -40,7 +40,6 @@ def debug_panel() -> rx.Component:
                         spacing="2",
                         flex="1",
                     ),
-                    
                     # Recent Logs
                     rx.vstack(
                         rx.heading("Recent Logs", size="3"),
@@ -59,11 +58,9 @@ def debug_panel() -> rx.Component:
                         spacing="2",
                         flex="1",
                     ),
-                    
                     spacing="4",
                     width="100%",
                 ),
-                
                 spacing="3",
                 width="100%",
             ),
@@ -82,6 +79,7 @@ def debug_panel() -> rx.Component:
             z_index="1000",
         ),
     )
+
 
 def debug_log_entry(log: DebugLog) -> rx.Component:
     """Individual debug log entry"""
@@ -116,17 +114,21 @@ def debug_log_entry(log: DebugLog) -> rx.Component:
         width="100%",
     )
 
+
 def get_debug_state_json() -> str:
     """Get debug state as JSON string"""
-    return json.dumps({
-        "is_authenticated": "AppState.is_authenticated",
-        "current_survey_id": "AppState.current_survey_id",
-        "survey_topic": "AppState.survey_topic", 
-        "chat_history_count": "len(AppState.chat_history)",
-        "survey_questions_count": "len(AppState.survey_questions)",
-        "debug_logs_count": "len(AppState.debug_logs)",
-        "pending_questions_count": "len(AppState.pending_questions)",
-        "current_question_index": "AppState.current_question_index",
-        "approval_mode": "AppState.approval_mode",
-        "processing": "AppState.processing",
-    }, indent=2) 
+    return json.dumps(
+        {
+            "is_authenticated": "AppState.is_authenticated",
+            "current_survey_id": "AppState.current_survey_id",
+            "survey_topic": "AppState.survey_topic",
+            "chat_history_count": "len(AppState.chat_history)",
+            "survey_questions_count": "len(AppState.survey_questions)",
+            "debug_logs_count": "len(AppState.debug_logs)",
+            "pending_questions_count": "len(AppState.pending_questions)",
+            "current_question_index": "AppState.current_question_index",
+            "approval_mode": "AppState.approval_mode",
+            "processing": "AppState.processing",
+        },
+        indent=2,
+    )

@@ -1,5 +1,8 @@
 import reflex as rx
-from ..state import AppState, ChatMessage
+
+from surveychat_app.models import ChatMessage
+from surveychat_app.state import AppState
+
 
 def chat_interface() -> rx.Component:
     """Chat interface with message history and input"""
@@ -22,8 +25,17 @@ def chat_interface() -> rx.Component:
                     # Empty state when no messages
                     rx.vstack(
                         rx.icon("message-circle", size=48, color=rx.color("gray", 8)),
-                        rx.text("Start a conversation", size="4", color=rx.color("gray", 9), weight="medium"),
-                        rx.text("Type a message below to begin creating your survey", size="2", color=rx.color("gray", 8)),
+                        rx.text(
+                            "Start a conversation",
+                            size="4",
+                            color=rx.color("gray", 9),
+                            weight="medium",
+                        ),
+                        rx.text(
+                            "Type a message below to begin creating your survey",
+                            size="2",
+                            color=rx.color("gray", 8),
+                        ),
                         spacing="3",
                         align_items="center",
                         padding="3rem 1rem",
@@ -42,7 +54,6 @@ def chat_interface() -> rx.Component:
             width="100%",
             max_width="100%",
         ),
-        
         # Chat input - fixed at bottom
         rx.vstack(
             rx.input(
@@ -69,7 +80,11 @@ def chat_interface() -> rx.Component:
                         color_scheme=rx.cond(AppState.processing, "orange", "green"),
                         variant="soft",
                     ),
-                    rx.text(f"{AppState.chat_history.length()} messages", size="1", color=rx.color("gray", 9)),
+                    rx.text(
+                        f"{AppState.chat_history.length()} messages",
+                        size="1",
+                        color=rx.color("gray", 9),
+                    ),
                     spacing="2",
                     flex_shrink="1",
                     overflow="hidden",
@@ -95,7 +110,7 @@ def chat_interface() -> rx.Component:
                         disabled=rx.cond(
                             AppState.current_message.strip().length() == 0,
                             True,
-                            AppState.processing
+                            AppState.processing,
                         ),
                         size="2",
                         color_scheme="blue",
@@ -111,10 +126,8 @@ def chat_interface() -> rx.Component:
             width="100%",
             max_width="100%",
         ),
-        
         # Model selector at bottom
         model_selector(),
-        
         spacing="0",
         height="100%",
         width="100%",
@@ -123,8 +136,9 @@ def chat_interface() -> rx.Component:
         overflow="hidden",
     )
 
+
 def chat_message(message: ChatMessage) -> rx.Component:
-    """Individual chat message component"""
+    """Individual chat message component."""
     return rx.cond(
         message.role == "user",
         # User message (right aligned)
@@ -176,7 +190,12 @@ def chat_message(message: ChatMessage) -> rx.Component:
                                 rx.vstack(
                                     rx.hstack(
                                         rx.icon("bot", size=14, color=rx.color("blue", 11)),
-                                        rx.text("Assistant", size="1", color=rx.color("gray", 11), weight="medium"),
+                                        rx.text(
+                                            "Assistant",
+                                            size="1",
+                                            color=rx.color("gray", 11),
+                                            weight="medium",
+                                        ),
                                         spacing="1",
                                         align_items="center",
                                     ),
@@ -208,25 +227,28 @@ def chat_message(message: ChatMessage) -> rx.Component:
         ),
     )
 
+
 def question_card(message: ChatMessage) -> rx.Component:
-    """Special card component for displaying survey questions with voting buttons"""
+    """Display survey questions with voting buttons."""
     question_id = message.question_data.get("id", "")
     approval_status = AppState.get_approval_status(question_id)
-    
+
     return rx.hstack(
         rx.card(
             rx.vstack(
                 # Question header with icon and voting status
                 rx.hstack(
                     rx.icon("circle-help", size=16, color=rx.color("blue", 11)),
-                    rx.text("Survey Question", size="1", color=rx.color("blue", 11), weight="medium"),
+                    rx.text(
+                        "Survey Question", size="1", color=rx.color("blue", 11), weight="medium"
+                    ),
                     rx.spacer(),
                     rx.hstack(
                         rx.badge(
                             rx.cond(
                                 message.question_data.get("question_type", ""),
                                 message.question_data.get("question_type", ""),
-                                "Question"
+                                "Question",
                             ),
                             color_scheme="blue",
                             variant="soft",
@@ -238,8 +260,12 @@ def question_card(message: ChatMessage) -> rx.Component:
                             rx.badge("✅ Approved", color_scheme="green", variant="soft", size="1"),
                             rx.cond(
                                 approval_status == False,
-                                rx.badge("❌ Rejected", color_scheme="red", variant="soft", size="1"),
-                                rx.badge("⏳ Pending", color_scheme="gray", variant="soft", size="1"),
+                                rx.badge(
+                                    "❌ Rejected", color_scheme="red", variant="soft", size="1"
+                                ),
+                                rx.badge(
+                                    "⏳ Pending", color_scheme="gray", variant="soft", size="1"
+                                ),
                             ),
                         ),
                         spacing="2",
@@ -249,13 +275,11 @@ def question_card(message: ChatMessage) -> rx.Component:
                     max_width="100%",
                     align_items="center",
                 ),
-                
                 # Question content
                 rx.markdown(
                     message.content,
                     color=rx.color("gray", 12),
                 ),
-                
                 # Question voting and actions
                 rx.hstack(
                     rx.cond(
@@ -293,7 +317,6 @@ def question_card(message: ChatMessage) -> rx.Component:
                     max_width="100%",
                     align_items="center",
                 ),
-                
                 spacing="3",
                 align_items="start",
                 width="100%",
@@ -328,6 +351,7 @@ def question_card(message: ChatMessage) -> rx.Component:
         align_items="start",
     )
 
+
 def question_summary_card(message: ChatMessage) -> rx.Component:
     """Summary card with bulk approve/reject buttons"""
     return rx.hstack(
@@ -336,19 +360,24 @@ def question_summary_card(message: ChatMessage) -> rx.Component:
                 # Summary header
                 rx.hstack(
                     rx.icon("clipboard-check", size=16, color=rx.color("purple", 11)),
-                    rx.text("Question Review", size="1", color=rx.color("purple", 11), weight="medium"),
+                    rx.text(
+                        "Question Review", size="1", color=rx.color("purple", 11), weight="medium"
+                    ),
                     rx.spacer(),
-                    rx.badge(f"{message.question_data.get('total_questions', 0)} Questions", color_scheme="purple", variant="soft", size="1"),
+                    rx.badge(
+                        f"{message.question_data.get('total_questions', 0)} Questions",
+                        color_scheme="purple",
+                        variant="soft",
+                        size="1",
+                    ),
                     width="100%",
                     align_items="center",
                 ),
-                
                 # Summary content
                 rx.markdown(
                     message.content,
                     color=rx.color("gray", 12),
                 ),
-                
                 # Bulk action buttons
                 rx.hstack(
                     rx.button(
@@ -371,7 +400,6 @@ def question_summary_card(message: ChatMessage) -> rx.Component:
                     spacing="3",
                     width="100%",
                 ),
-                
                 # Additional actions
                 rx.hstack(
                     rx.button(
@@ -383,9 +411,9 @@ def question_summary_card(message: ChatMessage) -> rx.Component:
                         size="1",
                         flex="1",
                     ),
-                                            rx.button(
-                            rx.icon("pencil", size=14),
-                            "Go to Survey Builder",
+                    rx.button(
+                        rx.icon("pencil", size=14),
+                        "Go to Survey Builder",
                         on_click=lambda: AppState.navigate_to("surveys"),
                         color_scheme="blue",
                         variant="outline",
@@ -396,7 +424,6 @@ def question_summary_card(message: ChatMessage) -> rx.Component:
                     width="100%",
                     margin_top="0.5rem",
                 ),
-                
                 spacing="3",
                 align_items="start",
                 width="100%",
@@ -415,6 +442,7 @@ def question_summary_card(message: ChatMessage) -> rx.Component:
         align_items="start",
     )
 
+
 def thinking_message(message: ChatMessage) -> rx.Component:
     """Special styling for the 'thinking' message type with collapsible content"""
     return rx.hstack(
@@ -423,11 +451,15 @@ def thinking_message(message: ChatMessage) -> rx.Component:
                 # Thinking header
                 rx.hstack(
                     rx.icon("brain", size=16, color=rx.color("purple", 11)),
-                    rx.text("AI Thinking Process", size="1", color=rx.color("purple", 11), weight="medium"),
+                    rx.text(
+                        "AI Thinking Process",
+                        size="1",
+                        color=rx.color("purple", 11),
+                        weight="medium",
+                    ),
                     width="100%",
                     align_items="center",
                 ),
-                
                 # Thinking content
                 rx.box(
                     rx.markdown(
@@ -442,7 +474,6 @@ def thinking_message(message: ChatMessage) -> rx.Component:
                     margin_top="0.5rem",
                     width="100%",
                 ),
-                
                 spacing="2",
                 align_items="start",
                 width="100%",
@@ -459,6 +490,7 @@ def thinking_message(message: ChatMessage) -> rx.Component:
         max_width="100%",
         align_items="start",
     )
+
 
 def streaming_message(message: ChatMessage) -> rx.Component:
     """Special styling for the 'streaming' message type with typing indicator"""
@@ -478,7 +510,12 @@ def streaming_message(message: ChatMessage) -> rx.Component:
                         message.content,
                         color=rx.color("gray", 12),
                     ),
-                    rx.text("Thinking...", size="2", color=rx.color("gray", 9), style={"font-style": "italic"}),
+                    rx.text(
+                        "Thinking...",
+                        size="2",
+                        color=rx.color("gray", 9),
+                        style={"font-style": "italic"},
+                    ),
                 ),
                 spacing="2",
                 align_items="start",
@@ -498,6 +535,7 @@ def streaming_message(message: ChatMessage) -> rx.Component:
         max_width="100%",
         align_items="start",
     )
+
 
 def model_selector() -> rx.Component:
     """Cursor-style model selector at bottom of chat"""
@@ -525,7 +563,7 @@ def model_selector() -> rx.Component:
                 rx.cond(
                     AppState.model_selector_open,
                     rx.icon("chevron-up", size=14),
-                    rx.icon("chevron-down", size=14)
+                    rx.icon("chevron-down", size=14),
                 ),
                 spacing="2",
                 align_items="center",
@@ -540,9 +578,8 @@ def model_selector() -> rx.Component:
                 "border": f"1px solid {rx.color('gray', 6)}",
                 "border_radius": "8px",
                 "padding": "8px 12px",
-            }
+            },
         ),
-        
         # Dropdown menu
         rx.cond(
             AppState.model_selector_open,
@@ -552,29 +589,45 @@ def model_selector() -> rx.Component:
                     rx.hstack(
                         rx.button(
                             "Ollama (Local)",
-                            variant=rx.cond(AppState.current_ai_provider == "ollama", "solid", "outline"),
-                            color_scheme=rx.cond(AppState.current_ai_provider == "ollama", "blue", "gray"),
+                            variant=rx.cond(
+                                AppState.current_ai_provider == "ollama", "solid", "outline"
+                            ),
+                            color_scheme=rx.cond(
+                                AppState.current_ai_provider == "ollama", "blue", "gray"
+                            ),
                             size="1",
                             on_click=lambda: AppState.set_ai_provider("ollama"),
                         ),
                         rx.button(
                             "OpenAI",
-                            variant=rx.cond(AppState.current_ai_provider == "openai", "solid", "outline"),
-                            color_scheme=rx.cond(AppState.current_ai_provider == "openai", "blue", "gray"),
+                            variant=rx.cond(
+                                AppState.current_ai_provider == "openai", "solid", "outline"
+                            ),
+                            color_scheme=rx.cond(
+                                AppState.current_ai_provider == "openai", "blue", "gray"
+                            ),
                             size="1",
                             on_click=lambda: AppState.set_ai_provider("openai"),
                         ),
                         rx.button(
                             "Anthropic",
-                            variant=rx.cond(AppState.current_ai_provider == "anthropic", "solid", "outline"),
-                            color_scheme=rx.cond(AppState.current_ai_provider == "anthropic", "blue", "gray"),
+                            variant=rx.cond(
+                                AppState.current_ai_provider == "anthropic", "solid", "outline"
+                            ),
+                            color_scheme=rx.cond(
+                                AppState.current_ai_provider == "anthropic", "blue", "gray"
+                            ),
                             size="1",
                             on_click=lambda: AppState.set_ai_provider("anthropic"),
                         ),
                         rx.button(
                             "Custom API",
-                            variant=rx.cond(AppState.current_ai_provider == "custom", "solid", "outline"),
-                            color_scheme=rx.cond(AppState.current_ai_provider == "custom", "blue", "gray"),
+                            variant=rx.cond(
+                                AppState.current_ai_provider == "custom", "solid", "outline"
+                            ),
+                            color_scheme=rx.cond(
+                                AppState.current_ai_provider == "custom", "blue", "gray"
+                            ),
                             size="1",
                             on_click=lambda: AppState.set_ai_provider("custom"),
                         ),
@@ -582,7 +635,6 @@ def model_selector() -> rx.Component:
                         width="100%",
                         margin_bottom="8px",
                     ),
-                    
                     # Models for current provider
                     rx.vstack(
                         # Ollama models
@@ -591,38 +643,105 @@ def model_selector() -> rx.Component:
                             rx.vstack(
                                 rx.button(
                                     rx.hstack(
-                                        rx.text("DeepSeek R1", size="2", weight=rx.cond(AppState.current_model == "deepseek-r1:latest", "medium", "normal")),
+                                        rx.text(
+                                            "DeepSeek R1",
+                                            size="2",
+                                            weight=rx.cond(
+                                                AppState.current_model == "deepseek-r1:latest",
+                                                "medium",
+                                                "normal",
+                                            ),
+                                        ),
                                         rx.spacer(),
-                                        rx.cond(AppState.current_model == "deepseek-r1:latest", rx.icon("check", size=14, color=rx.color("green", 11)), rx.box()),
-                                        width="100%", align_items="center"
+                                        rx.cond(
+                                            AppState.current_model == "deepseek-r1:latest",
+                                            rx.icon("check", size=14, color=rx.color("green", 11)),
+                                            rx.box(),
+                                        ),
+                                        width="100%",
+                                        align_items="center",
                                     ),
-                                    variant="ghost", width="100%", justify_content="start",
+                                    variant="ghost",
+                                    width="100%",
+                                    justify_content="start",
                                     on_click=lambda: AppState.set_model("deepseek-r1:latest"),
-                                    style={"background": rx.cond(AppState.current_model == "deepseek-r1:latest", rx.color("blue", 3), "transparent"), "border": "none"}
+                                    style={
+                                        "background": rx.cond(
+                                            AppState.current_model == "deepseek-r1:latest",
+                                            rx.color("blue", 3),
+                                            "transparent",
+                                        ),
+                                        "border": "none",
+                                    },
                                 ),
                                 rx.button(
                                     rx.hstack(
-                                        rx.text("Llama 3.2", size="2", weight=rx.cond(AppState.current_model == "llama3.2:latest", "medium", "normal")),
+                                        rx.text(
+                                            "Llama 3.2",
+                                            size="2",
+                                            weight=rx.cond(
+                                                AppState.current_model == "llama3.2:latest",
+                                                "medium",
+                                                "normal",
+                                            ),
+                                        ),
                                         rx.spacer(),
-                                        rx.cond(AppState.current_model == "llama3.2:latest", rx.icon("check", size=14, color=rx.color("green", 11)), rx.box()),
-                                        width="100%", align_items="center"
+                                        rx.cond(
+                                            AppState.current_model == "llama3.2:latest",
+                                            rx.icon("check", size=14, color=rx.color("green", 11)),
+                                            rx.box(),
+                                        ),
+                                        width="100%",
+                                        align_items="center",
                                     ),
-                                    variant="ghost", width="100%", justify_content="start",
+                                    variant="ghost",
+                                    width="100%",
+                                    justify_content="start",
                                     on_click=lambda: AppState.set_model("llama3.2:latest"),
-                                    style={"background": rx.cond(AppState.current_model == "llama3.2:latest", rx.color("blue", 3), "transparent"), "border": "none"}
+                                    style={
+                                        "background": rx.cond(
+                                            AppState.current_model == "llama3.2:latest",
+                                            rx.color("blue", 3),
+                                            "transparent",
+                                        ),
+                                        "border": "none",
+                                    },
                                 ),
                                 rx.button(
                                     rx.hstack(
-                                        rx.text("Qwen 2.5", size="2", weight=rx.cond(AppState.current_model == "qwen2.5:latest", "medium", "normal")),
+                                        rx.text(
+                                            "Qwen 2.5",
+                                            size="2",
+                                            weight=rx.cond(
+                                                AppState.current_model == "qwen2.5:latest",
+                                                "medium",
+                                                "normal",
+                                            ),
+                                        ),
                                         rx.spacer(),
-                                        rx.cond(AppState.current_model == "qwen2.5:latest", rx.icon("check", size=14, color=rx.color("green", 11)), rx.box()),
-                                        width="100%", align_items="center"
+                                        rx.cond(
+                                            AppState.current_model == "qwen2.5:latest",
+                                            rx.icon("check", size=14, color=rx.color("green", 11)),
+                                            rx.box(),
+                                        ),
+                                        width="100%",
+                                        align_items="center",
                                     ),
-                                    variant="ghost", width="100%", justify_content="start",
+                                    variant="ghost",
+                                    width="100%",
+                                    justify_content="start",
                                     on_click=lambda: AppState.set_model("qwen2.5:latest"),
-                                    style={"background": rx.cond(AppState.current_model == "qwen2.5:latest", rx.color("blue", 3), "transparent"), "border": "none"}
+                                    style={
+                                        "background": rx.cond(
+                                            AppState.current_model == "qwen2.5:latest",
+                                            rx.color("blue", 3),
+                                            "transparent",
+                                        ),
+                                        "border": "none",
+                                    },
                                 ),
-                                spacing="1", width="100%"
+                                spacing="1",
+                                width="100%",
                             ),
                             # OpenAI models
                             rx.cond(
@@ -630,38 +749,111 @@ def model_selector() -> rx.Component:
                                 rx.vstack(
                                     rx.button(
                                         rx.hstack(
-                                            rx.text("GPT-4o", size="2", weight=rx.cond(AppState.current_model == "gpt-4o", "medium", "normal")),
+                                            rx.text(
+                                                "GPT-4o",
+                                                size="2",
+                                                weight=rx.cond(
+                                                    AppState.current_model == "gpt-4o",
+                                                    "medium",
+                                                    "normal",
+                                                ),
+                                            ),
                                             rx.spacer(),
-                                            rx.cond(AppState.current_model == "gpt-4o", rx.icon("check", size=14, color=rx.color("green", 11)), rx.box()),
-                                            width="100%", align_items="center"
+                                            rx.cond(
+                                                AppState.current_model == "gpt-4o",
+                                                rx.icon(
+                                                    "check", size=14, color=rx.color("green", 11)
+                                                ),
+                                                rx.box(),
+                                            ),
+                                            width="100%",
+                                            align_items="center",
                                         ),
-                                        variant="ghost", width="100%", justify_content="start",
+                                        variant="ghost",
+                                        width="100%",
+                                        justify_content="start",
                                         on_click=lambda: AppState.set_model("gpt-4o"),
-                                        style={"background": rx.cond(AppState.current_model == "gpt-4o", rx.color("blue", 3), "transparent"), "border": "none"}
+                                        style={
+                                            "background": rx.cond(
+                                                AppState.current_model == "gpt-4o",
+                                                rx.color("blue", 3),
+                                                "transparent",
+                                            ),
+                                            "border": "none",
+                                        },
                                     ),
                                     rx.button(
                                         rx.hstack(
-                                            rx.text("GPT-4o Mini", size="2", weight=rx.cond(AppState.current_model == "gpt-4o-mini", "medium", "normal")),
+                                            rx.text(
+                                                "GPT-4o Mini",
+                                                size="2",
+                                                weight=rx.cond(
+                                                    AppState.current_model == "gpt-4o-mini",
+                                                    "medium",
+                                                    "normal",
+                                                ),
+                                            ),
                                             rx.spacer(),
-                                            rx.cond(AppState.current_model == "gpt-4o-mini", rx.icon("check", size=14, color=rx.color("green", 11)), rx.box()),
-                                            width="100%", align_items="center"
+                                            rx.cond(
+                                                AppState.current_model == "gpt-4o-mini",
+                                                rx.icon(
+                                                    "check", size=14, color=rx.color("green", 11)
+                                                ),
+                                                rx.box(),
+                                            ),
+                                            width="100%",
+                                            align_items="center",
                                         ),
-                                        variant="ghost", width="100%", justify_content="start",
+                                        variant="ghost",
+                                        width="100%",
+                                        justify_content="start",
                                         on_click=lambda: AppState.set_model("gpt-4o-mini"),
-                                        style={"background": rx.cond(AppState.current_model == "gpt-4o-mini", rx.color("blue", 3), "transparent"), "border": "none"}
+                                        style={
+                                            "background": rx.cond(
+                                                AppState.current_model == "gpt-4o-mini",
+                                                rx.color("blue", 3),
+                                                "transparent",
+                                            ),
+                                            "border": "none",
+                                        },
                                     ),
                                     rx.button(
                                         rx.hstack(
-                                            rx.text("O1 Preview", size="2", weight=rx.cond(AppState.current_model == "o1-preview", "medium", "normal")),
+                                            rx.text(
+                                                "O1 Preview",
+                                                size="2",
+                                                weight=rx.cond(
+                                                    AppState.current_model == "o1-preview",
+                                                    "medium",
+                                                    "normal",
+                                                ),
+                                            ),
                                             rx.spacer(),
-                                            rx.cond(AppState.current_model == "o1-preview", rx.icon("check", size=14, color=rx.color("green", 11)), rx.box()),
-                                            width="100%", align_items="center"
+                                            rx.cond(
+                                                AppState.current_model == "o1-preview",
+                                                rx.icon(
+                                                    "check", size=14, color=rx.color("green", 11)
+                                                ),
+                                                rx.box(),
+                                            ),
+                                            width="100%",
+                                            align_items="center",
                                         ),
-                                        variant="ghost", width="100%", justify_content="start",
+                                        variant="ghost",
+                                        width="100%",
+                                        justify_content="start",
                                         on_click=lambda: AppState.set_model("o1-preview"),
-                                        style={"background": rx.cond(AppState.current_model == "o1-preview", rx.color("blue", 3), "transparent"), "border": "none"}
+                                        style={
+                                            "background": rx.cond(
+                                                AppState.current_model == "o1-preview",
+                                                rx.color("blue", 3),
+                                                "transparent",
+                                            ),
+                                            "border": "none",
+                                        },
                                     ),
-                                    spacing="1", width="100%"
+                                    spacing="1",
+                                    width="100%",
                                 ),
                                 # Anthropic models
                                 rx.cond(
@@ -669,135 +861,200 @@ def model_selector() -> rx.Component:
                                     rx.vstack(
                                         rx.button(
                                             rx.hstack(
-                                                rx.text("Claude 3.5 Sonnet", size="2", weight=rx.cond(AppState.current_model == "claude-3-5-sonnet-20241022", "medium", "normal")),
+                                                rx.text(
+                                                    "Claude 3.5 Sonnet",
+                                                    size="2",
+                                                    weight=rx.cond(
+                                                        AppState.current_model
+                                                        == "claude-3-5-sonnet-20241022",
+                                                        "medium",
+                                                        "normal",
+                                                    ),
+                                                ),
                                                 rx.spacer(),
-                                                rx.cond(AppState.current_model == "claude-3-5-sonnet-20241022", rx.icon("check", size=14, color=rx.color("green", 11)), rx.box()),
-                                                width="100%", align_items="center"
+                                                rx.cond(
+                                                    AppState.current_model
+                                                    == "claude-3-5-sonnet-20241022",
+                                                    rx.icon(
+                                                        "check",
+                                                        size=14,
+                                                        color=rx.color("green", 11),
+                                                    ),
+                                                    rx.box(),
+                                                ),
+                                                width="100%",
+                                                align_items="center",
                                             ),
-                                            variant="ghost", width="100%", justify_content="start",
-                                            on_click=lambda: AppState.set_model("claude-3-5-sonnet-20241022"),
-                                            style={"background": rx.cond(AppState.current_model == "claude-3-5-sonnet-20241022", rx.color("blue", 3), "transparent"), "border": "none"}
+                                            variant="ghost",
+                                            width="100%",
+                                            justify_content="start",
+                                            on_click=lambda: AppState.set_model(
+                                                "claude-3-5-sonnet-20241022"
+                                            ),
+                                            style={
+                                                "background": rx.cond(
+                                                    AppState.current_model
+                                                    == "claude-3-5-sonnet-20241022",
+                                                    rx.color("blue", 3),
+                                                    "transparent",
+                                                ),
+                                                "border": "none",
+                                            },
                                         ),
                                         rx.button(
                                             rx.hstack(
-                                                rx.text("Claude 3.5 Haiku", size="2", weight=rx.cond(AppState.current_model == "claude-3-5-haiku-20241022", "medium", "normal")),
+                                                rx.text(
+                                                    "Claude 3.5 Haiku",
+                                                    size="2",
+                                                    weight=rx.cond(
+                                                        AppState.current_model
+                                                        == "claude-3-5-haiku-20241022",
+                                                        "medium",
+                                                        "normal",
+                                                    ),
+                                                ),
                                                 rx.spacer(),
-                                                rx.cond(AppState.current_model == "claude-3-5-haiku-20241022", rx.icon("check", size=14, color=rx.color("green", 11)), rx.box()),
-                                                width="100%", align_items="center"
+                                                rx.cond(
+                                                    AppState.current_model
+                                                    == "claude-3-5-haiku-20241022",
+                                                    rx.icon(
+                                                        "check",
+                                                        size=14,
+                                                        color=rx.color("green", 11),
+                                                    ),
+                                                    rx.box(),
+                                                ),
+                                                width="100%",
+                                                align_items="center",
                                             ),
-                                            variant="ghost", width="100%", justify_content="start",
-                                            on_click=lambda: AppState.set_model("claude-3-5-haiku-20241022"),
-                                            style={"background": rx.cond(AppState.current_model == "claude-3-5-haiku-20241022", rx.color("blue", 3), "transparent"), "border": "none"}
+                                            variant="ghost",
+                                            width="100%",
+                                            justify_content="start",
+                                            on_click=lambda: AppState.set_model(
+                                                "claude-3-5-haiku-20241022"
+                                            ),
+                                            style={
+                                                "background": rx.cond(
+                                                    AppState.current_model
+                                                    == "claude-3-5-haiku-20241022",
+                                                    rx.color("blue", 3),
+                                                    "transparent",
+                                                ),
+                                                "border": "none",
+                                            },
                                         ),
-                                        spacing="1", width="100%"
+                                        spacing="1",
+                                        width="100%",
                                     ),
                                     # Custom models placeholder
                                     rx.vstack(
-                                        rx.text("Configure custom models in settings", size="2", color=rx.color("gray", 9)),
-                                        spacing="1", width="100%"
-                                    )
-                                )
-                            )
+                                        rx.text(
+                                            "Configure custom models in settings",
+                                            size="2",
+                                            color=rx.color("gray", 9),
+                                        ),
+                                        spacing="1",
+                                        width="100%",
+                                    ),
+                                ),
+                            ),
                         ),
                         spacing="1",
                         width="100%",
                         max_height="200px",
                         overflow_y="auto",
                     ),
-                    
-                                         # API Key section
-                     rx.cond(
-                         AppState.current_ai_provider != "ollama",
-                         rx.vstack(
-                             rx.separator(margin="8px 0"),
-                             rx.hstack(
-                                 rx.switch(
-                                     checked=AppState.use_own_api_key,
-                                     on_change=AppState.toggle_use_own_api_key,
-                                     size="1",
-                                 ),
-                                 rx.text("Use own API key", size="2"),
-                                 spacing="2",
-                                 align_items="center",
-                             ),
-                             rx.cond(
-                                 AppState.use_own_api_key,
-                                 rx.vstack(
-                                     rx.cond(
-                                         AppState.current_ai_provider == "openai",
-                                         rx.input(
-                                             placeholder="sk-...",
-                                             type="password",
-                                             value=AppState.openai_api_key,
-                                             on_change=AppState.set_openai_api_key,
-                                             size="2",
-                                             width="100%",
-                                         ),
-                                         rx.cond(
-                                             AppState.current_ai_provider == "anthropic",
-                                             rx.input(
-                                                 placeholder="sk-ant-...",
-                                                 type="password",
-                                                 value=AppState.anthropic_api_key,
-                                                 on_change=AppState.set_anthropic_api_key,
-                                                 size="2",
-                                                 width="100%",
-                                             ),
-                                             rx.cond(
-                                                 AppState.current_ai_provider == "custom",
-                                                 rx.vstack(
-                                                     rx.input(
-                                                         placeholder="https://api.example.com/v1",
-                                                         value=AppState.custom_api_endpoint,
-                                                         on_change=AppState.set_custom_api_endpoint,
-                                                         size="2",
-                                                         width="100%",
-                                                     ),
-                                                     rx.input(
-                                                         placeholder="API Key",
-                                                         type="password",
-                                                         value=AppState.custom_api_key,
-                                                         on_change=AppState.set_custom_api_key,
-                                                         size="2",
-                                                         width="100%",
-                                                     ),
-                                                     spacing="2",
-                                                     width="100%",
-                                                 ),
-                                                 rx.box(),
-                                             ),
-                                         ),
-                                     ),
-                                     spacing="2",
-                                     width="100%",
-                                     margin_top="4px",
-                                 ),
-                                 rx.box(),
-                             ),
-                             spacing="2",
-                             width="100%",
-                         ),
-                         rx.box(),
-                     ),
-                     
-                     spacing="2",
-                     width="100%",
-                     padding="12px",
-                 ),
-                 position="absolute",
-                 bottom="100%",
-                 left="0",
-                 right="0",
-                 background=rx.color("gray", 1),
-                 border=f"1px solid {rx.color('gray', 6)}",
-                 border_radius="8px",
-                 box_shadow="0 4px 12px rgba(0, 0, 0, 0.1)",
-                 z_index="10",
-                 margin_bottom="4px",
-             ),
-             rx.box(),
-         ),
-         
-                   position="relative",
-          width="100%",
-      ) 
+                    # API Key section
+                    rx.cond(
+                        AppState.current_ai_provider != "ollama",
+                        rx.vstack(
+                            rx.separator(margin="8px 0"),
+                            rx.hstack(
+                                rx.switch(
+                                    checked=AppState.use_own_api_key,
+                                    on_change=AppState.toggle_use_own_api_key,
+                                    size="1",
+                                ),
+                                rx.text("Use own API key", size="2"),
+                                spacing="2",
+                                align_items="center",
+                            ),
+                            rx.cond(
+                                AppState.use_own_api_key,
+                                rx.vstack(
+                                    rx.cond(
+                                        AppState.current_ai_provider == "openai",
+                                        rx.input(
+                                            placeholder="sk-...",
+                                            type="password",
+                                            value=AppState.openai_api_key,
+                                            on_change=AppState.set_openai_api_key,
+                                            size="2",
+                                            width="100%",
+                                        ),
+                                        rx.cond(
+                                            AppState.current_ai_provider == "anthropic",
+                                            rx.input(
+                                                placeholder="sk-ant-...",
+                                                type="password",
+                                                value=AppState.anthropic_api_key,
+                                                on_change=AppState.set_anthropic_api_key,
+                                                size="2",
+                                                width="100%",
+                                            ),
+                                            rx.cond(
+                                                AppState.current_ai_provider == "custom",
+                                                rx.vstack(
+                                                    rx.input(
+                                                        placeholder="https://api.example.com/v1",
+                                                        value=AppState.custom_api_endpoint,
+                                                        on_change=AppState.set_custom_api_endpoint,
+                                                        size="2",
+                                                        width="100%",
+                                                    ),
+                                                    rx.input(
+                                                        placeholder="API Key",
+                                                        type="password",
+                                                        value=AppState.custom_api_key,
+                                                        on_change=AppState.set_custom_api_key,
+                                                        size="2",
+                                                        width="100%",
+                                                    ),
+                                                    spacing="2",
+                                                    width="100%",
+                                                ),
+                                                rx.box(),
+                                            ),
+                                        ),
+                                    ),
+                                    spacing="2",
+                                    width="100%",
+                                    margin_top="4px",
+                                ),
+                                rx.box(),
+                            ),
+                            spacing="2",
+                            width="100%",
+                        ),
+                        rx.box(),
+                    ),
+                    spacing="2",
+                    width="100%",
+                    padding="12px",
+                ),
+                position="absolute",
+                bottom="100%",
+                left="0",
+                right="0",
+                background=rx.color("gray", 1),
+                border=f"1px solid {rx.color('gray', 6)}",
+                border_radius="8px",
+                box_shadow="0 4px 12px rgba(0, 0, 0, 0.1)",
+                z_index="10",
+                margin_bottom="4px",
+            ),
+            rx.box(),
+        ),
+        position="relative",
+        width="100%",
+    )

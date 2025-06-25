@@ -20,14 +20,11 @@ from .components import auth_page, chat_interface, survey_builder
 from .components.pages import (
     analysis_page,
     profile_page,
-    responses_page,
     settings_page,
-    surveys_page,
 )
 from .components.sidebar import sidebar
 from .core.config import settings
 from .db.session import check_db_health, get_db, init_db
-from .pages import responses, survey_public
 from .state import AppState
 
 # Configure logging to stdout
@@ -44,7 +41,7 @@ client = None
 
 
 def initialize_openai_client():
-    """Initialize database and OpenAI client (currently using direct Ollama calls)"""
+    """Initialize database and OpenAI client (currently using direct Ollama calls)."""
     global client
     try:
         # Initialize database first
@@ -250,7 +247,7 @@ def list_models():
 
 
 def index() -> rx.Component:
-    """Main application page"""
+    """Display main application page."""
     return rx.cond(
         AppState.is_authenticated,
         main_app(),
@@ -259,7 +256,7 @@ def index() -> rx.Component:
 
 
 def main_app() -> rx.Component:
-    """Main application layout with responsive design"""
+    """Display main application layout with responsive design."""
     return rx.box(
         rx.hstack(
             # Sidebar

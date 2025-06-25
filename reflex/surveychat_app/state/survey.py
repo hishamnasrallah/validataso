@@ -1,8 +1,11 @@
-import reflex as rx
 from typing import List, Optional
 
+import reflex as rx
+
+
 class Survey(rx.Base):
-    """Survey model for Reflex state"""
+    """Provides model for surveys."""
+
     id: str = ""
     title: str = ""
     description: str = ""
@@ -11,4 +14,4 @@ class Survey(rx.Base):
     thank_you_message: str = ""
     topic: str = ""
     is_published: bool = False
-    created_at: str = "" 
+    created_at: str = ""
