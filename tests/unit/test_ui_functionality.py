@@ -2,7 +2,8 @@ import logging
 from unittest.mock import patch
 
 import pytest
-from surveychat_app.state import AppState, Question, Survey
+from surveychat_app.models import Survey, SurveyQuestion
+from surveychat_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -345,7 +346,7 @@ class TestQuestionRoutingUI:
     def questions_with_routing(self):
         """Create questions with routing conditions"""
         return [
-            Question(
+            SurveyQuestion(
                 id="q1",
                 question_text="How satisfied are you with our service?",
                 question_type="single_choice",
@@ -371,7 +372,7 @@ class TestQuestionRoutingUI:
                     },
                 ],
             ),
-            Question(
+            SurveyQuestion(
                 id="q2",
                 question_text="What did you like most about our service?",
                 question_type="text",
@@ -379,7 +380,7 @@ class TestQuestionRoutingUI:
                 required=False,
                 conditions=[],
             ),
-            Question(
+            SurveyQuestion(
                 id="q3",
                 question_text="How can we improve our service?",
                 question_type="text",
@@ -560,7 +561,7 @@ class TestQuestionRoutingUI:
     def test_complex_routing_scenarios_420(self, app_state):
         """Test 420: Complex routing scenarios with multiple conditions"""
         complex_questions = [
-            Question(
+            SurveyQuestion(
                 id="q1",
                 question_text="Are you a new customer?",
                 question_type="single_choice",
@@ -580,7 +581,7 @@ class TestQuestionRoutingUI:
                     },
                 ],
             ),
-            Question(
+            SurveyQuestion(
                 id="q2",
                 question_text="How long have you been a customer?",
                 question_type="text",
@@ -588,7 +589,7 @@ class TestQuestionRoutingUI:
                 required=True,
                 conditions=[],
             ),
-            Question(
+            SurveyQuestion(
                 id="q3",
                 question_text="How did you hear about us?",
                 question_type="text",

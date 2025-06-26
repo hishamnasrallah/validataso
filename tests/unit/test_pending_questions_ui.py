@@ -1,7 +1,8 @@
 import json
 
 import pytest
-from surveychat_app.state import AppState, Question
+from surveychat_app.models import SurveyQuestion
+from surveychat_app.state import AppState
 
 
 def test_pending_questions_approval_workflow():
@@ -403,8 +404,10 @@ class TestPendingQuestionsUI:
         """Test that show_current_survey_questions_in_chat uses message_type='question'"""
         # Add some questions to survey
         app_state.survey_questions = [
-            Question(id="q1", question_text="Test question 1", question_type="text", conditions=[]),
-            Question(
+            SurveyQuestion(
+                id="q1", question_text="Test question 1", question_type="text", conditions=[]
+            ),
+            SurveyQuestion(
                 id="q2",
                 question_text="Test question 2",
                 question_type="rating",

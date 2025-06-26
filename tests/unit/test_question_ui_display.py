@@ -1,6 +1,6 @@
 import pytest
-from surveychat_app.models import ChatMessage
-from surveychat_app.state import AppState, Question
+from surveychat_app.models import ChatMessage, SurveyQuestion
+from surveychat_app.state import AppState
 
 
 @pytest.fixture
@@ -9,12 +9,12 @@ def app_state():
 
 
 class TestQuestionUIDisplay:
-    """Test that questions are displayed with proper UI in chat"""
+    """Test that questions are displayed with proper UI in chat."""
 
     def test_add_questions_to_chat_creates_proper_messages(self, app_state):
         """Test that add_questions_to_chat creates messages with correct type"""
         questions = [
-            Question(
+            SurveyQuestion(
                 id="q1",
                 question_text="How satisfied are you?",
                 question_type="rating",
@@ -23,7 +23,7 @@ class TestQuestionUIDisplay:
                 max_value=5,
                 conditions=[],
             ),
-            Question(
+            SurveyQuestion(
                 id="q2",
                 question_text="Any feedback?",
                 question_type="text",

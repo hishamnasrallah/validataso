@@ -4,7 +4,8 @@ import pytest
 from hypothesis import assume, given
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, invariant, rule
-from surveychat_app.state import AppState, Question
+from surveychat_app.models import SurveyQuestion
+from surveychat_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -487,7 +488,7 @@ class TestQuestionRoutingAPIProperties:
 
                     valid_conditions.append(condition)
 
-            question = Question(
+            question = SurveyQuestion(
                 id=f"api_q{i + 1}",
                 question_text=f"API Question {i + 1}",
                 question_type="text",
@@ -572,7 +573,7 @@ class TestQuestionRoutingAPIProperties:
             }
             conditions.append(condition)
 
-        question = Question(
+        question = SurveyQuestion(
             id="performance_test",
             question_text="Performance test",
             question_type="text",
@@ -628,7 +629,7 @@ class TestQuestionRoutingAPIProperties:
                     }
                 )
 
-            question = Question(
+            question = SurveyQuestion(
                 id=qid, question_text=f"Question {qid}", question_type="text", conditions=conditions
             )
             questions.append(question)
@@ -688,7 +689,7 @@ class TestQuestionRoutingAPIProperties:
             if action in ["end_after_count", "skip_after_count"]:
                 conditions[0]["answer_count_limit"] = 2
 
-            question = Question(
+            question = SurveyQuestion(
                 id=f"action_test_{i}",
                 question_text=f"Test {action}",
                 question_type="text",
@@ -698,7 +699,7 @@ class TestQuestionRoutingAPIProperties:
 
         # Add target questions for skip actions
         for i in range(len(action_types)):
-            target_question = Question(
+            target_question = SurveyQuestion(
                 id=f"target_q{i + 2}",
                 question_text=f"Target question {i + 2}",
                 question_type="text",

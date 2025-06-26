@@ -2,14 +2,14 @@ import logging
 from unittest.mock import patch
 
 import pytest
-from surveychat_app.models import ChatMessage
-from surveychat_app.state import AppState, Question
+from surveychat_app.models import ChatMessage, SurveyQuestion
+from surveychat_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
 
 class TestValidataAppReview:
-    """Unit tests for all issues identified in the June 23 app review"""
+    """Unit tests for all issues identified in the June 23 app review."""
 
     @pytest.fixture
     def app_state(self):
@@ -151,7 +151,7 @@ class TestSurveyPreviewIssues:
         app_state.current_survey.welcome_message = "Welcome to our survey"
 
         app_state.survey_questions = [
-            Question(
+            SurveyQuestion(
                 id="q1",
                 question_text="How satisfied are you?",
                 question_type="rating",
@@ -159,7 +159,9 @@ class TestSurveyPreviewIssues:
                 min_value=1,
                 max_value=5,
             ),
-            Question(id="q2", question_text="Any feedback?", question_type="text", required=False),
+            SurveyQuestion(
+                id="q2", question_text="Any feedback?", question_type="text", required=False
+            ),
         ]
 
         # Verify preview shows real data
@@ -280,7 +282,7 @@ class TestMessageDisplayIssues:
         """Test Issue 10: Messages should appear in survey view only after approval"""
         # Test that unapproved questions don't appear in survey
         app_state.pending_questions_batch = [
-            Question(
+            SurveyQuestion(
                 id="pending1", question_text="Pending question", question_type="text", required=True
             )
         ]
@@ -338,7 +340,7 @@ class TestQuestionRoutingUIIssues:
     def test_question_routing_logic_visible_in_ui(self, app_state):
         """Test Series 2 Issue: Question routing logic should be visible in UI"""
         # Create question with routing conditions
-        question_with_routing = Question(
+        question_with_routing = SurveyQuestion(
             id="q1",
             question_text="How satisfied are you?",
             question_type="single_choice",

@@ -4,7 +4,8 @@ import time
 from unittest.mock import patch
 
 import pytest
-from surveychat_app.state import AppState, Question
+from surveychat_app.models import SurveyQuestion
+from surveychat_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -171,8 +172,8 @@ class TestUIRefreshFixVerification:
     def test_add_questions_to_chat_triggers_refresh(self, app_state):
         """Test 007: Adding questions to chat triggers UI refresh"""
         questions = [
-            Question(id="q1", question_text="Question 1", question_type="text"),
-            Question(id="q2", question_text="Question 2", question_type="rating"),
+            SurveyQuestion(id="q1", question_text="Question 1", question_type="text"),
+            SurveyQuestion(id="q2", question_text="Question 2", question_type="rating"),
         ]
 
         initial_counter = app_state.ui_refresh_counter

@@ -1,26 +1,27 @@
 import logging
 
 import pytest
-from surveychat_app.state import AppState, Question
+from surveychat_app.models import SurveyQuestion
+from surveychat_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
 
 class TestSurveyStateManagement:
-    """Test survey state management functionality"""
+    """Test survey state management functionality."""
 
     @pytest.fixture
     def app_state(self):
-        """Create a fresh AppState instance for each test"""
+        """Create a fresh AppState instance for each test."""
         state = AppState()
         state.reset_all_state()
         return state
 
     @pytest.fixture
     def sample_questions(self):
-        """Create sample questions for testing"""
+        """Create sample questions for testing."""
         return [
-            Question(
+            SurveyQuestion(
                 id="q_1",
                 question_text="Rate our service",
                 question_type="rating",
@@ -29,28 +30,28 @@ class TestSurveyStateManagement:
                 min_value=1,
                 max_value=5,
             ),
-            Question(
+            SurveyQuestion(
                 id="q_2",
                 question_text="What's your name?",
                 question_type="text",
                 ordinal=2,
                 required=True,
             ),
-            Question(
+            SurveyQuestion(
                 id="q_3",
                 question_text="Would you recommend us?",
                 question_type="yes_no",
                 ordinal=3,
                 required=True,
             ),
-            Question(
+            SurveyQuestion(
                 id="q_4",
                 question_text="Additional feedback",
                 question_type="text",
                 ordinal=4,
                 required=False,
             ),
-            Question(
+            SurveyQuestion(
                 id="q_5",
                 question_text="Your email",
                 question_type="email",
@@ -198,7 +199,7 @@ class TestAnswerHandling:
     def sample_questions(self):
         """Create sample questions for testing"""
         return [
-            Question(
+            SurveyQuestion(
                 id="q_1",
                 question_text="Rate our service",
                 question_type="rating",
@@ -207,7 +208,7 @@ class TestAnswerHandling:
                 min_value=1,
                 max_value=5,
             ),
-            Question(
+            SurveyQuestion(
                 id="q_2",
                 question_text="Choose option",
                 question_type="multiple_choice",
@@ -215,10 +216,10 @@ class TestAnswerHandling:
                 required=True,
                 options=["A", "B", "C"],
             ),
-            Question(
+            SurveyQuestion(
                 id="q_3", question_text="Your name", question_type="text", ordinal=3, required=True
             ),
-            Question(
+            SurveyQuestion(
                 id="q_4",
                 question_text="Your email",
                 question_type="email",
@@ -306,9 +307,9 @@ class TestSurveyValidation:
 
     @pytest.fixture
     def sample_questions(self):
-        """Create sample questions for testing"""
+        """Create sample questions for testing."""
         return [
-            Question(
+            SurveyQuestion(
                 id="q_1",
                 question_text="Rate service",
                 question_type="rating",
@@ -317,13 +318,13 @@ class TestSurveyValidation:
                 min_value=1,
                 max_value=5,
             ),
-            Question(
+            SurveyQuestion(
                 id="q_2", question_text="Your name", question_type="text", ordinal=2, required=True
             ),
-            Question(
+            SurveyQuestion(
                 id="q_3", question_text="Feedback", question_type="text", ordinal=3, required=False
             ),
-            Question(
+            SurveyQuestion(
                 id="q_4",
                 question_text="Your email",
                 question_type="email",
@@ -479,11 +480,21 @@ class TestSurveyProgress:
     def sample_questions(self):
         """Create sample questions for testing"""
         return [
-            Question(id="q_1", question_text="Q1", question_type="text", ordinal=1, required=True),
-            Question(id="q_2", question_text="Q2", question_type="text", ordinal=2, required=True),
-            Question(id="q_3", question_text="Q3", question_type="text", ordinal=3, required=False),
-            Question(id="q_4", question_text="Q4", question_type="text", ordinal=4, required=True),
-            Question(id="q_5", question_text="Q5", question_type="text", ordinal=5, required=False),
+            SurveyQuestion(
+                id="q_1", question_text="Q1", question_type="text", ordinal=1, required=True
+            ),
+            SurveyQuestion(
+                id="q_2", question_text="Q2", question_type="text", ordinal=2, required=True
+            ),
+            SurveyQuestion(
+                id="q_3", question_text="Q3", question_type="text", ordinal=3, required=False
+            ),
+            SurveyQuestion(
+                id="q_4", question_text="Q4", question_type="text", ordinal=4, required=True
+            ),
+            SurveyQuestion(
+                id="q_5", question_text="Q5", question_type="text", ordinal=5, required=False
+            ),
         ]
 
     def test_get_progress_percentage_start(self, app_state, sample_questions):
@@ -594,8 +605,12 @@ class TestSurveyCompletion:
     def sample_questions(self):
         """Create sample questions for testing"""
         return [
-            Question(id="q_1", question_text="Q1", question_type="text", ordinal=1, required=True),
-            Question(id="q_2", question_text="Q2", question_type="text", ordinal=2, required=True),
+            SurveyQuestion(
+                id="q_1", question_text="Q1", question_type="text", ordinal=1, required=True
+            ),
+            SurveyQuestion(
+                id="q_2", question_text="Q2", question_type="text", ordinal=2, required=True
+            ),
         ]
 
     def test_complete_survey(self, app_state, sample_questions):

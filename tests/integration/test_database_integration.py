@@ -18,7 +18,7 @@ def disable_insertmanyvalues(dbapi_connection, connection_record):
 
 @pytest.fixture(scope="session")
 def engine():
-    """Create database engine for testing"""
+    """Create database engine for testing."""
     DATABASE_URL = os.getenv(
         "DATABASE_URL", "postgresql+psycopg2://postgres:postgres@db:5432/surveychat"
     )
@@ -33,7 +33,7 @@ def engine():
 
 @pytest.fixture(scope="session")
 def tables(engine):
-    """Create all tables for testing"""
+    """Create all tables for testing."""
     # Import models to ensure they're registered
     from surveychat_app.models import Base
 
@@ -375,7 +375,7 @@ class TestQueryPerformance:
 
 @pytest.mark.asyncio
 class TestAsyncDatabaseOperations:
-    """Test asynchronous database operations"""
+    """Test asynchronous database operations."""
 
     async def test_concurrent_inserts(self, db_session):
         """Test concurrent insert operations"""

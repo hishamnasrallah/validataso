@@ -2,7 +2,8 @@ import os
 import sys
 
 import pytest
-from surveychat_app.state import AppState, Question
+from surveychat_app.models import SurveyQuestion
+from surveychat_app.state import AppState
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -106,8 +107,8 @@ class TestQuestionParsingFix:
         app_state = AppState()
 
         questions = [
-            Question(id="q1", question_text="Question 1", question_type="text"),
-            Question(
+            SurveyQuestion(id="q1", question_text="Question 1", question_type="text"),
+            SurveyQuestion(
                 id="q2",
                 question_text="Question 2",
                 question_type="rating",
@@ -140,7 +141,7 @@ class TestQuestionParsingFix:
 
         # Add a question
         app_state.survey_questions = [
-            Question(id="q1", question_text="Test question", question_type="text")
+            SurveyQuestion(id="q1", question_text="Test question", question_type="text")
         ]
 
         # Test approval
@@ -152,7 +153,7 @@ class TestQuestionParsingFix:
         assert app_state.get_approval_status("q1") == False
 
         # Test bulk approval
-        app_state.survey_questions.append(Question(id="q2", question_text="Question 2"))
+        app_state.survey_questions.append(SurveyQuestion(id="q2", question_text="Question 2"))
         app_state.approve_all_questions()
         assert app_state.get_approval_status("q1") == True
         assert app_state.get_approval_status("q2") == True

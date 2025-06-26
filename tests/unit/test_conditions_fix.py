@@ -1,5 +1,6 @@
 import pytest
-from surveychat_app.state import AppState, Question
+from surveychat_app.models import SurveyQuestion
+from surveychat_app.state import AppState
 
 
 @pytest.fixture
@@ -8,11 +9,11 @@ def app_state():
 
 
 class TestConditionsFix:
-    """Test that conditions field is always properly initialized"""
+    """Test that conditions field is always properly initialized."""
 
     def test_question_model_default_conditions(self):
         """Test Question model has empty list for conditions by default"""
-        q = Question()
+        q = SurveyQuestion()
         assert q.conditions is not None
         assert isinstance(q.conditions, list)
         assert len(q.conditions) == 0
@@ -86,7 +87,7 @@ class TestConditionsFix:
 
     def test_question_serialization_includes_conditions(self):
         """Test that Question serialization includes conditions"""
-        q = Question(id="test", question_text="Test", question_type="text", ordinal=1)
+        q = SurveyQuestion(id="test", question_text="Test", question_type="text", ordinal=1)
 
         # Simulate serialization (what would happen when sending to frontend)
         data = {

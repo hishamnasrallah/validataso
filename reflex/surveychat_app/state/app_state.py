@@ -25,11 +25,7 @@ from pydantic import BaseModel
 
 from surveychat_app.core.config import settings
 from surveychat_app.db.session import init_db
-from surveychat_app.models import ChatMessage
-
-# from surveychat_app.state.chat_message import ChatMessage
-from surveychat_app.state.question import Question
-from surveychat_app.state.survey import Survey
+from surveychat_app.models import ChatMessage, Survey, SurveyQuestion
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +83,7 @@ class AppState(_StateBase):
     current_survey_id: str = ""
     current_survey_public_url: str = ""
     survey_topic: str = ""
-    survey_questions: list[Question] = []
+    survey_questions: list[SurveyQuestion] = []
     saved_surveys: list[Survey] = []
     current_question_index: int = 0
 
@@ -850,7 +846,7 @@ class AppState(_StateBase):
         # Ensure all existing questions have conditions initialized
         self._ensure_questions_have_conditions()
 
-        new_question = Question(
+        new_question = SurveyQuestion(
             id=str(uuid.uuid4()),
             question_text=question_text,
             question_type=question_type,
@@ -950,7 +946,7 @@ class AppState(_StateBase):
         self.current_question_index = 0
         self.log_info("Survey state reset")
 
-    def generate_questions(self, topic: str) -> List[Question]:
+    def generate_questions(self, topic: str) -> List[SurveyQuestion]:
         """Generate a list of questions for a given topic."""
         if not topic:
             raise Exception("Topic is required to generate questions")
@@ -962,7 +958,7 @@ class AppState(_StateBase):
         self.current_survey.topic = topic
         if os.getenv("TESTING", "false").lower() == "true":
             return [
-                Question(
+                SurveyQuestion(
                     id="q_1",
                     question_text=f"How satisfied are you with {topic}?",
                     question_type="rating",
@@ -971,7 +967,7 @@ class AppState(_StateBase):
                     max_value=5,
                     conditions=[],
                 ),
-                Question(
+                SurveyQuestion(
                     id="q_2",
                     question_text=f"Which aspects of {topic} do you use most?",
                     question_type="multiple_choice",
@@ -979,7 +975,7 @@ class AppState(_StateBase):
                     options=["Option A", "Option B", "Option C"],
                     conditions=[],
                 ),
-                Question(
+                SurveyQuestion(
                     id="q_3",
                     question_text=f"Any additional feedback about {topic}?",
                     question_type="text",
@@ -1125,7 +1121,7 @@ Make sure your response includes a valid JSON array that I can parse."""
         # Last resort: return cleaned response
         return response.strip()
 
-    def _parse_ai_questions_response(self, ai_response: str, topic: str) -> List[Question]:
+    def _parse_ai_questions_response(self, ai_response: str, topic: str) -> List[SurveyQuestion]:
         """Parse AI response into Question objects"""
         try:
             # Validate input
@@ -1171,8 +1167,7 @@ Make sure your response includes a valid JSON array that I can parse."""
                             if question_type not in valid_types:
                                 question_type = "text"
 
-                            # Create Question object
-                            question = Question(
+                            question = SurveyQuestion(
                                 id=f"q_{i}",
                                 question_text=question_text,
                                 question_type=question_type,
@@ -1213,7 +1208,7 @@ Make sure your response includes a valid JSON array that I can parse."""
             logger.error(f"Failed to parse AI questions: {str(e)}")
             raise e
 
-    def _parse_natural_language_questions(self, response: str, topic: str) -> List[Question]:
+    def _parse_natural_language_questions(self, response: str, topic: str) -> List[SurveyQuestion]:
         """Parse natural language quiz format into Question objects"""
         try:
             import re
@@ -1238,7 +1233,7 @@ Make sure your response includes a valid JSON array that I can parse."""
                     if current_question:
                         question_counter += 1
                         question_type = "multiple_choice" if current_options else "text"
-                        question = Question(
+                        question = SurveyQuestion(
                             id=f"q_{question_counter}",
                             question_text=current_question,
                             question_type=question_type,
@@ -1287,7 +1282,7 @@ Make sure your response includes a valid JSON array that I can parse."""
                     # Save current question
                     question_counter += 1
                     question_type = "multiple_choice" if current_options else "text"
-                    question = Question(
+                    question = SurveyQuestion(
                         id=f"q_{question_counter}",
                         question_text=current_question,
                         question_type=question_type,
@@ -1307,7 +1302,7 @@ Make sure your response includes a valid JSON array that I can parse."""
             if current_question:
                 question_counter += 1
                 question_type = "multiple_choice" if current_options else "text"
-                question = Question(
+                question = SurveyQuestion(
                     id=f"q_{question_counter}",
                     question_text=current_question,
                     question_type=question_type,
@@ -1347,12 +1342,12 @@ Your feedback is incredibly valuable and will help us make improvements. If you 
 We appreciate your time and participation.
         """.strip()
 
-    def _create_fallback_questions(self, topic: str) -> List[Question]:
+    def _create_fallback_questions(self, topic: str) -> List[SurveyQuestion]:
         """Create basic fallback questions if AI generation fails"""
         logger.warning("Using fallback question generation")
 
         return [
-            Question(
+            SurveyQuestion(
                 id="q_1",
                 question_text=f"How would you rate your overall experience with {topic}?",
                 question_type="rating",
@@ -1363,7 +1358,7 @@ We appreciate your time and participation.
                 required=True,
                 conditions=[],
             ),
-            Question(
+            SurveyQuestion(
                 id="q_2",
                 question_text=f"What do you like most about {topic}?",
                 question_type="text",
@@ -1372,7 +1367,7 @@ We appreciate your time and participation.
                 required=False,
                 conditions=[],
             ),
-            Question(
+            SurveyQuestion(
                 id="q_3",
                 question_text=f"Would you recommend {topic} to others?",
                 question_type="yes_no",
@@ -2318,7 +2313,7 @@ We appreciate your time and participation.
         else:
             self.survey_step = question_number
 
-    def get_current_question(self) -> Optional[Question]:
+    def get_current_question(self) -> SurveyQuestion | None:
         """Get the current question based on survey step"""
         if (
             not self.survey_questions
@@ -3821,7 +3816,7 @@ We appreciate your time and participation.
         """Set the current message being typed"""
         self.current_message = message
 
-    def add_questions_to_chat(self, questions: List[Question]):
+    def add_questions_to_chat(self, questions: SurveyQuestion | None):
         """Add questions to chat with proper UI formatting"""
         try:
             if not questions:

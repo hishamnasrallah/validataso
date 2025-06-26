@@ -1,7 +1,8 @@
 import os
 import sys
 
-from surveychat_app.state import AppState, Question
+from surveychat_app.state import AppState
+from surveychat_app.models import SurveyQuestion
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -85,20 +86,20 @@ class TestSurveyWorkflowDebug:
 
         # Create test questions
         questions = [
-            Question(
+            SurveyQuestion(
                 id="q1",
                 question_text="How do you like pizza?",
                 question_type="rating",
                 min_value=1,
                 max_value=5,
             ),
-            Question(
+            SurveyQuestion(
                 id="q2",
                 question_text="What's your favorite topping?",
                 question_type="multiple_choice",
                 options=["Pepperoni", "Cheese", "Veggie"],
             ),
-            Question(id="q3", question_text="Any other comments?", question_type="text"),
+            SurveyQuestion(id="q3", question_text="Any other comments?", question_type="text"),
         ]
 
         initial_count = len(app_state.chat_history)

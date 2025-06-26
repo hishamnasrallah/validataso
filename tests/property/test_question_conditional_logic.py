@@ -12,7 +12,8 @@ from hypothesis.stateful import Bundle, RuleBasedStateMachine, invariant, rule
 # Add the reflex directory to Python path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../reflex"))
 
-from surveychat_app.state import AppState, Question
+from surveychat_app.models import SurveyQuestion
+from surveychat_app.state import AppState
 
 
 @st.composite
@@ -459,7 +460,7 @@ class TestQuestionConditionalLogicProperties:
         if question_data.get("min_value") and question_data.get("max_value"):
             assume(question_data["min_value"] <= question_data["max_value"])
 
-        question = Question(**question_data)
+        question = SurveyQuestion(**question_data)
 
         # Critical property: conditions must always be a list
         assert question.conditions is not None, f"Question conditions is None: {question_data}"
@@ -491,7 +492,7 @@ class TestQuestionConditionalLogicProperties:
             if q_data.get("min_value") and q_data.get("max_value"):
                 assume(q_data["min_value"] <= q_data["max_value"])
 
-            question = Question(**q_data)
+            question = SurveyQuestion(**q_data)
             app_state.survey_questions.append(question)
 
         # Run the conditions safety check
@@ -576,7 +577,7 @@ class TestQuestionConditionalLogicProperties:
             assume(question_data["min_value"] <= question_data["max_value"])
 
         # Create question
-        original_question = Question(**question_data)
+        original_question = SurveyQuestion(**question_data)
 
         # Serialize to JSON
         try:
@@ -588,7 +589,7 @@ class TestQuestionConditionalLogicProperties:
 
         # Deserialize from JSON
         parsed_data = json.loads(json_str)
-        reconstructed_question = Question(**parsed_data)
+        reconstructed_question = SurveyQuestion(**parsed_data)
 
         # Verify conditions preservation
         assert reconstructed_question.conditions is not None, (
@@ -613,7 +614,7 @@ class TestQuestionConditionalLogicProperties:
             if q_data.get("min_value") and q_data.get("max_value"):
                 assume(q_data["min_value"] <= q_data["max_value"])
 
-            question = Question(**q_data)
+            question = SurveyQuestion(**q_data)
             pending_q = {
                 "id": question.id,
                 "question_text": question.question_text,
@@ -658,7 +659,7 @@ class TestQuestionConditionalLogicProperties:
         }
         base_data.update(partial_data)
 
-        question = Question(**base_data)
+        question = SurveyQuestion(**base_data)
 
         # Validator must ensure conditions is always a list
         assert question.conditions is not None, (

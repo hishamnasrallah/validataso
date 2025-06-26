@@ -20,7 +20,7 @@ class ChatMessage(Base):
     role: str = Column(String, nullable=False)
     content: str = Column(String, nullable=False)
     message_type: str = Column(String, nullable=False, default="text")
-    question_data = Column(JSON, nullable=True)
+    question_data: dict = Column(JSON, nullable=True, default=dict)
     token_count = Column(Integer, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 

@@ -2,8 +2,7 @@ import logging
 from unittest.mock import patch
 
 import pytest
-from surveychat_app.models import ChatMessage
-from surveychat_app.state import Question
+from surveychat_app.models import ChatMessage, SurveyQuestion
 
 logger = logging.getLogger(__name__)
 
@@ -578,9 +577,9 @@ class TestQuestionApproval:
         # Set up a batch of questions
         app_state.current_question_batch_id = "batch_123"
         app_state.survey_questions = [
-            Question(id="q_1", question_text="Q1", question_type="text", ordinal=1),
-            Question(id="q_2", question_text="Q2", question_type="text", ordinal=2),
-            Question(id="q_3", question_text="Q3", question_type="text", ordinal=3),
+            SurveyQuestion(id="q_1", question_text="Q1", question_type="text", ordinal=1),
+            SurveyQuestion(id="q_2", question_text="Q2", question_type="text", ordinal=2),
+            SurveyQuestion(id="q_3", question_text="Q3", question_type="text", ordinal=3),
         ]
 
         app_state.approve_all_questions()
@@ -596,8 +595,8 @@ class TestQuestionApproval:
         # Set up a batch of questions
         app_state.current_question_batch_id = "batch_456"
         app_state.survey_questions = [
-            Question(id="q_1", question_text="Q1", question_type="text", ordinal=1),
-            Question(id="q_2", question_text="Q2", question_type="text", ordinal=2),
+            SurveyQuestion(id="q_1", question_text="Q1", question_type="text", ordinal=1),
+            SurveyQuestion(id="q_2", question_text="Q2", question_type="text", ordinal=2),
         ]
 
         app_state.reject_all_questions()
@@ -618,12 +617,12 @@ class TestQuestionApproval:
             "q_5": False,  # Rejected
         }
         app_state.survey_questions = [
-            Question(id="q_1", question_text="Q1", question_type="text", ordinal=1),
-            Question(id="q_2", question_text="Q2", question_type="text", ordinal=2),
-            Question(id="q_3", question_text="Q3", question_type="text", ordinal=3),
-            Question(id="q_4", question_text="Q4", question_type="text", ordinal=4),
-            Question(id="q_5", question_text="Q5", question_type="text", ordinal=5),
-            Question(
+            SurveyQuestion(id="q_1", question_text="Q1", question_type="text", ordinal=1),
+            SurveyQuestion(id="q_2", question_text="Q2", question_type="text", ordinal=2),
+            SurveyQuestion(id="q_3", question_text="Q3", question_type="text", ordinal=3),
+            SurveyQuestion(id="q_4", question_text="Q4", question_type="text", ordinal=4),
+            SurveyQuestion(id="q_5", question_text="Q5", question_type="text", ordinal=5),
+            SurveyQuestion(
                 id="q_6", question_text="Q6", question_type="text", ordinal=6
             ),  # No approval status
         ]
@@ -640,10 +639,10 @@ class TestQuestionApproval:
         """Test 096: Remove rejected questions from survey"""
         # Set up questions with mixed approvals
         app_state.survey_questions = [
-            Question(id="q_1", question_text="Q1", question_type="text", ordinal=1),
-            Question(id="q_2", question_text="Q2", question_type="text", ordinal=2),
-            Question(id="q_3", question_text="Q3", question_type="text", ordinal=3),
-            Question(id="q_4", question_text="Q4", question_type="text", ordinal=4),
+            SurveyQuestion(id="q_1", question_text="Q1", question_type="text", ordinal=1),
+            SurveyQuestion(id="q_2", question_text="Q2", question_type="text", ordinal=2),
+            SurveyQuestion(id="q_3", question_text="Q3", question_type="text", ordinal=3),
+            SurveyQuestion(id="q_4", question_text="Q4", question_type="text", ordinal=4),
         ]
         app_state.question_approvals = {
             "q_1": True,  # Keep

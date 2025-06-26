@@ -1,8 +1,11 @@
 import reflex as rx
-from ..state import AppState, Survey
+
+from surveychat_app.models import Survey
+from surveychat_app.state import AppState
+
 
 def sidebar() -> rx.Component:
-    """Retractable sidebar with surveys accordion"""
+    """Get retractable sidebar with surveys accordion."""
     return rx.box(
         # Sidebar content
         rx.vstack(
@@ -15,7 +18,10 @@ def sidebar() -> rx.Component:
                 ),
                 rx.spacer(),
                 rx.button(
-                    rx.icon(rx.cond(~AppState.sidebar_collapsed, "chevron-left", "chevron-right"), size=16),
+                    rx.icon(
+                        rx.cond(~AppState.sidebar_collapsed, "chevron-left", "chevron-right"),
+                        size=16,
+                    ),
                     on_click=AppState.toggle_sidebar,
                     variant="ghost",
                     size="1",
@@ -25,14 +31,18 @@ def sidebar() -> rx.Component:
                 align_items="center",
                 margin_bottom="1rem",
             ),
-            
             # Navigation sections
             rx.cond(
                 ~AppState.sidebar_collapsed,
                 rx.vstack(
                     # Main navigation
                     rx.vstack(
-                        rx.heading("📊 Navigation", size="3", color=rx.color("gray", 11), margin_bottom="0.5rem"),
+                        rx.heading(
+                            "📊 Navigation",
+                            size="3",
+                            color=rx.color("gray", 11),
+                            margin_bottom="0.5rem",
+                        ),
                         nav_item("file-text", "Surveys", "surveys"),
                         nav_item("message-square", "Responses", "responses"),
                         nav_item("bar-chart-3", "Analysis", "analysis"),
@@ -41,12 +51,15 @@ def sidebar() -> rx.Component:
                         width="100%",
                         spacing="1",
                     ),
-                    
                     rx.divider(margin="1rem 0"),
-                    
                     # Surveys list
                     rx.vstack(
-                        rx.heading("📝 My Surveys", size="3", color=rx.color("gray", 11), margin_bottom="0.5rem"),
+                        rx.heading(
+                            "📝 My Surveys",
+                            size="3",
+                            color=rx.color("gray", 11),
+                            margin_bottom="0.5rem",
+                        ),
                         rx.cond(
                             AppState.saved_surveys.length() > 0,
                             rx.vstack(
@@ -57,12 +70,16 @@ def sidebar() -> rx.Component:
                                 spacing="1",
                                 width="100%",
                             ),
-                            rx.text("No surveys yet", size="2", color=rx.color("gray", 9), text_align="center"),
+                            rx.text(
+                                "No surveys yet",
+                                size="2",
+                                color=rx.color("gray", 9),
+                                text_align="center",
+                            ),
                         ),
                         width="100%",
                         spacing="2",
                     ),
-                    
                     width="100%",
                     spacing="0",
                 ),
@@ -117,7 +134,6 @@ def sidebar() -> rx.Component:
                     width="100%",
                 ),
             ),
-            
             # Footer
             rx.spacer(),
             rx.cond(
@@ -153,13 +169,11 @@ def sidebar() -> rx.Component:
                     width="100%",
                 ),
             ),
-            
             width="100%",
             height="100%",
             padding="1rem",
             spacing="0",
         ),
-        
         # Sidebar styling
         width=rx.cond(AppState.sidebar_collapsed, "60px", "280px"),
         height="100vh",
@@ -173,10 +187,11 @@ def sidebar() -> rx.Component:
         z_index="999",
     )
 
+
 def nav_item(icon: str, label: str, page: str) -> rx.Component:
     """Navigation item component"""
     is_active = AppState.current_page == page
-    
+
     return rx.button(
         rx.hstack(
             rx.icon(icon, size=16),
@@ -193,16 +208,17 @@ def nav_item(icon: str, label: str, page: str) -> rx.Component:
         size="2",
     )
 
+
 def survey_sidebar_item(survey: Survey) -> rx.Component:
     """Individual survey item in the sidebar"""
     is_current = AppState.current_survey_id == survey.id
-    
+
     return rx.button(
         rx.vstack(
             rx.hstack(
                 rx.text(
-                    survey.title, 
-                    size="2", 
+                    survey.title,
+                    size="2",
                     weight="medium",
                     flex="1",
                     min_width="0",
@@ -221,8 +237,8 @@ def survey_sidebar_item(survey: Survey) -> rx.Component:
                 spacing="2",
             ),
             rx.text(
-                f"Created {survey.created_at}", 
-                size="1", 
+                f"Created {survey.created_at}",
+                size="1",
                 color=rx.color("gray", 9),
                 white_space="nowrap",
                 overflow="hidden",
@@ -243,10 +259,11 @@ def survey_sidebar_item(survey: Survey) -> rx.Component:
         min_height="fit-content",
     )
 
+
 def view_mode_item(icon: str, label: str, mode: str) -> rx.Component:
     """View mode selector item"""
     is_active = AppState.current_view_mode == mode
-    
+
     return rx.button(
         rx.hstack(
             rx.icon(icon, size=16),
@@ -261,4 +278,4 @@ def view_mode_item(icon: str, label: str, mode: str) -> rx.Component:
         width="100%",
         justify="start",
         size="2",
-    ) 
+    )

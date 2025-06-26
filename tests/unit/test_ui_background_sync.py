@@ -4,8 +4,8 @@ import time
 from unittest.mock import patch
 
 import pytest
-from surveychat_app.models import ChatMessage
-from surveychat_app.state import AppState, Question
+from surveychat_app.models import ChatMessage, SurveyQuestion
+from surveychat_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -192,8 +192,8 @@ class TestBackgroundThreadSync:
     def test_question_approval_state_persistence(self, app_state):
         """Test 007: Question approval state persists through UI operations"""
         questions = [
-            Question(id="q1", question_text="Question 1"),
-            Question(id="q2", question_text="Question 2"),
+            SurveyQuestion(id="q1", question_text="Question 1"),
+            SurveyQuestion(id="q2", question_text="Question 2"),
         ]
         app_state.survey_questions = questions
 

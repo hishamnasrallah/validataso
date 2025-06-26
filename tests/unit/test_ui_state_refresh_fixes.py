@@ -4,8 +4,8 @@ import time
 from unittest.mock import patch
 
 import pytest
-from surveychat_app.models import ChatMessage
-from surveychat_app.state import AppState, Question
+from surveychat_app.models import ChatMessage, SurveyQuestion
+from surveychat_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -460,7 +460,7 @@ class TestRefreshTriggerMechanisms:
         """Test 013: AI provider change as refresh trigger"""
         # Add background changes
         app_state.add_message("assistant", "Provider change test")
-        app_state.survey_questions = [Question(question_text="Test question")]
+        app_state.survey_questions = [SurveyQuestion(question_text="Test question")]
 
         initial_provider = app_state.current_ai_provider
 

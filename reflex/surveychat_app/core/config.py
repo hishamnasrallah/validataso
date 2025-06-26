@@ -1,9 +1,8 @@
-from pydantic_settings import BaseSettings
-from pydantic import Field
-from pydantic import ConfigDict
 from functools import lru_cache
-from typing import List
+
 from dotenv import load_dotenv
+from pydantic import ConfigDict
+from pydantic_settings import BaseSettings
 
 # Load environment variables from .env file
 load_dotenv()
@@ -11,23 +10,23 @@ load_dotenv()
 
 class Settings(BaseSettings):
     model_config = ConfigDict(env_file=".env", case_sensitive=True, extra="ignore")
-    
+
     # API Settings
     API_V1_STR: str = "/api/v1"
     PROJECT_NAME: str = "Survey & Chat Platform"
 
     # Database Settings
-    POSTGRES_USER: str
-    POSTGRES_PASSWORD: str
-    POSTGRES_DB: str
-    POSTGRES_HOST: str = "localhost"  # Default to 'localhost' for local development
+    POSTGRES_USER: str = "postgres"
+    POSTGRES_PASSWORD: str = "postgres"
+    POSTGRES_DB: str = "db"
+    POSTGRES_HOST: str = "localhost"
     POSTGRES_PORT: str = "5432"
 
     # Security Settings
     JWT_SECRET: str = "devsecret"
 
     # CORS Settings
-    CORS_ORIGINS: List[str] = [
+    CORS_ORIGINS: list[str] = [
         "http://137.184.43.233:8000",  # Production IP
         "http://137.184.43.233:3000",  # Production frontend
         "http://localhost:8501",  # Streamlit UI
@@ -67,8 +66,7 @@ class Settings(BaseSettings):
 
 @lru_cache()
 def get_settings() -> Settings:
-    """
-    Returns cached settings instance.
+    """Returns cached settings instance.
     Use this instead of creating Settings() directly to avoid multiple env file reads.
     """
     try:

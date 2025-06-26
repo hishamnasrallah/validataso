@@ -1,11 +1,11 @@
+import logging
+from unittest.mock import patch
+
 import pytest
-import json
-from unittest.mock import Mock, patch, MagicMock
 from fastapi.testclient import TestClient
 from surveychat_app.api.router import api_router
-from surveychat_app.state import AppState, Survey, Question
-import logging
-from typing import Dict, Any, List
+from surveychat_app.models import Survey, SurveyQuestion
+from surveychat_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -524,7 +524,7 @@ class TestQuestionRoutingAPI:
         # Create questions with conditions
         questions = []
         for q_data in routing_survey_data["questions"]:
-            question = Question(
+            question = SurveyQuestion(
                 id=q_data["id"],
                 question_text=q_data["text"],
                 question_type=q_data["type"],
@@ -564,7 +564,7 @@ class TestQuestionRoutingAPI:
     def test_routing_validation_api_617(self, app_state):
         """Test 617: API should validate routing logic configuration"""
         # Test invalid action
-        invalid_question = Question(
+        invalid_question = SurveyQuestion(
             id="test_q",
             question_text="Test",
             question_type="text",
@@ -602,7 +602,7 @@ class TestQuestionRoutingAPI:
         questions = []
 
         for q_data in routing_survey_data["questions"]:
-            question = Question(
+            question = SurveyQuestion(
                 id=q_data["id"],
                 question_text=q_data["text"],
                 question_type=q_data["type"],
@@ -633,7 +633,7 @@ class TestQuestionRoutingAPI:
         questions = []
 
         for q_data in routing_survey_data["questions"]:
-            question = Question(
+            question = SurveyQuestion(
                 id=q_data["id"],
                 question_text=q_data["text"],
                 question_type=q_data["type"],
@@ -718,7 +718,7 @@ class TestQuestionRoutingAPI:
         import time
 
         # Create survey with many routing conditions
-        large_question = Question(
+        large_question = SurveyQuestion(
             id="performance_test",
             question_text="Performance test question",
             question_type="single_choice",

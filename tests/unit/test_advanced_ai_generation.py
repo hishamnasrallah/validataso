@@ -3,7 +3,8 @@ from unittest.mock import Mock, patch
 
 import pytest
 import requests
-from surveychat_app.state import AppState, Question
+from surveychat_app.models import SurveyQuestion
+from surveychat_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -12,15 +13,15 @@ class TestAdvancedAIGeneration:
     """Test suite for advanced AI generation system."""
 
     @pytest.fixture
-    def app_state(self):
+    def app_state(self) -> AppState:
         """Create AppState instance for testing."""
         return AppState()
 
     @pytest.fixture
-    def mock_questions_batch(self):
+    def mock_questions_batch(self) -> list:
         """Mock questions batch for testing."""
         return [
-            Question(
+            SurveyQuestion(
                 id="gen_1_abc123",
                 question_text="How satisfied are you with our product?",
                 question_type="rating",
@@ -30,7 +31,7 @@ class TestAdvancedAIGeneration:
                 min_value=1,
                 max_value=5,
             ),
-            Question(
+            SurveyQuestion(
                 id="gen_2_def456",
                 question_text="What features do you use most?",
                 question_type="multiple_choice",
@@ -38,7 +39,7 @@ class TestAdvancedAIGeneration:
                 required=True,
                 options=["Feature A", "Feature B", "Feature C"],
             ),
-            Question(
+            SurveyQuestion(
                 id="gen_3_ghi789",
                 question_text="Any additional feedback?",
                 question_type="text",
@@ -228,10 +229,10 @@ class TestAdvancedAIGeneration:
     def test_011_validate_generated_questions_invalid_text(self, app_state):
         """Test 011: Handle questions with invalid text"""
         invalid_questions = [
-            Question(id="q1", question_text="", question_type="text"),
-            Question(id="q2", question_text="   ", question_type="text"),
-            Question(id="q3", question_text="ab", question_type="text"),  # Too short
-            Question(id="q4", question_text="Valid question here", question_type="text"),
+            SurveyQuestion(id="q1", question_text="", question_type="text"),
+            SurveyQuestion(id="q2", question_text="   ", question_type="text"),
+            SurveyQuestion(id="q3", question_text="ab", question_type="text"),  # Too short
+            SurveyQuestion(id="q4", question_text="Valid question here", question_type="text"),
         ]
 
         valid_questions = app_state._validate_generated_questions(invalid_questions, "test")
@@ -243,8 +244,8 @@ class TestAdvancedAIGeneration:
     def test_012_validate_generated_questions_rating_defaults(self, app_state):
         """Test 012: Apply rating question defaults"""
         rating_questions = [
-            Question(id="q1", question_text="Rate this", question_type="rating"),
-            Question(
+            SurveyQuestion(id="q1", question_text="Rate this", question_type="rating"),
+            SurveyQuestion(
                 id="q2",
                 question_text="Rate that",
                 question_type="rating",
@@ -265,10 +266,10 @@ class TestAdvancedAIGeneration:
     def test_013_validate_generated_questions_multiple_choice_conversion(self, app_state):
         """Test 013: Convert multiple choice to text if options are invalid"""
         mc_questions = [
-            Question(
+            SurveyQuestion(
                 id="q1", question_text="Choose one", question_type="multiple_choice", options=[]
             ),
-            Question(
+            SurveyQuestion(
                 id="q2",
                 question_text="Choose another",
                 question_type="multiple_choice",
@@ -296,7 +297,7 @@ class TestAdvancedAIGeneration:
 
             assert len(questions) > 0
             assert len(questions) >= 3  # Should have at least 3 questions
-            assert all(isinstance(q, Question) for q in questions)
+            assert all(isinstance(q, SurveyQuestion) for q in questions)
             assert all(q.question_text.strip() for q in questions)  # All questions should have text
             mock_call_ollama.assert_called_once()
             logger.info("✅ Test 014 passed")
@@ -332,7 +333,7 @@ class TestAdvancedAIGeneration:
 
     def test_017_format_question_for_approval_rating(self, app_state):
         """Test 017: Format rating question for approval"""
-        question = Question(
+        question = SurveyQuestion(
             question_text="Rate our service",
             question_type="rating",
             description="1-5",
@@ -351,7 +352,7 @@ class TestAdvancedAIGeneration:
 
     def test_018_format_question_for_approval_multiple_choice(self, app_state):
         """Test 018: Format multiple choice question for approval"""
-        question = Question(
+        question = SurveyQuestion(
             question_text="What's your favorite color?",
             question_type="multiple_choice",
             options=["Red", "Green", "Blue"],
@@ -366,7 +367,7 @@ class TestAdvancedAIGeneration:
 
     def test_019_format_question_for_approval_text(self, app_state):
         """Test 019: Format text question for approval"""
-        question = Question(
+        question = SurveyQuestion(
             question_text="Any feedback?", question_type="text", description="Share your thoughts"
         )
 
@@ -482,7 +483,11 @@ class TestAdvancedAIGeneration:
     @patch.object(AppState, "create_survey_meta_prompt")
     @patch.object(AppState, "_generate_with_strategy")
     def test_025_generate_questions_with_retries_success(
-        self, mock_generate_strategy, mock_meta, app_state, mock_questions_batch
+        self,
+        mock_generate_strategy,
+        mock_meta,
+        app_state,
+        mock_questions_batch,
     ):
         """Test 025: Successful question generation with retries"""
         mock_meta.return_value = "meta_123"
@@ -595,9 +600,9 @@ class TestAdvancedAIGenerationIntegration:
 
         # Mock question generation
         mock_questions = [
-            Question(id="q1", question_text="Q1", question_type="rating"),
-            Question(id="q2", question_text="Q2", question_type="text"),
-            Question(
+            SurveyQuestion(id="q1", question_text="Q1", question_type="rating"),
+            SurveyQuestion(id="q2", question_text="Q2", question_type="text"),
+            SurveyQuestion(
                 id="q3", question_text="Q3", question_type="multiple_choice", options=["Yes", "No"]
             ),
         ]
@@ -633,7 +638,7 @@ class TestAdvancedAIGenerationIntegration:
         # Set some state from a hypothetical previous generation
         app_state.generation_retry_count = 3
         app_state.generation_status = "failed"
-        app_state.pending_questions_batch = [Question(id="old")]
+        app_state.pending_questions_batch = [SurveyQuestion(id="old")]
         app_state.survey_meta_prompt_id = "old_meta"
 
         # Start a new generation (this will start async processing)

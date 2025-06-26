@@ -3,7 +3,8 @@ import time
 from unittest.mock import patch
 
 import pytest
-from surveychat_app.state import AppState, Question
+from surveychat_app.models import SurveyQuestion
+from surveychat_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -132,7 +133,7 @@ class TestChatUIRefreshFixes:
         """Test 005: View mode change synchronizes state"""
         # Background state updates
         app_state.add_message("assistant", "View mode sync test")
-        app_state.survey_questions = [Question(question_text="Sync test question")]
+        app_state.survey_questions = [SurveyQuestion(question_text="Sync test question")]
 
         initial_view = app_state.current_view_mode
 
@@ -276,9 +277,9 @@ class TestChatUIRefreshFixes:
         """Test 010: Question approval state synchronized after refresh"""
         # Set up questions
         questions = [
-            Question(id="q1", question_text="Question 1"),
-            Question(id="q2", question_text="Question 2"),
-            Question(id="q3", question_text="Question 3"),
+            SurveyQuestion(id="q1", question_text="Question 1"),
+            SurveyQuestion(id="q2", question_text="Question 2"),
+            SurveyQuestion(id="q3", question_text="Question 3"),
         ]
         app_state.survey_questions = questions
 
