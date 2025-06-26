@@ -1,3 +1,5 @@
+"""Components for the LLM chat in reflex."""
+
 import reflex as rx
 
 from surveychat_app.models import ChatMessage
@@ -96,6 +98,15 @@ def chat_interface() -> rx.Component:
                         "Copy Last",
                         variant="outline",
                         size="2",
+                        disabled=AppState.chat_history.length() == 0,
+                    ),
+                    rx.button(
+                        rx.icon("trash-2", size=14),
+                        "Clear Chat",
+                        variant="outline",
+                        size="2",
+                        color_scheme="red",
+                        on_click=AppState.handle_chat_clear,
                         disabled=AppState.chat_history.length() == 0,
                     ),
                     rx.button(
@@ -240,7 +251,10 @@ def question_card(message: ChatMessage) -> rx.Component:
                 rx.hstack(
                     rx.icon("circle-help", size=16, color=rx.color("blue", 11)),
                     rx.text(
-                        "Survey Question", size="1", color=rx.color("blue", 11), weight="medium"
+                        "Survey Question",
+                        size="1",
+                        color=rx.color("blue", 11),
+                        weight="medium",
                     ),
                     rx.spacer(),
                     rx.hstack(
@@ -256,15 +270,21 @@ def question_card(message: ChatMessage) -> rx.Component:
                         ),
                         # Approval status badge
                         rx.cond(
-                            approval_status == True,
+                            approval_status,
                             rx.badge("✅ Approved", color_scheme="green", variant="soft", size="1"),
                             rx.cond(
-                                approval_status == False,
+                                not approval_status,
                                 rx.badge(
-                                    "❌ Rejected", color_scheme="red", variant="soft", size="1"
+                                    "❌ Rejected",
+                                    color_scheme="red",
+                                    variant="soft",
+                                    size="1",
                                 ),
                                 rx.badge(
-                                    "⏳ Pending", color_scheme="gray", variant="soft", size="1"
+                                    "⏳ Pending",
+                                    color_scheme="gray",
+                                    variant="soft",
+                                    size="1",
                                 ),
                             ),
                         ),
@@ -292,14 +312,14 @@ def question_card(message: ChatMessage) -> rx.Component:
                     rx.hstack(
                         rx.button(
                             rx.icon("thumbs-up", size=14),
-                            variant=rx.cond(approval_status == True, "solid", "outline"),
+                            variant=rx.cond(approval_status, "solid", "outline"),
                             color_scheme="green",
                             size="1",
                             on_click=lambda: AppState.approve_question(question_id),
                         ),
                         rx.button(
                             rx.icon("thumbs-down", size=14),
-                            variant=rx.cond(approval_status == False, "solid", "outline"),
+                            variant=rx.cond(not approval_status, "solid", "outline"),
                             color_scheme="red",
                             size="1",
                             on_click=lambda: AppState.reject_question(question_id),
@@ -324,19 +344,19 @@ def question_card(message: ChatMessage) -> rx.Component:
             ),
             padding="1rem",
             background=rx.cond(
-                approval_status == True,
+                approval_status,
                 rx.color("green", 1),
                 rx.cond(
-                    approval_status == False,
+                    not approval_status,
                     rx.color("red", 1),
                     rx.color("blue", 1),
                 ),
             ),
             border=rx.cond(
-                approval_status == True,
+                approval_status,
                 f"1px solid {rx.color('green', 6)}",
                 rx.cond(
-                    approval_status == False,
+                    not approval_status,
                     f"1px solid {rx.color('red', 6)}",
                     f"1px solid {rx.color('blue', 6)}",
                 ),
@@ -353,7 +373,7 @@ def question_card(message: ChatMessage) -> rx.Component:
 
 
 def question_summary_card(message: ChatMessage) -> rx.Component:
-    """Summary card with bulk approve/reject buttons"""
+    """Get summary card with bulk approve/reject buttons."""
     return rx.hstack(
         rx.card(
             rx.vstack(
@@ -361,7 +381,10 @@ def question_summary_card(message: ChatMessage) -> rx.Component:
                 rx.hstack(
                     rx.icon("clipboard-check", size=16, color=rx.color("purple", 11)),
                     rx.text(
-                        "Question Review", size="1", color=rx.color("purple", 11), weight="medium"
+                        "Question Review",
+                        size="1",
+                        color=rx.color("purple", 11),
+                        weight="medium",
                     ),
                     rx.spacer(),
                     rx.badge(
@@ -444,7 +467,7 @@ def question_summary_card(message: ChatMessage) -> rx.Component:
 
 
 def thinking_message(message: ChatMessage) -> rx.Component:
-    """Special styling for the 'thinking' message type with collapsible content"""
+    """Style the 'thinking' message type with collapsible content."""
     return rx.hstack(
         rx.card(
             rx.vstack(
@@ -493,7 +516,7 @@ def thinking_message(message: ChatMessage) -> rx.Component:
 
 
 def streaming_message(message: ChatMessage) -> rx.Component:
-    """Special styling for the 'streaming' message type with typing indicator"""
+    """Style the 'streaming' message type with typing indicator."""
     return rx.hstack(
         rx.box(
             rx.vstack(
@@ -538,7 +561,7 @@ def streaming_message(message: ChatMessage) -> rx.Component:
 
 
 def model_selector() -> rx.Component:
-    """Cursor-style model selector at bottom of chat"""
+    """Style model selector at bottom of chat."""
     return rx.box(
         # Main selector button
         rx.button(
@@ -590,10 +613,14 @@ def model_selector() -> rx.Component:
                         rx.button(
                             "Ollama (Local)",
                             variant=rx.cond(
-                                AppState.current_ai_provider == "ollama", "solid", "outline"
+                                AppState.current_ai_provider == "ollama",
+                                "solid",
+                                "outline",
                             ),
                             color_scheme=rx.cond(
-                                AppState.current_ai_provider == "ollama", "blue", "gray"
+                                AppState.current_ai_provider == "ollama",
+                                "blue",
+                                "gray",
                             ),
                             size="1",
                             on_click=lambda: AppState.set_ai_provider("ollama"),
@@ -601,10 +628,14 @@ def model_selector() -> rx.Component:
                         rx.button(
                             "OpenAI",
                             variant=rx.cond(
-                                AppState.current_ai_provider == "openai", "solid", "outline"
+                                AppState.current_ai_provider == "openai",
+                                "solid",
+                                "outline",
                             ),
                             color_scheme=rx.cond(
-                                AppState.current_ai_provider == "openai", "blue", "gray"
+                                AppState.current_ai_provider == "openai",
+                                "blue",
+                                "gray",
                             ),
                             size="1",
                             on_click=lambda: AppState.set_ai_provider("openai"),
@@ -612,10 +643,14 @@ def model_selector() -> rx.Component:
                         rx.button(
                             "Anthropic",
                             variant=rx.cond(
-                                AppState.current_ai_provider == "anthropic", "solid", "outline"
+                                AppState.current_ai_provider == "anthropic",
+                                "solid",
+                                "outline",
                             ),
                             color_scheme=rx.cond(
-                                AppState.current_ai_provider == "anthropic", "blue", "gray"
+                                AppState.current_ai_provider == "anthropic",
+                                "blue",
+                                "gray",
                             ),
                             size="1",
                             on_click=lambda: AppState.set_ai_provider("anthropic"),
@@ -623,10 +658,14 @@ def model_selector() -> rx.Component:
                         rx.button(
                             "Custom API",
                             variant=rx.cond(
-                                AppState.current_ai_provider == "custom", "solid", "outline"
+                                AppState.current_ai_provider == "custom",
+                                "solid",
+                                "outline",
                             ),
                             color_scheme=rx.cond(
-                                AppState.current_ai_provider == "custom", "blue", "gray"
+                                AppState.current_ai_provider == "custom",
+                                "blue",
+                                "gray",
                             ),
                             size="1",
                             on_click=lambda: AppState.set_ai_provider("custom"),
@@ -762,7 +801,9 @@ def model_selector() -> rx.Component:
                                             rx.cond(
                                                 AppState.current_model == "gpt-4o",
                                                 rx.icon(
-                                                    "check", size=14, color=rx.color("green", 11)
+                                                    "check",
+                                                    size=14,
+                                                    color=rx.color("green", 11),
                                                 ),
                                                 rx.box(),
                                             ),
@@ -797,7 +838,9 @@ def model_selector() -> rx.Component:
                                             rx.cond(
                                                 AppState.current_model == "gpt-4o-mini",
                                                 rx.icon(
-                                                    "check", size=14, color=rx.color("green", 11)
+                                                    "check",
+                                                    size=14,
+                                                    color=rx.color("green", 11),
                                                 ),
                                                 rx.box(),
                                             ),
@@ -832,7 +875,9 @@ def model_selector() -> rx.Component:
                                             rx.cond(
                                                 AppState.current_model == "o1-preview",
                                                 rx.icon(
-                                                    "check", size=14, color=rx.color("green", 11)
+                                                    "check",
+                                                    size=14,
+                                                    color=rx.color("green", 11),
                                                 ),
                                                 rx.box(),
                                             ),
@@ -889,7 +934,7 @@ def model_selector() -> rx.Component:
                                             width="100%",
                                             justify_content="start",
                                             on_click=lambda: AppState.set_model(
-                                                "claude-3-5-sonnet-20241022"
+                                                "claude-3-5-sonnet-20241022",
                                             ),
                                             style={
                                                 "background": rx.cond(
@@ -931,7 +976,7 @@ def model_selector() -> rx.Component:
                                             width="100%",
                                             justify_content="start",
                                             on_click=lambda: AppState.set_model(
-                                                "claude-3-5-haiku-20241022"
+                                                "claude-3-5-haiku-20241022",
                                             ),
                                             style={
                                                 "background": rx.cond(

@@ -2771,16 +2771,16 @@ We appreciate your time and participation.
             # Check if message is empty or whitespace only
             if not self.current_message or not self.current_message.strip():
                 self.current_message = ""  # Clear whitespace
-                return
+                return None
 
             # Prevent double submission when already processing
             if self.processing:
-                return
+                return None
 
             # Check debounce timing (300ms debounce)
             current_time = time.time()
             if current_time - self.send_debounce_time < 0.3:
-                return
+                return None
 
             # Update debounce time
             self.send_debounce_time = current_time
@@ -2804,6 +2804,11 @@ We appreciate your time and participation.
             self.processing = False
             self.show_typing_indicator = False
             self.add_message("assistant", f"❌ Error processing message: {str(e)}")
+
+    def handle_chat_clear(self):
+        """Empty the chat history."""
+        self.chat_history = []
+        self.current_message = ""
 
     def _process_ai_response_sync(self, message: str):
         """Process AI response synchronously to ensure proper state updates"""
