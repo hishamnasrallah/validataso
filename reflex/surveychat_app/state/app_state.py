@@ -692,7 +692,7 @@ class AppState(_StateBase):
             logger.error(f"Google OAuth callback failed: {str(e)}")
             logger.exception("Full Google OAuth callback error details:")
 
-    def complete_google_login(self, user_info: Dict, google_tokens: Dict):
+    def complete_google_login(self, user_info: dict, google_tokens: dict):
         """Complete Google login by calling user service functions directly (no HTTP)"""
         try:
             email = user_info.get("email")

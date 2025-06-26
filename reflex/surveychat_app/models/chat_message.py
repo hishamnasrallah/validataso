@@ -1,4 +1,7 @@
+"""SQLAlchemy Model for chat messages."""
+
 import uuid
+from datetime import datetime
 
 import reflex as rx
 from sqlalchemy import JSON, UUID, Column, DateTime, ForeignKey, Integer, String, inspect
@@ -11,7 +14,11 @@ class ChatMessage(Base):
     """Generate a chat message model for sqlalchemy."""
 
     __tablename__ = "chat_messages"
-    id: uuid.UUID = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: uuid.UUID = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
     session_id: uuid.UUID = Column(
         UUID(as_uuid=True),
         ForeignKey("chat_sessions.id"),
@@ -21,8 +28,8 @@ class ChatMessage(Base):
     content: str = Column(String, nullable=False)
     message_type: str = Column(String, nullable=False, default="text")
     question_data: dict = Column(JSON, nullable=True, default=dict)
-    token_count = Column(Integer, nullable=False)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    token_count: int = Column(Integer, nullable=False)
+    created_at: datetime = Column(DateTime(timezone=True), server_default=func.now())
 
 
 @rx.serializer

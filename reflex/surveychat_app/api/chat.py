@@ -1,13 +1,15 @@
+import json
 import logging
+import os
+import sys
+from typing import List
+
+import requests
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-import os
-import requests
-import json
-from ..core.config import settings
-from typing import List
-import sys
+
+from surveychat_app.core.config import settings
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -17,15 +19,15 @@ client = None
 
 
 def get_openai_client():
-    """Get the global OpenAI client"""
+    """Get the global OpenAI client."""
     global client
-    # Import from the main app module
     try:
         from ..surveychat_app import client as app_client
 
         return app_client
     except ImportError as e:
-        logger.warning(f"Could not import client from surveychat_app: {e}")
+        msg = f"Could not import client from surveychat_app: {e | str}"
+        logger.warning(msg)
         return None
 
 
@@ -101,7 +103,7 @@ def call_ollama_streaming(message: str, model: str = None):
         raise HTTPException(status_code=503, detail="Ollama server is not available")
     except Exception as e:
         logger.error(f"Ollama streaming call failed: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Ollama streaming error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Ollama streaming error: {e | str}")
 
 
 class ChatRequest(BaseModel):
@@ -143,7 +145,7 @@ def list_models():
 
 @router.post("/chat/completions", response_model=ChatResponse)
 def chat_completion(payload: ChatRequest):
-    """Chat completion endpoint with OpenAI/Ollama integration and fallback"""
+    """Chat completion endpoint with OpenAI/Ollama integration and fallback."""
     logger.info(
         f"Received chat request for session {payload.session_id}: message='{payload.message}'"
     )

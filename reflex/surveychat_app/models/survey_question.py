@@ -1,3 +1,5 @@
+"""SQLAlchemy Model for survey questions."""
+
 import uuid
 from datetime import datetime
 from enum import Enum as PyEnum
@@ -23,6 +25,8 @@ from surveychat_app.db.session import Base
 
 
 class QuestionTypeEnum(str, PyEnum):
+    """Returns a question type enum."""
+
     multiple_choice = "multiple_choice"
     text = "text"
     rating = "rating"
@@ -32,6 +36,8 @@ class QuestionTypeEnum(str, PyEnum):
 
 
 class SurveyQuestion(Base):
+    """Generate a survey question model for sqlalchemy."""
+
     __tablename__ = "survey_questions"
 
     id: uuid.UUID = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -41,6 +47,7 @@ class SurveyQuestion(Base):
     question_type: QuestionTypeEnum = Column(
         Enum(QuestionTypeEnum, name="question_type_enum", native_enum=False),
         nullable=False,
+        default="yes_no",
     )
     description: str | None = Column(Text, nullable=True, default=None)
     required: bool = Column(Boolean, default=False)
@@ -49,10 +56,7 @@ class SurveyQuestion(Base):
     min_value: int | None = Column(Integer, nullable=True, default=None)
     max_value: int | None = Column(Integer, nullable=True, default=None)
     created_at: datetime = Column(DateTime(timezone=True), server_default=func.now())
-    survey_parent = relationship(
-        "Survey",
-        back_populates="survey_questions",
-    )
+    survey_parent = relationship("Survey", back_populates="survey_questions")
 
 
 @rx.serializer
