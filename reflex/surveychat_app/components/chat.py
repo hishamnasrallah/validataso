@@ -6,148 +6,6 @@ from surveychat_app.models import ChatMessage
 from surveychat_app.state import AppState
 
 
-def chat_interface() -> rx.Component:
-    """Get component for chat interface with message history and input."""
-    return rx.vstack(
-        # Chat history container - flexible height
-        rx.box(
-            rx.scroll_area(
-                rx.cond(
-                    AppState.chat_history.length() > 0,
-                    rx.vstack(
-                        rx.foreach(
-                            AppState.chat_history,
-                            chat_message,
-                        ),
-                        spacing="3",
-                        width="100%",
-                        padding="0.5rem",
-                        max_width="100%",
-                    ),
-                    # Empty state when no messages
-                    rx.vstack(
-                        rx.icon("message-circle", size=48, color=rx.color("gray", 8)),
-                        rx.text(
-                            "Start a conversation",
-                            size="4",
-                            color=rx.color("gray", 9),
-                            weight="medium",
-                        ),
-                        rx.text(
-                            "Type a message below to begin creating your survey",
-                            size="2",
-                            color=rx.color("gray", 8),
-                        ),
-                        spacing="3",
-                        align_items="center",
-                        padding="3rem 1rem",
-                    ),
-                ),
-                type="auto",
-                scrollbars="vertical",
-                style={"height": "100%"},
-            ),
-            border=f"1px solid {rx.color('gray', 6)}",
-            border_radius="12px",
-            background=rx.color("gray", 1),
-            flex="1",
-            min_height="400px",
-            overflow="hidden",
-            width="100%",
-            max_width="100%",
-        ),
-        # Chat input - fixed at bottom
-        rx.vstack(
-            rx.input(
-                placeholder="Type your message here... (Press Enter to send)",
-                value=AppState.current_message,
-                on_change=AppState.set_current_message,
-                on_key_up=lambda key: AppState.handle_keyup(key),
-                size="3",
-                width="100%",
-                max_width="100%",
-                autocomplete="off",
-                disabled=AppState.processing,
-                auto_focus=True,
-                type="text",
-                name="chat_message",
-                data_form_type="other",
-                data_lpignore="true",
-                spellcheck="true",
-            ),
-            rx.hstack(
-                rx.hstack(
-                    rx.badge(
-                        rx.cond(AppState.processing, "Thinking...", "Ready"),
-                        color_scheme=rx.cond(AppState.processing, "orange", "green"),
-                        variant="soft",
-                    ),
-                    rx.text(
-                        f"{AppState.chat_history.length()} messages",
-                        size="1",
-                        color=rx.color("gray", 9),
-                    ),
-                    spacing="2",
-                    flex_shrink="1",
-                    overflow="hidden",
-                ),
-                rx.spacer(),
-                rx.hstack(
-                    rx.button(
-                        rx.icon("copy", size=14),
-                        "Copy Last",
-                        variant="outline",
-                        size="2",
-                        disabled=AppState.chat_history.length() == 0,
-                    ),
-                    rx.button(
-                        rx.icon("trash-2", size=14),
-                        "Clear Chat",
-                        variant="outline",
-                        size="2",
-                        color_scheme="red",
-                        on_click=AppState.handle_chat_clear,
-                        disabled=AppState.chat_history.length() == 0,
-                    ),
-                    rx.button(
-                        rx.cond(
-                            AppState.processing,
-                            rx.icon("square", size=16),
-                            rx.icon("send", size=16),
-                        ),
-                        rx.cond(AppState.processing, "Stop", "Send"),
-                        on_click=AppState.handle_chat_submit,
-                        loading=AppState.processing,
-                        disabled=rx.cond(
-                            AppState.current_message.strip().length() == 0,
-                            True,
-                            AppState.processing,
-                        ),
-                        size="2",
-                        color_scheme="blue",
-                    ),
-                    spacing="2",
-                    flex_shrink="0",
-                ),
-                width="100%",
-                max_width="100%",
-                align_items="center",
-            ),
-            spacing="2",
-            width="100%",
-            max_width="100%",
-        ),
-        # Model selector at bottom
-        model_selector(),
-        spacing="0",
-        height="100%",
-        width="100%",
-        max_width="100%",
-        flex="1",
-        overflow="hidden",
-    )
-
-
 def chat_message(message: ChatMessage) -> rx.Component:
     """Individual chat message component."""
     return rx.cond(
@@ -236,6 +94,144 @@ def chat_message(message: ChatMessage) -> rx.Component:
                 ),
             ),
         ),
+    )
+
+
+def chat_interface() -> rx.Component:
+    """Get component for chat interface with message history and input."""
+    return rx.vstack(
+        rx.box(
+            rx.scroll_area(
+                rx.cond(
+                    len(AppState.chat_history) > 0,
+                    rx.vstack(
+                        rx.foreach(AppState.chat_history, chat_message),
+                        spacing="3",
+                        width="100%",
+                        padding="0.5rem",
+                        max_width="100%",
+                    ),
+                    # Empty state when no messages
+                    rx.vstack(
+                        rx.icon("message-circle", size=48, color=rx.color("gray", 8)),
+                        rx.text(
+                            "Start a conversation",
+                            size="4",
+                            color=rx.color("gray", 9),
+                            weight="medium",
+                        ),
+                        rx.text(
+                            "Type a message below to begin creating your survey",
+                            size="2",
+                            color=rx.color("gray", 8),
+                        ),
+                        spacing="3",
+                        align_items="center",
+                        padding="3rem 1rem",
+                    ),
+                ),
+                type="auto",
+                scrollbars="vertical",
+                style={"height": "100%"},
+            ),
+            border=f"1px solid {rx.color('gray', 6)}",
+            border_radius="12px",
+            background=rx.color("gray", 1),
+            flex="1",
+            min_height="400px",
+            overflow="hidden",
+            width="100%",
+            max_width="100%",
+        ),
+        # Chat input - fixed at bottom
+        rx.vstack(
+            rx.input(
+                placeholder="Type your message here... (Press Enter to send)",
+                value=AppState.current_message,
+                on_change=AppState.set_current_message,
+                on_key_up=lambda key: AppState.handle_keyup(key),
+                size="3",
+                width="100%",
+                max_width="100%",
+                autocomplete="off",
+                disabled=AppState.processing,
+                auto_focus=True,
+                type="text",
+                name="chat_message",
+                data_form_type="other",
+                data_lpignore="true",
+                spellcheck="true",
+            ),
+            rx.hstack(
+                rx.hstack(
+                    rx.badge(
+                        rx.cond(AppState.processing, "Thinking...", "Ready"),
+                        color_scheme=rx.cond(AppState.processing, "orange", "green"),
+                        variant="soft",
+                    ),
+                    rx.text(
+                        f"{len(AppState.chat_history)} messages",
+                        size="1",
+                        color=rx.color("gray", 9),
+                    ),
+                    spacing="2",
+                    flex_shrink="1",
+                    overflow="hidden",
+                ),
+                rx.spacer(),
+                rx.hstack(
+                    rx.button(
+                        rx.icon("copy", size=14),
+                        "Copy Last",
+                        variant="outline",
+                        size="2",
+                        disabled=len(AppState.chat_history) == 0,
+                    ),
+                    rx.button(
+                        rx.icon("trash-2", size=14),
+                        "Clear Chat",
+                        variant="outline",
+                        size="2",
+                        color_scheme="red",
+                        on_click=AppState.handle_chat_clear,
+                        disabled=len(AppState.chat_history) == 0,
+                    ),
+                    rx.button(
+                        rx.cond(
+                            AppState.processing,
+                            rx.icon("square", size=16),
+                            rx.icon("send", size=16),
+                        ),
+                        rx.cond(AppState.processing, "Stop", "Send"),
+                        on_click=AppState.handle_chat_submit,
+                        loading=AppState.processing,
+                        disabled=rx.cond(
+                            len(AppState.current_message.strip()) == 0,
+                            True,
+                            AppState.processing,
+                        ),
+                        size="2",
+                        color_scheme="blue",
+                    ),
+                    spacing="2",
+                    flex_shrink="0",
+                ),
+                width="100%",
+                max_width="100%",
+                align_items="center",
+            ),
+            spacing="2",
+            width="100%",
+            max_width="100%",
+        ),
+        # Model selector at bottom
+        model_selector(),
+        spacing="0",
+        height="100%",
+        width="100%",
+        max_width="100%",
+        flex="1",
+        overflow="hidden",
     )
 
 

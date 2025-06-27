@@ -26,20 +26,14 @@ from pydantic import BaseModel
 from surveychat_app.core.config import settings
 from surveychat_app.db.session import init_db
 from surveychat_app.models import ChatMessage, Survey, SurveyQuestion
+from surveychat_app.state.debug_log import DebugLog
+from surveychat_app.state.chat_state import ChatState
 
 logger = logging.getLogger(__name__)
 
 
 # API configuration
 API_URL: str = "http://137.184.43.233:8000/api"  # Updated to match production IP
-
-
-class DebugLog(BaseModel):
-    """Debug log entry."""
-
-    timestamp: str
-    message: str
-    data: dict | None = None
 
 
 # Fallback base class for when rx.State is not available
@@ -51,7 +45,7 @@ except AttributeError:
         pass
 
 
-class AppState(_StateBase):
+class AppState(_StateBase, ChatState):
     """Main application state combining all functionality."""
 
     # API configuration
@@ -116,12 +110,20 @@ class AppState(_StateBase):
     profile_edit_mode: bool = False
 
     # Chat
-    chat_history: list[ChatMessage] = []
-    current_message: str = ""
-    processing: bool = False
-    send_debounce_time: float = 0.0  # Prevent rapid submissions
-    last_ai_response_time: float = 0.0
-    show_typing_indicator: bool = False
+    # chat_history: list[ChatMessage] = []
+    # current_message: str = ""
+    # processing: bool = False
+    # send_debounce_time: float = 0.0  # Prevent rapid submissions
+    # last_ai_response_time: float = 0.0
+    # show_typing_indicator: bool = False
+    # Streaming Chat State
+    # streaming_active: bool = False
+    # current_stream_content: str = ""
+    # stream_buffer: list[str] = []
+    # stream_message_id: str = ""
+    # stream_start_time: float = 0.0
+    # stream_token_count: int = 0
+    # stream_error_count: int = 0
 
     # Thinking sections expansion tracking
     thinking_sections_expanded: dict[str, bool] = {}
@@ -202,15 +204,6 @@ class AppState(_StateBase):
     status_message: str = "Initialized"
     _state_version: int = 0
 
-    # Streaming Chat State
-    streaming_active: bool = False
-    current_stream_content: str = ""
-    stream_buffer: list[str] = []
-    stream_message_id: str = ""
-    stream_start_time: float = 0.0
-    stream_token_count: int = 0
-    stream_error_count: int = 0
-
     def _trigger_ui_refresh(self) -> None:
         """Force UI refresh by updating counter - fixes background thread sync issue."""
         try:
@@ -221,19 +214,19 @@ class AppState(_StateBase):
         except Exception as e:
             self.log_error(f"UI refresh trigger failed: {e | str}")
 
-    def _mark_background_processing_start(self):
+    def _mark_background_processing_start(self) -> None:
         """Mark that background processing has started."""
         self._background_processing_complete = False
         self.log_debug("Background processing started")
 
-    def _mark_background_processing_complete(self):
+    def _mark_background_processing_complete(self) -> None:
         """Mark that background processing is complete and trigger UI refresh."""
         self._background_processing_complete = True
         self._trigger_ui_refresh()
         self.log_debug("Background processing completed, UI refreshed")
 
-    def on_load(self):
-        """Initialize app on load"""
+    def on_load(self) -> None:
+        """Initialize app on load."""
         try:
             # Only try to initialize DB if we're not in frontend-only mode
             if os.getenv("FRONTEND_ONLY", "false").lower() != "true":
@@ -249,8 +242,8 @@ class AppState(_StateBase):
             self.log_debug("Initialization failed", {"error": str(e)})
             # Don't fail completely, just log the error
 
-    def _ensure_questions_have_conditions(self):
-        """Ensure all questions in state have conditions field initialized"""
+    def _ensure_questions_have_conditions(self) -> None:
+        """Ensure all questions in state have conditions field initialized."""
         try:
             # Check survey_questions
             if self.survey_questions:
@@ -270,13 +263,13 @@ class AppState(_StateBase):
                                     f"Initialized conditions for saved survey question: {question.id}"
                                 )
         except Exception as e:
-            self.log_error(f"Error ensuring questions have conditions: {str(e)}")
+            self.log_error(f"Error ensuring questions have conditions: {e | str}")
 
     # Authentication methods
     def _make_api_request(
         self, method: str, url: str, data: dict = None, json_data: dict = None
     ) -> tuple:
-        """Alternative API request method using subprocess/curl to bypass requests library issues"""
+        """Make alternative API request using subprocess/curl to bypass requests library issues."""
         try:
             cmd = [
                 "curl",
@@ -307,9 +300,8 @@ class AppState(_StateBase):
             result = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
 
             if result.returncode != 0:
-                raise Exception(
-                    f"Curl failed with return code {result.returncode}: {result.stderr}"
-                )
+                msg = f"Curl failed with return code {result.returncode}: {result.stderr}"
+                raise Exception(msg)
 
             # Parse response (curl outputs response body + status code)
             output = result.stdout
@@ -1450,7 +1442,7 @@ We appreciate your time and participation.
         if len(self.debug_logs) > 50:
             self.debug_logs = self.debug_logs[-50:]
 
-    def log_error(self, message: str, data: Optional[Dict] = None):
+    def log_error(self, message: str, data: dict | None = None):
         """Add error log entry"""
         # Initialize debug_logs if None
         if self.debug_logs is None:
@@ -3796,68 +3788,3 @@ We appreciate your time and participation.
         except Exception as e:
             self.log_error(f"Error approving question: {str(e)}")
             self.status_message = f"Error approving question: {str(e)}"
-
-    def add_message(
-        self,
-        role: str,
-        content: str,
-        message_type: str = "text",
-        question_data: Optional[Dict] = None,
-    ):
-        """Add a message to chat history"""
-        try:
-            message = ChatMessage(
-                role=role,
-                content=content,
-                message_type=message_type,
-                question_data=question_data or {},
-            )
-            self.chat_history.append(message)
-            self.log_debug(f"Added {role} message: {content[:100]}...")
-        except Exception as e:
-            self.log_error(f"Error adding message: {str(e)}")
-
-    def set_current_message(self, message: str):
-        """Set the current message being typed"""
-        self.current_message = message
-
-    def add_questions_to_chat(self, questions: SurveyQuestion | None):
-        """Add questions to chat with proper UI formatting"""
-        try:
-            if not questions:
-                return
-
-            # Add individual question messages to chat for approval UI
-            for question in questions:
-                question_data = {
-                    "id": question.id,
-                    "question_text": question.question_text,
-                    "question_type": question.question_type,
-                    "required": question.required,
-                    "description": getattr(question, "description", ""),
-                    "options": getattr(question, "options", []),
-                    "min_value": getattr(question, "min_value", None),
-                    "max_value": getattr(question, "max_value", None),
-                }
-
-                self.add_message(
-                    role="assistant",
-                    content=question.question_text,
-                    message_type="question",
-                    question_data=question_data,
-                )
-
-            # Add summary message
-            summary_msg = f"📋 {len(questions)} questions ready for your survey"
-            self.add_message(
-                role="assistant",
-                content=summary_msg,
-                message_type="question_summary",
-                question_data={"total_questions": len(questions)},
-            )
-
-            self.log_info(f"Added {len(questions)} questions to chat")
-            self._trigger_ui_refresh()
-
-        except Exception as e:
-            self.log_error(f"Error adding questions to chat: {str(e)}")
