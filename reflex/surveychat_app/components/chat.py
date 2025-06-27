@@ -206,8 +206,7 @@ def chat_interface() -> rx.Component:
                         on_click=AppState.handle_chat_submit,
                         loading=AppState.processing,
                         disabled=rx.cond(
-                            len(AppState.current_message.strip()) == 0,
-                            True,
+                            len(AppState.current_message.strip()) == 0,  # True,
                             AppState.processing,
                         ),
                         size="2",

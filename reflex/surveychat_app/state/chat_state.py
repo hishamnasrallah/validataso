@@ -1,6 +1,6 @@
 """ChatState class for AppState."""
 
-import reflex as rx
+from typing import ClassVar
 
 from surveychat_app.models import ChatMessage, SurveyQuestion
 
@@ -8,15 +8,15 @@ from surveychat_app.models import ChatMessage, SurveyQuestion
 class ChatState:
     """Provides chat state for the app."""
 
-    chat_history: list[ChatMessage] = []
+    chat_history: ClassVar[list[ChatMessage]] = []
     current_message: str = ""
     processing: bool = False
-    send_debounce_time: float = 0.0  # Prevent rapid submissions
+    send_debounce_time: float = 0.0
     last_ai_response_time: float = 0.0
     show_typing_indicator: bool = False
     streaming_active: bool = False
     current_stream_content: str = ""
-    stream_buffer: list[str] = []
+    stream_buffer: ClassVar[list[str]] = []
     stream_message_id: str = ""
     stream_start_time: float = 0.0
     stream_token_count: int = 0
