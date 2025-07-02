@@ -1,4 +1,4 @@
-"""SQLAlchemy Model for user information."""
+"""SQLAlchemy model for user information."""
 
 import uuid
 from datetime import datetime
@@ -6,29 +6,25 @@ from datetime import datetime
 import reflex as rx
 from sqlalchemy import UUID, Column, DateTime, String, inspect
 from sqlalchemy.sql import func
+from sqlmodel import Field
 
-from surveychat_app.db.session import Base
 
-
-class User(Base):
-    """Generate a user information model for sqlalchemy."""
+class User(rx.Model, table=True):
+    """Create a user information model for sqlalchemy."""
 
     __tablename__ = "users"
 
-    id: uuid.UUID = Column(
-        UUID(as_uuid=True),
-        primary_key=True,
-        default=uuid.uuid4,
+    id: uuid.UUID = Field(
+        default_factory=uuid.uuid4,
+        sa_column=Column(UUID(as_uuid=True), primary_key=True),
     )
-    email: str = Column(
-        String,
-        unique=True,
-        nullable=False,
+    email: str = Field(sa_column=Column(String, unique=True, nullable=False))
+    hashed_password: str = Field(sa_column=Column(String, nullable=False))
+    role: str = Field(sa_column=Column(String, nullable=False))
+    created_at: datetime = Field(
+        sa_column=Column(DateTime(timezone=True), server_default=func.now()),
     )
-    hashed_password = Column(String, nullable=False)
-    role: str = Column(String, nullable=False)
-    created_at: datetime = Column(DateTime(timezone=True), server_default=func.now())
-    updated_at: datetime = Column(DateTime(timezone=True), onupdate=func.now())
+    updated_at: datetime = Field(sa_column=Column(DateTime(timezone=True), onupdate=func.now()))
 
 
 @rx.serializer

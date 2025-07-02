@@ -6,11 +6,11 @@ from surveychat_app.models import ChatMessage
 from surveychat_app.state import AppState
 
 
-def chat_message(message: ChatMessage) -> rx.Component:
-    """Individual chat message component."""
+def get_chat_message(message: ChatMessage) -> rx.Component:
+    """Get individual chat message component."""
     return rx.cond(
-        message.role == "user",
         # User message (right aligned)
+        getattr(message, "role", None) == "user",
         rx.hstack(
             rx.spacer(),
             rx.box(
@@ -40,7 +40,7 @@ def chat_message(message: ChatMessage) -> rx.Component:
         rx.cond(
             message.message_type == "question",
             # Question message with special styling and voting buttons
-            question_card(message),
+            get_question_card(message),
             rx.cond(
                 message.message_type == "question_summary",
                 # Summary message with bulk approve/reject buttons
@@ -103,9 +103,12 @@ def chat_interface() -> rx.Component:
         rx.box(
             rx.scroll_area(
                 rx.cond(
-                    len(AppState.chat_history) > 0,
+                    AppState.chat_history,
                     rx.vstack(
-                        rx.foreach(AppState.chat_history, chat_message),
+                        rx.foreach(
+                            iterable=AppState.chat_history,
+                            render_fn=lambda message: get_chat_message(message.to(ChatMessage)),
+                        ),
                         spacing="3",
                         width="100%",
                         padding="0.5rem",
@@ -193,7 +196,7 @@ def chat_interface() -> rx.Component:
                         variant="outline",
                         size="2",
                         color_scheme="red",
-                        on_click=AppState.handle_chat_clear,
+                        on_click=AppState.clear_chat_history,
                         disabled=len(AppState.chat_history) == 0,
                     ),
                     rx.button(
@@ -203,11 +206,12 @@ def chat_interface() -> rx.Component:
                             rx.icon("send", size=16),
                         ),
                         rx.cond(AppState.processing, "Stop", "Send"),
-                        on_click=AppState.handle_chat_submit,
+                        on_click=AppState.submit_chat_message,
                         loading=AppState.processing,
                         disabled=rx.cond(
-                            len(AppState.current_message.strip()) == 0,  # True,
-                            AppState.processing,
+                            AppState.current_message == "",
+                            True,
+                            False,
                         ),
                         size="2",
                         color_scheme="blue",
@@ -234,10 +238,9 @@ def chat_interface() -> rx.Component:
     )
 
 
-def question_card(message: ChatMessage) -> rx.Component:
-    """Display survey questions with voting buttons."""
+def get_question_card(message: ChatMessage) -> rx.Component:
+    """Get survey questions with voting buttons component."""
     question_id = message.question_data.get("id", "")
-    approval_status = AppState.get_approval_status(question_id)
 
     return rx.hstack(
         rx.card(
@@ -265,10 +268,10 @@ def question_card(message: ChatMessage) -> rx.Component:
                         ),
                         # Approval status badge
                         rx.cond(
-                            approval_status,
+                            AppState.get_approval_status[question_id.to(str)] == "approved",
                             rx.badge("✅ Approved", color_scheme="green", variant="soft", size="1"),
                             rx.cond(
-                                not approval_status,
+                                AppState.get_approval_status[question_id.to(str)] == "rejected",
                                 rx.badge(
                                     "❌ Rejected",
                                     color_scheme="red",
@@ -307,14 +310,22 @@ def question_card(message: ChatMessage) -> rx.Component:
                     rx.hstack(
                         rx.button(
                             rx.icon("thumbs-up", size=14),
-                            variant=rx.cond(approval_status, "solid", "outline"),
+                            variant=rx.cond(
+                                AppState.get_approval_status[question_id.to(str)] == "approved",
+                                "solid",
+                                "outline",
+                            ),
                             color_scheme="green",
                             size="1",
                             on_click=lambda: AppState.approve_question(question_id),
                         ),
                         rx.button(
                             rx.icon("thumbs-down", size=14),
-                            variant=rx.cond(not approval_status, "solid", "outline"),
+                            variant=rx.cond(
+                                AppState.get_approval_status[question_id.to(str)] == "rejected",
+                                "outline",
+                                "solid",
+                            ),
                             color_scheme="red",
                             size="1",
                             on_click=lambda: AppState.reject_question(question_id),
@@ -339,19 +350,19 @@ def question_card(message: ChatMessage) -> rx.Component:
             ),
             padding="1rem",
             background=rx.cond(
-                approval_status,
+                AppState.get_approval_status[question_id.to(str)] == "approved",
                 rx.color("green", 1),
                 rx.cond(
-                    not approval_status,
+                    AppState.get_approval_status[question_id.to(str)] != "approved",
                     rx.color("red", 1),
                     rx.color("blue", 1),
                 ),
             ),
             border=rx.cond(
-                approval_status,
+                AppState.get_approval_status[question_id.to(str)] == "approved",
                 f"1px solid {rx.color('green', 6)}",
                 rx.cond(
-                    not approval_status,
+                    AppState.get_approval_status[question_id.to(str)] != "approved",
                     f"1px solid {rx.color('red', 6)}",
                     f"1px solid {rx.color('blue', 6)}",
                 ),

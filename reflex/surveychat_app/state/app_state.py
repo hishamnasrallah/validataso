@@ -19,6 +19,7 @@ from typing import Any, Dict, List, Optional
 from urllib.parse import urlencode
 
 import reflex as rx
+from reflex.event import PointerEventInfo
 import requests
 from authlib.common.security import generate_token
 from pydantic import BaseModel
@@ -26,8 +27,8 @@ from pydantic import BaseModel
 from surveychat_app.core.config import settings
 from surveychat_app.db.session import init_db
 from surveychat_app.models import ChatMessage, Survey, SurveyQuestion
-from surveychat_app.state.debug_log import DebugLog
 from surveychat_app.state.chat_state import ChatState
+from surveychat_app.state.debug_state import DebugState
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +46,7 @@ except AttributeError:
         pass
 
 
-class AppState(_StateBase, ChatState):
+class AppState(_StateBase, ChatState, DebugState):
     """Main application state combining all functionality."""
 
     # API configuration
@@ -108,22 +109,6 @@ class AppState(_StateBase, ChatState):
 
     # Profile management
     profile_edit_mode: bool = False
-
-    # Chat
-    # chat_history: list[ChatMessage] = []
-    # current_message: str = ""
-    # processing: bool = False
-    # send_debounce_time: float = 0.0  # Prevent rapid submissions
-    # last_ai_response_time: float = 0.0
-    # show_typing_indicator: bool = False
-    # Streaming Chat State
-    # streaming_active: bool = False
-    # current_stream_content: str = ""
-    # stream_buffer: list[str] = []
-    # stream_message_id: str = ""
-    # stream_start_time: float = 0.0
-    # stream_token_count: int = 0
-    # stream_error_count: int = 0
 
     # Thinking sections expansion tracking
     thinking_sections_expanded: dict[str, bool] = {}
@@ -195,10 +180,6 @@ class AppState(_StateBase, ChatState):
     ui_sync_id: str = ""  # Track UI state changes
     background_task_status: dict[str, str] = {}  # task_id -> status
     status_updates: list[str] = []  # Real-time status messages
-
-    # Debug
-    debug_logs: list[DebugLog] = []
-    show_debug: bool = False
 
     # App status
     status_message: str = "Initialized"
@@ -828,9 +809,12 @@ class AppState(_StateBase, ChatState):
 
     # Survey management methods
     def add_question(
-        self, question_text: str = "New question...", question_type: str = "multiple_choice"
-    ):
-        """Add a new question to the survey"""
+        self,
+        event: PointerEventInfo,
+        question_text: str = "New question...",
+        question_type: str = "multiple_choice",
+    ) -> None:
+        """Add a new question to the survey."""
         # Initialize survey_questions if None
         if self.survey_questions is None:
             self.survey_questions = []
@@ -849,7 +833,8 @@ class AppState(_StateBase, ChatState):
             required=False,  # Explicitly set required
         )
         self.survey_questions.append(new_question)
-        logger.info(f"Added new question: {question_text}")
+        msg = f"Added new question: {question_text}"
+        logger.info(msg)
 
         # Trigger UI refresh to ensure proper serialization
         self._trigger_ui_refresh()
@@ -1388,7 +1373,7 @@ We appreciate your time and participation.
             self.add_questions_to_chat(self.survey_questions)
 
         except Exception as e:
-            logger.error(f"Quick start customer feedback failed: {str(e)}")
+            logger.error(f"Quick start customer feedback failed: {e!s}")
             self.auth_error = f"Quick start failed: {str(e)}"
 
     def quick_start_employee_survey(self):
@@ -1410,65 +1395,8 @@ We appreciate your time and participation.
             self.add_questions_to_chat(self.survey_questions)
 
         except Exception as e:
-            logger.error(f"Quick start employee survey failed: {str(e)}")
-            self.auth_error = f"Quick start failed: {str(e)}"
-
-    # Debug methods
-    def log_debug(self, message: str, data: Optional[Dict] = None):
-        """Add debug log entry"""
-        # Initialize debug_logs if None
-        if self.debug_logs is None:
-            self.debug_logs = []
-
-        timestamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:-3]
-        log_entry = DebugLog(timestamp=timestamp, message=message, data=data)
-        self.debug_logs.append(log_entry)
-
-        # Keep only last 50 logs
-        if len(self.debug_logs) > 50:
-            self.debug_logs = self.debug_logs[-50:]
-
-    def log_info(self, message: str, data: Optional[Dict] = None):
-        """Add info log entry"""
-        # Initialize debug_logs if None
-        if self.debug_logs is None:
-            self.debug_logs = []
-
-        timestamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:-3]
-        log_entry = DebugLog(timestamp=timestamp, message=f"INFO: {message}", data=data)
-        self.debug_logs.append(log_entry)
-
-        # Keep only last 50 logs
-        if len(self.debug_logs) > 50:
-            self.debug_logs = self.debug_logs[-50:]
-
-    def log_error(self, message: str, data: dict | None = None):
-        """Add error log entry"""
-        # Initialize debug_logs if None
-        if self.debug_logs is None:
-            self.debug_logs = []
-
-        timestamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:-3]
-        log_entry = DebugLog(timestamp=timestamp, message=f"ERROR: {message}", data=data)
-        self.debug_logs.append(log_entry)
-
-        # Keep only last 50 logs
-        if len(self.debug_logs) > 50:
-            self.debug_logs = self.debug_logs[-50:]
-
-    def log_warning(self, message: str, data: Optional[Dict] = None):
-        """Add warning log entry"""
-        # Initialize debug_logs if None
-        if self.debug_logs is None:
-            self.debug_logs = []
-
-        timestamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:-3]
-        log_entry = DebugLog(timestamp=timestamp, message=f"WARNING: {message}", data=data)
-        self.debug_logs.append(log_entry)
-
-        # Keep only last 50 logs
-        if len(self.debug_logs) > 50:
-            self.debug_logs = self.debug_logs[-50:]
+            logger.error(f"Quick start employee survey failed: {e!s}")
+            self.auth_error = f"Quick start failed: {e!s}"
 
     def set_status_message(self, message: str):
         """Set the application status message"""
@@ -2588,21 +2516,25 @@ We appreciate your time and participation.
 
         return issues
 
-    def get_approval_status(self, question_id: str) -> str:
-        """Get approval status for a question"""
-        try:
-            if self.question_approvals is None:
-                return "pending"
+    @rx.var
+    def get_approval_status(self) -> dict[str, str]:
+        """Get approval status map per question ID."""
 
-            approval = self.question_approvals.get(question_id)
-            if approval is True:
-                return "approved"
-            elif approval is False:
-                return "rejected"
-            else:
-                return "pending"
+        result = {}
+
+        try:
+            for qid, status in self.question_approvals.items():
+                if status is True:
+                    result[qid] = "approved"
+                elif status is False:
+                    result[qid] = "rejected"
+                else:
+                    result[qid] = "pending"
+            return result
+
         except Exception as e:
-            self.log_error(f"Failed to get approval status: {str(e)}")
+            msg = f"Failed to get approval status: {e | str}"
+            self.log_error(msg)
             return "pending"
 
     def approve_question(self, question_id: str):
@@ -2756,51 +2688,6 @@ We appreciate your time and participation.
         """Handle keyboard events in the chat interface"""
         if key == "Enter" and not self.processing:
             return AppState.handle_chat_submit
-
-    def handle_chat_submit(self):
-        """Handle chat message submission with debouncing and validation"""
-        try:
-            # Check if message is empty or whitespace only
-            if not self.current_message or not self.current_message.strip():
-                self.current_message = ""  # Clear whitespace
-                return None
-
-            # Prevent double submission when already processing
-            if self.processing:
-                return None
-
-            # Check debounce timing (300ms debounce)
-            current_time = time.time()
-            if current_time - self.send_debounce_time < 0.3:
-                return None
-
-            # Update debounce time
-            self.send_debounce_time = current_time
-
-            # Store message and clear input immediately for instant feel
-            message_to_send = self.current_message.strip()
-            self.current_message = ""
-
-            # Add user message to chat history immediately
-            self.add_message("user", message_to_send)
-
-            # Set processing state and typing indicator
-            self.processing = True
-            self.show_typing_indicator = True
-
-            # Process AI response synchronously for now to fix UI sync
-            return self._process_ai_response_sync(message_to_send)
-
-        except Exception as e:
-            self.log_error(f"Error in handle_chat_submit: {str(e)}")
-            self.processing = False
-            self.show_typing_indicator = False
-            self.add_message("assistant", f"❌ Error processing message: {str(e)}")
-
-    def handle_chat_clear(self):
-        """Empty the chat history."""
-        self.chat_history = []
-        self.current_message = ""
 
     def _process_ai_response_sync(self, message: str):
         """Process AI response synchronously to ensure proper state updates"""

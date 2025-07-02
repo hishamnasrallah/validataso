@@ -1,7 +1,7 @@
 # Import Base for integration tests
 from surveychat_app.db.session import Base
 
-from .chat_message import ChatMessage
+from .chat_message import ChatMessage, serialize_chat_message
 from .chat_session import ChatSession
 from .event_log import EventLog
 from .invoice import Invoice
@@ -26,4 +26,5 @@ __all__ = [
     "SurveyQuestion",
     "SurveyResponse",
     "User",
+    "serialize_chat_message",
 ]

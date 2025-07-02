@@ -186,7 +186,7 @@ def share_section() -> rx.Component:
 
 
 def questions_tab() -> rx.Component:
-    """Questions tab content"""
+    """Get questions tab content."""
     return rx.vstack(
         # Pending questions approval section (if any)
         rx.cond(

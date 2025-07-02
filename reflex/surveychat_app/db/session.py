@@ -1,19 +1,16 @@
-from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker, declarative_base
-from sqlalchemy.exc import SQLAlchemyError
+import logging
+import os
 import time
 from typing import Generator
-import logging
-from ..core.config import settings
-import os
+
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import declarative_base, sessionmaker
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
-
-# Create engine with connection pool settings
-import logging
-logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
+logging.getLogger("sqlalchemy.engine").setLevel(logging.INFO)
 
 # Database configuration from environment variables
 POSTGRES_USER = os.getenv("POSTGRES_USER", "postgres")
@@ -27,6 +24,7 @@ if POSTGRES_HOST == "db":
     try:
         # Test if we can resolve the container hostname
         import socket
+
         socket.gethostbyname("db")
         database_host = "db"
     except (socket.gaierror, Exception):
@@ -37,7 +35,10 @@ else:
     database_host = POSTGRES_HOST
 
 # Use the resolved database_host in the default URL
-POSTGRES_DB_URL = os.getenv("POSTGRES_DB_URL", f"postgresql://{POSTGRES_USER}:{POSTGRES_PASSWORD}@{database_host}:{POSTGRES_PORT}/{POSTGRES_DB}")
+POSTGRES_DB_URL = os.getenv(
+    "POSTGRES_DB_URL",
+    f"postgresql://{POSTGRES_USER}:{POSTGRES_PASSWORD}@{database_host}:{POSTGRES_PORT}/{POSTGRES_DB}",
+)
 
 # Use in-memory SQLite for testing
 if os.getenv("TESTING", "false").lower() == "true":
@@ -50,10 +51,9 @@ else:
 # Create engine with timeout protection
 engine = create_engine(
     DATABASE_URL,
-    connect_args={
-        "connect_timeout": 10,
-        "application_name": "surveychat_app"
-    } if "postgresql" in DATABASE_URL else {"check_same_thread": False}
+    connect_args={"connect_timeout": 10, "application_name": "surveychat_app"}
+    if "postgresql" in DATABASE_URL
+    else {"check_same_thread": False},
 )
 
 # Create session maker
@@ -66,16 +66,16 @@ Base = declarative_base()
 _db_initialized = False
 _db_init_lock = False
 
+
 def get_db() -> Generator:
-    """
-    Database session dependency with error handling and retry logic.
-    """
+    """Database session dependency with error handling and retry logic."""
     db = None
     try:
         db = SessionLocal()
         yield db
     except SQLAlchemyError as e:
-        logger.error(f"Database error: {str(e)}")
+        msg = f"Database error: {e | str}"
+        logger.exception(msg)
         if db:
             db.rollback()
         raise
@@ -83,29 +83,28 @@ def get_db() -> Generator:
         if db:
             db.close()
 
+
 def init_db() -> None:
-    """
-    Initialize database with timeout protection and prevent multiple initializations.
-    """
+    """Initialize database with timeout protection and prevent multiple initializations."""
     global _db_initialized, _db_init_lock
-    
+
     # If already initialized, return immediately
     if _db_initialized:
         logger.info("Database already initialized, skipping")
         return
-    
+
     # If another initialization is in progress, wait briefly then return
     if _db_init_lock:
         logger.info("Database initialization in progress, waiting...")
         time.sleep(2)
         return
-    
+
     _db_init_lock = True
-    
+
     try:
         max_retries = 3  # Reduced retries
         retry_delay = 2  # Reduced delay
-        
+
         for attempt in range(max_retries):
             try:
                 # Test the connection with timeout
@@ -113,30 +112,30 @@ def init_db() -> None:
                 with engine.connect() as conn:
                     conn.execute(text("SELECT 1"))
                 logger.info("Database connection successful")
-                
+
                 # Import all models to ensure they're registered with Base
                 try:
                     from ..models import (
-                        User, 
-                        OAuthAccount, 
-                        Subscription, 
-                        Invoice, 
-                        DBSurvey, 
-                        SurveyQuestion, 
-                        SurveyResponse, 
-                        ChatSession, 
-                        ChatMessage, 
-                        EventLog
+                        User,
+                        OAuthAccount,
+                        Subscription,
+                        Invoice,
+                        DBSurvey,
+                        SurveyQuestion,
+                        SurveyResponse,
+                        ChatSession,
+                        ChatMessage,
+                        EventLog,
                     )
                 except ImportError as ie:
                     logger.warning(f"Could not import some models: {ie}")
-                
+
                 # Create all tables
                 Base.metadata.create_all(bind=engine)
                 logger.info("Database tables created successfully")
                 _db_initialized = True
                 return
-                
+
             except SQLAlchemyError as e:
                 if attempt < max_retries - 1:
                     logger.warning(f"Database connection attempt {attempt + 1} failed: {str(e)}")
@@ -150,6 +149,7 @@ def init_db() -> None:
                 break
     finally:
         _db_init_lock = False
+
 
 def check_db_health() -> bool:
     """
@@ -166,5 +166,6 @@ def check_db_health() -> bool:
         # Log directly to stdout since logging might not be configured
         print(f"CRITICAL DATABASE ERROR: {str(e)}")
         import traceback
+
         traceback.print_exc()
         return False

@@ -8,19 +8,14 @@ import reflex as rx
 from sqlalchemy import (
     JSON,
     UUID,
-    Boolean,
     Column,
     DateTime,
-    Enum,
     ForeignKey,
     String,
-    Text,
     inspect,
 )
-from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
-
-from surveychat_app.db.session import Base
+from sqlmodel import Field
 
 
 class StatusEnum(str, PyEnum):
@@ -31,40 +26,34 @@ class StatusEnum(str, PyEnum):
     completed = "completed"
 
 
-class Survey(Base):
-    """Generate a survey model for sqlalchemy."""
+class Survey(rx.Model, table=True):
+    """Create a survey model for sqlalchemy."""
 
     __tablename__ = "surveys"
 
-    id: uuid.UUID = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id: uuid.UUID = Column(
-        UUID(as_uuid=True),
-        ForeignKey("users.id"),
-        nullable=True,
+    id: uuid.UUID = Field(
+        default_factory=uuid.uuid4,
+        sa_column=Column(UUID(as_uuid=True), primary_key=True),
     )
-    title: str = Column(String, nullable=False, default="Untitled Survey")
-    description: str | None = Column(Text)
-    welcome_title: str | None = Column(String)
-    welcome_message: str | None = Column(Text)
-    thank_you_message: str | None = Column(Text)
-    topic: str | None = Column(String)
-    is_published: bool = Column(Boolean, default=False)
-    meta_prompt: str | None = Column(String, nullable=True)  # The users raw prompt/intent
-    created_at: datetime = Column(DateTime(timezone=True), server_default=func.now())
-    updated_at: datetime = Column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        onupdate=func.now(),
+    user_id: uuid.UUID = Field(
+        sa_column=Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False),
     )
-    status: StatusEnum = Column(
-        Enum(StatusEnum, name="status_enum", native_enum=False),
-        nullable=False,
-        default="draft",
+    title: str = Field(sa_column=Column(String, nullable=False, default="Untitled Survey"))
+    description: str | None = None
+    welcome_title: str | None = None
+    welcome_message: str | None = None
+    thank_you_message: str | None = None
+    topic: str | None = None
+    is_published: bool = False
+    meta_prompt: str | None = None
+    created_at: datetime = Field(
+        sa_column=Column(DateTime(timezone=True), server_default=func.now()),
     )
-    questions: dict = Column(JSON, nullable=True, default=dict)
-
-    responses = relationship("SurveyResponse", back_populates="survey")
-    survey_questions = relationship("SurveyQuestion", back_populates="survey_parent")
+    updated_at: datetime = Field(
+        sa_column=Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now()),
+    )
+    status: StatusEnum = Field(default=StatusEnum.draft)
+    questions: dict | None = Field(default=None, sa_column=Column(JSON))
 
 
 @rx.serializer
