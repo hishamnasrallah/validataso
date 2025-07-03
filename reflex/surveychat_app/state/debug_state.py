@@ -28,7 +28,7 @@ class DebugState:
         if self.debug_logs is None:
             self.debug_logs = []
 
-        timestamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:-3]
+        timestamp = datetime.datetime.now(tz=datetime.UTC).strftime("%H:%M:%S.%f")[:-3]
         log_entry = DebugLog(timestamp=timestamp, message=f"INFO: {message}", data=data)
         self.debug_logs.append(log_entry)
 
@@ -42,7 +42,7 @@ class DebugState:
         if self.debug_logs is None:
             self.debug_logs = []
 
-        timestamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:-3]
+        timestamp = datetime.datetime.now(tz=datetime.UTC).strftime("%H:%M:%S.%f")[:-3]
         log_entry = DebugLog(timestamp=timestamp, message=f"ERROR: {message}", data=data)
         self.debug_logs.append(log_entry)
 
@@ -56,7 +56,7 @@ class DebugState:
         if self.debug_logs is None:
             self.debug_logs = []
 
-        timestamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:-3]
+        timestamp = datetime.datetime.now(tz=datetime.UTC).strftime("%H:%M:%S.%f")[:-3]
         log_entry = DebugLog(timestamp=timestamp, message=f"WARNING: {message}", data=data)
         self.debug_logs.append(log_entry)
 

@@ -8,7 +8,6 @@ import reflex as rx
 from sqlalchemy import (
     JSON,
     UUID,
-    Boolean,
     Column,
     DateTime,
     Enum,
@@ -18,10 +17,8 @@ from sqlalchemy import (
     Text,
     inspect,
 )
-from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
-
-from surveychat_app.db.session import Base
+from sqlmodel import Field
 
 
 class QuestionTypeEnum(str, PyEnum):
@@ -35,28 +32,39 @@ class QuestionTypeEnum(str, PyEnum):
     number = "number"
 
 
-class SurveyQuestion(Base):
-    """Generate a survey question model for sqlalchemy."""
+class SurveyQuestion(rx.Model, table=True):
+    """Generate a survey question model for Reflex-compatible SQLAlchemy."""
 
     __tablename__ = "survey_questions"
 
-    id: uuid.UUID = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    survey_id: uuid.UUID = Column(UUID(as_uuid=True), ForeignKey("surveys.id"), nullable=False)
-    ordinal: int = Column(Integer, nullable=False)
-    question_text: str = Column(String, nullable=False)
-    question_type: QuestionTypeEnum = Column(
-        Enum(QuestionTypeEnum, name="question_type_enum", native_enum=False),
-        nullable=False,
-        default="yes_no",
+    id: uuid.UUID = Field(
+        default_factory=uuid.uuid4,
+        sa_column=Column(UUID(as_uuid=True), primary_key=True),
     )
-    description: str | None = Column(Text, nullable=True, default=None)
-    required: bool = Column(Boolean, default=False)
-    conditions: list[dict] | None = Column(JSON, nullable=True, default=list)
-    options: list[str] = Column(JSON, nullable=False, default=list)
-    min_value: int | None = Column(Integer, nullable=True, default=None)
-    max_value: int | None = Column(Integer, nullable=True, default=None)
-    created_at: datetime = Column(DateTime(timezone=True), server_default=func.now())
-    survey_parent = relationship("Survey", back_populates="survey_questions")
+    survey_id: uuid.UUID = Field(
+        sa_column=Column(UUID(as_uuid=True), ForeignKey("surveys.id"), nullable=False),
+    )
+    ordinal: int = Field(sa_column=Column(Integer, nullable=False))
+    question_text: str = Field(sa_column=Column(String, nullable=False))
+    question_type: QuestionTypeEnum = Field(
+        default=QuestionTypeEnum.yes_no,
+        sa_column=Column(
+            Enum(QuestionTypeEnum, name="question_type_enum", native_enum=False),
+            nullable=False,
+        ),
+    )
+    description: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    required: bool = Field(default=False)
+    conditions: list[dict] | None = Field(
+        default_factory=list,
+        sa_column=Column(JSON, nullable=True),
+    )
+    options: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    min_value: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
+    max_value: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
+    created_at: datetime = Field(
+        sa_column=Column(DateTime(timezone=True), server_default=func.now()),
+    )
 
 
 @rx.serializer

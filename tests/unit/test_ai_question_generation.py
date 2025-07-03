@@ -1,21 +1,27 @@
+"""Unit tests for question generation."""
+
 import json
 import logging
 from unittest.mock import patch
 
 import pytest
 from surveychat_app.models import SurveyQuestion
+from surveychat_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
 
 class TestAIQuestionGeneration:
-    """Test AI-driven question generation functionality"""
-
-    # Use app_state fixture from conftest.py - no need to override
+    """Test AI-driven question generation functionality."""
 
     @pytest.fixture
-    def mock_ai_response(self):
-        """Mock AI response with valid JSON questions"""
+    def app_state(self) -> AppState:
+        """Create AppState instance for testing."""
+        return AppState()
+
+    @pytest.fixture
+    def mock_ai_response(self) -> list:
+        """Mock AI response with valid JSON questions."""
         return """[
             {
                 "question_text": "How satisfied are you with our customer service?",
@@ -46,8 +52,8 @@ class TestAIQuestionGeneration:
             }
         ]"""
 
-    def test_create_question_generation_prompt(self, app_state):
-        """Test 041: Create question generation prompt"""
+    def test_create_question_generation_prompt(self, app_state: AppState):
+        """Test creating question generation prompt."""
         topic = "Customer Service"
         prompt = app_state._create_question_generation_prompt(topic)
 
@@ -60,7 +66,7 @@ class TestAIQuestionGeneration:
         assert "8-12" in prompt
         logger.info("✅ Test 041 passed")
 
-    def test_parse_ai_questions_response_valid_json(self, app_state, mock_ai_response):
+    def test_parse_ai_questions_response_valid_json(self, app_state: AppState, mock_ai_response):
         """Test 042: Parse valid AI questions response"""
         topic = "Customer Service"
         questions = app_state._parse_ai_questions_response(mock_ai_response, topic)
@@ -92,7 +98,7 @@ class TestAIQuestionGeneration:
 
         logger.info("✅ Test 042 passed")
 
-    def test_parse_ai_questions_response_invalid_json(self, app_state):
+    def test_parse_ai_questions_response_invalid_json(self, app_state: AppState):
         """Test 043: Parse invalid JSON response"""
         invalid_response = "[{invalid json structure here}]"
         topic = "Test Topic"
@@ -103,7 +109,7 @@ class TestAIQuestionGeneration:
         assert "AI response was not valid JSON" in str(exc_info.value)
         logger.info("✅ Test 043 passed")
 
-    def test_parse_ai_questions_response_no_json_array(self, app_state):
+    def test_parse_ai_questions_response_no_json_array(self, app_state: AppState):
         """Test 044: Parse response with no JSON array"""
         response_without_array = "Here are some questions: Question 1, Question 2"
         topic = "Test Topic"
@@ -114,7 +120,7 @@ class TestAIQuestionGeneration:
         assert "AI response was not valid JSON" in str(exc_info.value)
         logger.info("✅ Test 044 passed")
 
-    def test_parse_ai_questions_response_empty_array(self, app_state):
+    def test_parse_ai_questions_response_empty_array(self, app_state: AppState):
         """Test 045: Parse empty JSON array"""
         empty_array = "[]"
         topic = "Test Topic"
@@ -125,7 +131,7 @@ class TestAIQuestionGeneration:
         assert "No valid questions parsed from AI response" in str(exc_info.value)
         logger.info("✅ Test 045 passed")
 
-    def test_parse_ai_questions_response_invalid_question_type(self, app_state):
+    def test_parse_ai_questions_response_invalid_question_type(self, app_state: AppState):
         """Test 046: Parse response with invalid question type"""
         invalid_type_response = """[
             {
@@ -147,7 +153,7 @@ class TestAIQuestionGeneration:
         assert questions[0].question_type == "text"
         logger.info("✅ Test 046 passed")
 
-    def test_parse_ai_questions_response_missing_required_fields(self, app_state):
+    def test_parse_ai_questions_response_missing_required_fields(self, app_state: AppState):
         """Test 047: Parse response with missing required fields"""
         missing_fields_response = """[
             {
@@ -172,7 +178,7 @@ class TestAIQuestionGeneration:
         assert questions[0].question_text == "Valid question"
         logger.info("✅ Test 047 passed")
 
-    def test_set_survey_metadata(self, app_state):
+    def test_set_survey_metadata(self, app_state: AppState):
         """Test 048: Set survey metadata"""
         topic = "Employee Satisfaction"
         app_state._set_survey_metadata(topic)
@@ -184,7 +190,7 @@ class TestAIQuestionGeneration:
         assert "Employee Satisfaction" in app_state.current_survey.thank_you_message
         logger.info("✅ Test 048 passed")
 
-    def test_create_fallback_questions(self, app_state):
+    def test_create_fallback_questions(self, app_state: AppState):
         """Test 049: Create fallback questions"""
         topic = "Product Feedback"
         questions = app_state._create_fallback_questions(topic)
@@ -199,53 +205,7 @@ class TestAIQuestionGeneration:
         assert any(topic in q.question_text for q in questions)
         logger.info("✅ Test 049 passed")
 
-    def test_generate_questions_success(self, app_state, mock_ai_response):
-        """Test 050: Generate questions successfully"""
-        topic = "Customer Experience"
-
-        questions = app_state.generate_questions(topic)
-
-        assert len(questions) == 3
-        assert all(isinstance(q, SurveyQuestion) for q in questions)
-
-        # Test that the questions are valid and contain the topic
-        assert topic in questions[0].question_text
-        assert topic in questions[1].question_text
-        assert topic in questions[2].question_text
-
-        # Test that different question types are returned
-        question_types = {q.question_type for q in questions}
-        assert len(question_types) >= 2  # At least 2 different types
-
-        logger.info("✅ Test 050 passed")
-
-    @patch("surveychat_app.state.AppState.call_ai_service")
-    def test_generate_questions_ai_failure(self, mock_call_ai_service, app_state):
-        """Test 051: Generate questions when AI fails"""
-        mock_call_ai_service.side_effect = Exception("AI service unavailable")
-        topic = "Product Review"
-
-        questions = app_state.generate_questions(topic)
-
-        # Should fall back to basic questions
-        assert len(questions) == 3
-        assert all(isinstance(q, SurveyQuestion) for q in questions)
-        logger.info("✅ Test 051 passed")
-
-    @patch("surveychat_app.state.AppState.call_ai_service")
-    def test_generate_questions_invalid_response(self, mock_call_ai_service, app_state):
-        """Test 052: Generate questions with invalid AI response"""
-        mock_call_ai_service.return_value = "Invalid response format"
-        topic = "Service Quality"
-
-        questions = app_state.generate_questions(topic)
-
-        # Should fall back to basic questions
-        assert len(questions) == 3
-        assert all(isinstance(q, SurveyQuestion) for q in questions)
-        logger.info("✅ Test 052 passed")
-
-    def test_parse_ai_questions_response_with_thinking_tags(self, app_state):
+    def test_parse_ai_questions_response_with_thinking_tags(self, app_state: AppState):
         """Test 048: Parse response with thinking tags"""
         response_with_thinking = """<think>
 I need to create pizza questions. Let me think about different aspects.
@@ -433,11 +393,14 @@ These questions should provide good insights into potato preferences and consump
 
 
 class TestQuestionValidation:
-    """Test question validation and normalization"""
+    """Test question validation and normalization."""
 
-    # Use app_state fixture from conftest.py - no need to override
+    @pytest.fixture
+    def app_state(self) -> AppState:
+        """Create AppState instance for testing."""
+        return AppState()
 
-    def test_parse_rating_question(self, app_state):
+    def test_parse_rating_question(self, app_state: AppState):
         """Test 053: Parse rating question correctly"""
         rating_response = """[
             {

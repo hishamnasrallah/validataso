@@ -1,13 +1,15 @@
 """ChatState class for AppState."""
 
-import time
 from typing import ClassVar
 
 import reflex as rx
+from pydantic import ValidationError
 from reflex.event import EventSpec
 
 from surveychat_app.models import ChatMessage, SurveyQuestion, serialize_chat_message
 from surveychat_app.state.debug_state import DebugState
+
+DEBOUNCE_TIME = 0.3
 
 
 class ChatState(DebugState):
@@ -44,57 +46,23 @@ class ChatState(DebugState):
             )
             self.chat_history.append(serialize_chat_message(message))
             self.log_debug(f"Added {role} message: {content[:100]}...")
-        except Exception as e:
-            self.log_error(f"Error adding message: {e!s}")
+        except ValidationError as e:
+            self.log_error(f"Validation error adding message: {e!s}")
+        except (TypeError, ValueError) as e:
+            self.log_error(f"Serialization error adding message: {e!s}")
 
-    @classmethod
-    def set_current_message(cls, message: str) -> EventSpec:
+    @rx.event
+    def set_current_message(self, message: str) -> EventSpec:
         """Set the current message being typed."""
         return rx.set_value("current_message", message)
 
-    @classmethod
-    def submit_chat_message(cls) -> EventSpec:
-        """Handle chat message submission with debouncing and validation."""
+    @rx.event
+    def submit_chat_message(self) -> EventSpec:
+        """Add user message, set flags, and initiate AI response."""
+        return rx.set_value("current_message", "")
 
-        @rx.event
-        def handler() -> None:
-            try:
-                if cls.processing:
-                    return
-
-                current_msg = getattr(cls, "current_message", "")
-                if isinstance(current_msg, rx.Var):
-                    return
-
-                message_to_send = current_msg.strip()
-                if not message_to_send:
-                    cls.current_message = ""
-                    return
-
-                now = time.time()
-                if now - cls.send_debounce_time < 0.3:
-                    return
-
-                cls.send_debounce_time = now
-                cls.current_message = ""
-                cls.add_message("user", message_to_send)
-                cls.processing = True
-                cls.show_typing_indicator = True
-
-                # Process AI response synchronously for now to fix UI sync
-                # return cls._process_ai_response_sync(message_to_send)
-
-            except Exception as e:
-                cls.processing = False
-                cls.show_typing_indicator = False
-                cls.log_error(f"Error in handle_chat_submit: {e!s}")
-                msg = f"❌ Error processing message: {e!s}"
-                cls.add_message("assistant", msg)
-
-        return handler
-
-    @classmethod
-    def clear_chat_history(cls):
+    @rx.event
+    def clear_chat_history(self) -> EventSpec:
         """Empty the chat history and clear the current message."""
         return rx.set_value("chat_history", [])
 
@@ -104,7 +72,6 @@ class ChatState(DebugState):
             if not questions:
                 return
 
-            # Add individual question messages to chat for approval UI
             for question in questions:
                 question_data = {
                     "id": question.id,
@@ -135,6 +102,7 @@ class ChatState(DebugState):
 
             self.log_info(f"Added {len(questions)!s} questions to chat")
             self._trigger_ui_refresh()
-
-        except Exception as e:
-            self.log_error(f"Error adding questions to chat: {e!s}")
+        except ValidationError as e:
+            self.log_error(f"Validation error adding questions to chat: {e!s}")
+        except (TypeError, ValueError) as e:
+            self.log_error(f"Serialization error adding questions to chat: {e!s}")

@@ -1,6 +1,7 @@
 from .app_state import AppState
 from .chat_state import ChatState
 from .debug_state import DebugLog, DebugState
+from .question_generation_state import QuestionGenerationState
 
 # This will make all models available when importing from app.models
-__all__ = ["AppState", "ChatState", "DebugLog", "DebugState"]
+__all__ = ["AppState", "ChatState", "DebugLog", "DebugState", "QuestionGenerationState"]

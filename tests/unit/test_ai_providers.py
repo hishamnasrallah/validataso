@@ -9,15 +9,15 @@ logger = logging.getLogger(__name__)
 
 
 class TestAIProviderSelection:
-    """Test AI provider and model selection functionality"""
+    """Test AI provider and model selection functionality."""
 
     @pytest.fixture
-    def app_state(self):
-        """Create a fresh AppState instance for each test"""
+    def app_state(self) -> AppState:
+        """Create AppState instance for testing."""
         return AppState()
 
-    def test_initial_ai_provider_state(self, app_state):
-        """Test 001: Initial AI provider configuration"""
+    def test_initial_ai_provider_state(self, app_state: AppState) -> None:
+        """Test initial AI provider configuration."""
         assert app_state.current_ai_provider == "ollama"
         assert app_state.current_model == "deepseek-r1:latest"
         assert app_state.model_selector_open == False
@@ -445,7 +445,7 @@ class TestAIServiceErrorHandling:
         logger.info("✅ Test 039 passed")
 
     @patch("requests.post")
-    def test_call_custom_api_with_auth(self, mock_post, app_state):
+    def test_call_custom_api_with_auth(self, mock_post, app_state: AppState):
         """Test 040: Call custom API with authentication"""
         mock_response = Mock()
         mock_response.raise_for_status.return_value = None
