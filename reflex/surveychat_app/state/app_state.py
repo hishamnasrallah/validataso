@@ -18,7 +18,7 @@ from typing import Any, Dict, List, Optional
 from urllib.parse import urlencode
 
 import reflex as rx
-from reflex.event import PointerEventInfo
+from reflex.event import EventSpec, PointerEventInfo
 import requests
 from authlib.common.security import generate_token
 from pydantic import BaseModel
@@ -26,12 +26,12 @@ from pydantic import BaseModel
 from surveychat_app.core.config import settings
 from surveychat_app.db.session import init_db
 from surveychat_app.models import ChatMessage, Survey, SurveyQuestion
-from surveychat_app.state.chat_state import ChatState
-from surveychat_app.state.debug_state import DebugState
-from surveychat_app.state.question_generation_state import QuestionGenerationState
+from surveychat_app.state.debug_state import DebugLog
 
 logger = logging.getLogger(__name__)
 
+
+MAX_LOG_ENTRIES = 5
 
 # API configuration
 API_URL: str = "http://137.184.43.233:8000/api"  # Updated to match production IP
@@ -46,8 +46,11 @@ except AttributeError:
         pass
 
 
-class AppState(_StateBase, ChatState, DebugState, QuestionGenerationState):
+class AppState(_StateBase):
     """Main application state combining all functionality."""
+
+    # Navigation
+    current_survey_tab: str = "questions"  # questions, settings, preview, share
 
     # API configuration
     API_URL: str = os.getenv("API_URL", "http://137.184.43.233:8000/api/v1")
@@ -71,7 +74,6 @@ class AppState(_StateBase, ChatState, DebugState, QuestionGenerationState):
 
     # Survey Builder UI state
     share_section_expanded: bool = False
-    current_survey_tab: str = "questions"  # questions, settings, preview, share
 
     # Survey management
     current_survey: Survey = Survey()
@@ -161,6 +163,64 @@ class AppState(_StateBase, ChatState, DebugState, QuestionGenerationState):
     status_message: str = "Initialized"
     _state_version: int = 0
 
+    debug_logs: list[DebugLog] = []
+    show_debug: bool = False
+
+    # Base logging functions
+    def log_debug(self, message: str, data: dict | None = None) -> None:
+        """Add debug log entry."""
+        # Initialize debug_logs if None
+        if self.debug_logs is None:
+            self.debug_logs = []
+
+        timestamp = datetime.datetime.now(tz=datetime.UTC).strftime("%H:%M:%S.%f")[:-3]
+        log_entry = DebugLog(timestamp=timestamp, message=f"DEBUG: {message}", data=data)
+        self.debug_logs.append(log_entry)
+
+        if len(self.debug_logs) > MAX_LOG_ENTRIES:
+            self.debug_logs = self.debug_logs[-MAX_LOG_ENTRIES:]
+
+    def log_info(self, message: str, data: dict | None = None) -> None:
+        """Add info log entry."""
+        # Initialize debug_logs if None
+        if self.debug_logs is None:
+            self.debug_logs = []
+
+        timestamp = datetime.datetime.now(tz=datetime.UTC).strftime("%H:%M:%S.%f")[:-3]
+        log_entry = DebugLog(timestamp=timestamp, message=f"INFO: {message}", data=data)
+        self.debug_logs.append(log_entry)
+
+        if len(self.debug_logs) > MAX_LOG_ENTRIES:
+            self.debug_logs = self.debug_logs[-MAX_LOG_ENTRIES:]
+
+    def log_error(self, message: str, data: dict | None = None) -> None:
+        """Add error log entry."""
+        # Initialize debug_logs if None
+        if self.debug_logs is None:
+            self.debug_logs = []
+
+        timestamp = datetime.datetime.now(tz=datetime.UTC).strftime("%H:%M:%S.%f")[:-3]
+        log_entry = DebugLog(timestamp=timestamp, message=f"ERROR: {message}", data=data)
+        self.debug_logs.append(log_entry)
+
+        # Keep only last 50 logs
+        if len(self.debug_logs) > MAX_LOG_ENTRIES:
+            self.debug_logs = self.debug_logs[-MAX_LOG_ENTRIES:]
+
+    def log_warning(self, message: str, data: dict | None = None) -> None:
+        """Add warning log entry."""
+        # Initialize debug_logs if None
+        if self.debug_logs is None:
+            self.debug_logs = []
+
+        timestamp = datetime.datetime.now(tz=datetime.UTC).strftime("%H:%M:%S.%f")[:-3]
+        log_entry = DebugLog(timestamp=timestamp, message=f"WARNING: {message}", data=data)
+        self.debug_logs.append(log_entry)
+
+        # Keep only last 50 logs
+        if len(self.debug_logs) > MAX_LOG_ENTRIES:
+            self.debug_logs = self.debug_logs[-MAX_LOG_ENTRIES:]
+
     def _trigger_ui_refresh(self) -> None:
         """Force UI refresh by updating counter - fixes background thread sync issue."""
         try:
@@ -169,7 +229,7 @@ class AppState(_StateBase, ChatState, DebugState, QuestionGenerationState):
             # Don't assign to self._trigger_ui_refresh as it overwrites the method
             self.log_debug(f"UI refresh triggered (counter: {self.ui_refresh_counter})")
         except Exception as e:
-            self.log_error(f"UI refresh trigger failed: {e | str}")
+            self.log_error(f"UI refresh trigger failed: {e!s}")
 
     def _mark_background_processing_start(self) -> None:
         """Mark that background processing has started."""
@@ -190,7 +250,7 @@ class AppState(_StateBase, ChatState, DebugState, QuestionGenerationState):
                 init_db()
 
             # Ensure all questions have conditions initialized
-            self._ensure_questions_have_conditions()
+            self.ensure_questions_have_conditions()
 
             self.status_message = "Application loaded successfully"
             self.log_debug("Application initialized")
@@ -199,32 +259,13 @@ class AppState(_StateBase, ChatState, DebugState, QuestionGenerationState):
             self.log_debug("Initialization failed", {"error": str(e)})
             # Don't fail completely, just log the error
 
-    def _ensure_questions_have_conditions(self) -> None:
-        """Ensure all questions in state have conditions field initialized."""
-        try:
-            # Check survey_questions
-            if self.survey_questions:
-                for question in self.survey_questions:
-                    if not hasattr(question, "conditions") or question.conditions is None:
-                        question.conditions = []
-                        self.log_debug(f"Initialized conditions for question: {question.id}")
-
-            # Check questions in saved surveys
-            if self.saved_surveys:
-                for survey in self.saved_surveys:
-                    if hasattr(survey, "questions") and survey.questions:
-                        for question in survey.questions:
-                            if not hasattr(question, "conditions") or question.conditions is None:
-                                question.conditions = []
-                                self.log_debug(
-                                    f"Initialized conditions for saved survey question: {question.id}"
-                                )
-        except Exception as e:
-            self.log_error(f"Error ensuring questions have conditions: {e | str}")
-
     # Authentication methods
     def _make_api_request(
-        self, method: str, url: str, data: dict = None, json_data: dict = None
+        self,
+        method: str,
+        url: str,
+        data: dict = None,
+        json_data: dict = None,
     ) -> tuple:
         """Make alternative API request using subprocess/curl to bypass requests library issues."""
         try:
@@ -1044,7 +1085,7 @@ class AppState(_StateBase, ChatState, DebugState, QuestionGenerationState):
                     db.close()
 
             # Ensure all loaded questions have conditions initialized
-            self._ensure_questions_have_conditions()
+            self.ensure_questions_have_conditions()
 
         except Exception as e:
             self.log_debug(f"Error loading surveys: {str(e)}")
@@ -1258,89 +1299,6 @@ class AppState(_StateBase, ChatState, DebugState, QuestionGenerationState):
                 self.log_debug(f"Survey with title '{title}' not found")
         except Exception as e:
             self.log_debug(f"Error selecting survey by title: {str(e)}")
-
-    def save_current_survey(self):
-        """Save the current survey to database using direct calls by default, HTTP requests only when explicitly requested"""
-        try:
-            if not self.current_survey.title:
-                self.current_survey.title = f"Survey {len(self.saved_surveys) + 1}"
-
-            if not self.current_survey.id:
-                self.current_survey.id = str(uuid.uuid4())
-                self.current_survey.created_at = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-
-            questions_json = [q.model_dump() for q in self.current_survey.questions]
-
-            survey_data = {
-                "id": self.current_survey.id,
-                "title": self.current_survey.title,
-                "description": self.current_survey.description,
-                "questions": questions_json,
-                "created_at": self.current_survey.created_at,
-            }
-
-            testing_mode = (
-                os.getenv("TESTING", "false").lower() == "true" or "pytest" in sys.modules
-            )
-
-            if testing_mode:
-                self.log_debug("Saving survey via HTTP requests (testing mode)")
-                try:
-                    import requests
-
-                    if any(s.id == self.current_survey.id for s in self.saved_surveys):
-                        # Update existing survey
-                        response = requests.put(
-                            f"{self.API_URL}/surveys/{self.current_survey.id}",
-                            json=survey_data,
-                            headers=self.get_auth_headers(),
-                            timeout=10,
-                        )
-                    else:
-                        # Create new survey
-                        response = requests.post(
-                            f"{self.API_URL}/surveys",
-                            json=survey_data,
-                            headers=self.get_auth_headers(),
-                            timeout=10,
-                        )
-
-                    response.raise_for_status()
-
-                    # Update local state
-                    if not any(s.id == self.current_survey.id for s in self.saved_surveys):
-                        self.saved_surveys.append(self.current_survey)
-
-                    self.log_debug(f"Survey {self.current_survey.id} saved via HTTP")
-
-                except Exception as e:
-                    self.log_error(f"Error saving survey via HTTP: {str(e)}")
-            else:
-                # Use direct database calls
-                from surveychat_app.db.session import get_db
-                from surveychat_app.services import survey_service
-
-                db = next(get_db())
-
-                try:
-                    user = self.get_user_from_token()
-                    if user and user.id:
-                        survey_service.save_survey(db, user.id, survey_data)
-
-                        # Update local state
-                        if not any(s.id == self.current_survey.id for s in self.saved_surveys):
-                            self.saved_surveys.append(self.current_survey)
-                        else:  # update existing
-                            for i, s in enumerate(self.saved_surveys):
-                                if s.id == self.current_survey.id:
-                                    self.saved_surveys[i] = self.current_survey
-                                    break
-
-                        self.log_debug(f"Survey {self.current_survey.id} saved via direct call")
-                finally:
-                    db.close()
-        except Exception as e:
-            self.log_error(f"Error saving survey: {str(e)}")
 
     def publish_survey(self):
         """Publish the current survey to make it live"""
@@ -1906,179 +1864,6 @@ class AppState(_StateBase, ChatState, DebugState, QuestionGenerationState):
             issues.append(f"Validation error: {str(e)}")
 
         return issues
-
-    @rx.var
-    def get_approval_status(self) -> dict[str, str]:
-        """Get approval status map per question ID."""
-
-        result = {}
-
-        try:
-            for qid, status in self.question_approvals.items():
-                if status is True:
-                    result[qid] = "approved"
-                elif status is False:
-                    result[qid] = "rejected"
-                else:
-                    result[qid] = "pending"
-            return result
-
-        except Exception as e:
-            msg = f"Failed to get approval status: {e | str}"
-            self.log_error(msg)
-            return "pending"
-
-    def approve_question(self, question_id: str):
-        """Approve a specific question"""
-        try:
-            # Initialize question_approvals if None
-            if self.question_approvals is None:
-                self.question_approvals = {}
-
-            self.question_approvals[question_id] = True
-            self.log_info(f"Question approved: {question_id}")
-            self.set_status_message("Question approved!")
-
-        except Exception as e:
-            error_msg = f"Failed to approve question: {str(e)}"
-            self.set_status_message(error_msg)
-            self.log_error(error_msg)
-
-    def reject_question(self, question_id: str):
-        """Reject a specific question"""
-        try:
-            # Initialize question_approvals if None
-            if self.question_approvals is None:
-                self.question_approvals = {}
-
-            # Mark as rejected
-            self.question_approvals[question_id] = False
-            self.rejected_questions_count += 1
-
-            self.log_info(f"Question rejected: {question_id}")
-            self.status_message = "❌ Question rejected!"
-            self._trigger_ui_refresh()
-
-        except Exception as e:
-            error_msg = f"Failed to reject question: {str(e)}"
-            self.status_message = error_msg
-            self.log_error(error_msg)
-
-    def approve_all_questions(self):
-        """Approve all pending questions and add them to the survey"""
-        try:
-            if not self.pending_questions_batch:
-                self.log_warning("No pending questions to approve")
-                self.status_message = "No pending questions to approve"
-                return
-
-            approved_count = 0
-            # Process each pending question
-            for question_data in self.pending_questions_batch[
-                :
-            ]:  # Copy list to avoid modification during iteration
-                try:
-                    # Convert to Question object and add to survey
-                    from surveychat_app.models.question import Question
-
-                    new_question = Question(
-                        id=question_data.get("id", ""),
-                        question_text=question_data.get("question_text", ""),
-                        question_type=question_data.get("question_type", "text"),
-                        required=question_data.get("required", False),
-                        description=question_data.get("description", ""),
-                        options=question_data.get("options", []),
-                        min_value=question_data.get("min_value"),
-                        max_value=question_data.get("max_value"),
-                        ordinal=len(self.survey_questions) + 1,
-                    )
-
-                    # Add to survey questions
-                    self.survey_questions.append(new_question)
-
-                    # Track approval
-                    self.question_approvals[question_data.get("id", "")] = True
-                    approved_count += 1
-
-                except Exception as e:
-                    self.log_error(
-                        f"Error approving question {question_data.get('question_text', '')}: {str(e)}"
-                    )
-
-            # Clear pending questions after approval
-            self.pending_questions_batch = []
-            self.approved_questions_count += approved_count
-
-            self.log_info(f"Approved {approved_count} questions")
-            self.status_message = f"✅ Approved {approved_count} questions!"
-            self._trigger_ui_refresh()
-
-        except Exception as e:
-            error_msg = f"Failed to approve all questions: {str(e)}"
-            self.status_message = error_msg
-            self.log_error(error_msg)
-
-    def reject_all_questions(self):
-        """Reject all pending questions"""
-        try:
-            if not self.pending_questions_batch:
-                self.log_warning("No pending questions to reject")
-                self.status_message = "No pending questions to reject"
-                return
-
-            rejected_count = len(self.pending_questions_batch)
-
-            # Mark all as rejected
-            for question_data in self.pending_questions_batch:
-                question_id = question_data.get("id", "")
-                if question_id:
-                    self.question_approvals[question_id] = False
-
-            # Clear pending questions
-            self.pending_questions_batch = []
-            self.rejected_questions_count += rejected_count
-
-            self.log_info(f"Rejected {rejected_count} questions")
-            self.status_message = f"❌ Rejected {rejected_count} questions"
-            self._trigger_ui_refresh()
-
-        except Exception as e:
-            error_msg = f"Failed to reject all questions: {str(e)}"
-            self.status_message = error_msg
-            self.log_error(error_msg)
-
-    def remove_rejected_questions(self):
-        """Remove all rejected questions from pending batch"""
-        try:
-            if not self.pending_questions_batch:
-                self.log_warning("No pending questions to remove")
-                self.status_message = "No pending questions to remove"
-                return
-
-            initial_count = len(self.pending_questions_batch)
-
-            # Filter out rejected questions
-            self.pending_questions_batch = [
-                question
-                for question in self.pending_questions_batch
-                if self.question_approvals.get(question.get("id", ""), None) != False
-            ]
-
-            removed_count = initial_count - len(self.pending_questions_batch)
-
-            self.log_info(f"Removed {removed_count} rejected questions")
-            self.status_message = f"🗑️ Removed {removed_count} rejected questions"
-            self._trigger_ui_refresh()
-
-        except Exception as e:
-            error_msg = f"Failed to remove rejected questions: {str(e)}"
-            self.status_message = error_msg
-            self.log_error(error_msg)
-
-    def handle_keyup(self, key: str):
-        """Handle keyboard events in the chat interface"""
-        if key == "Enter" and not self.processing:
-            return AppState.handle_chat_submit
 
     def _process_ai_response_sync(self, message: str):
         """Process AI response synchronously to ensure proper state updates"""

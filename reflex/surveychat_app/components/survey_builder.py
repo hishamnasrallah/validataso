@@ -1,7 +1,9 @@
+"""Components for the Survey builder in reflex."""
+
 import reflex as rx
 
 from surveychat_app.models import SurveyQuestion
-from surveychat_app.state import AppState
+from surveychat_app.state import AppState, QuestionGenerationState
 
 
 def survey_builder() -> rx.Component:
@@ -17,7 +19,11 @@ def survey_builder() -> rx.Component:
                 rx.cond(
                     AppState.current_survey_tab == "settings",
                     settings_tab(),
-                    rx.cond(AppState.current_survey_tab == "preview", preview_tab(), share_tab()),
+                    rx.cond(
+                        AppState.current_survey_tab == "preview",
+                        preview_tab(),
+                        share_tab(),
+                    ),
                 ),
             ),
             flex="1",
@@ -47,7 +53,7 @@ def top_bar() -> rx.Component:
                     rx.button(
                         rx.icon("save", size=14),
                         "Save",
-                        on_click=AppState.save_current_survey,
+                        on_click=QuestionGenerationState.save_current_survey,
                         variant="outline",
                         size="2",
                         color_scheme="blue",
@@ -55,8 +61,12 @@ def top_bar() -> rx.Component:
                     rx.button(
                         rx.icon("share-2", size=14),
                         "Share",
-                        on_click=AppState.toggle_share_section,
-                        variant=rx.cond(AppState.share_section_expanded, "solid", "outline"),
+                        on_click=QuestionGenerationState.toggle_share_section,
+                        variant=rx.cond(
+                            QuestionGenerationState.share_section_expanded,
+                            "solid",
+                            "outline",
+                        ),
                         size="2",
                         color_scheme="green",
                     ),
@@ -72,7 +82,7 @@ def top_bar() -> rx.Component:
         ),
         # Expandable share section
         rx.cond(
-            AppState.share_section_expanded,
+            QuestionGenerationState.share_section_expanded,
             share_section(),
             rx.fragment(),
         ),
@@ -92,7 +102,7 @@ def tab_button(label: str, tab_id: str, icon: str) -> rx.Component:
             spacing="2",
             align_items="center",
         ),
-        on_click=lambda: AppState.set_survey_tab(tab_id),
+        on_click=lambda: QuestionGenerationState.set_survey_tab(tab_id),
         variant=rx.cond(is_active, "solid", "ghost"),
         color_scheme=rx.cond(is_active, "blue", "gray"),
         size="2",
@@ -106,7 +116,7 @@ def share_section() -> rx.Component:
         rx.vstack(
             rx.heading("Share Survey", size="3", margin_bottom="0.5rem"),
             rx.cond(
-                AppState.current_survey.is_published,
+                QuestionGenerationState.current_survey.is_published,
                 # Published survey sharing options
                 rx.vstack(
                     rx.hstack(
@@ -117,15 +127,15 @@ def share_section() -> rx.Component:
                     ),
                     rx.hstack(
                         rx.input(
-                            value=f"https://yourdomain.com/survey/{AppState.current_survey.id}",
+                            value=f"https://yourdomain.com/survey/{QuestionGenerationState.current_survey.id}",
                             is_read_only=True,
                             size="2",
                             flex="1",
                         ),
                         rx.button(
                             rx.icon("copy", size=14),
-                            on_click=lambda: AppState.copy_to_clipboard(
-                                f"https://yourdomain.com/survey/{AppState.current_survey.id}",
+                            on_click=lambda: QuestionGenerationState.copy_to_clipboard(
+                                f"https://yourdomain.com/survey/{QuestionGenerationState.current_survey.id}",
                             ),
                             size="2",
                             variant="outline",
@@ -137,7 +147,7 @@ def share_section() -> rx.Component:
                         rx.button(
                             rx.icon("eye-off", size=14),
                             "Unpublish",
-                            on_click=AppState.unpublish_survey,
+                            on_click=QuestionGenerationState.unpublish_survey,
                             color_scheme="orange",
                             variant="outline",
                             size="2",
@@ -169,7 +179,7 @@ def share_section() -> rx.Component:
                     rx.button(
                         rx.icon("globe", size=14),
                         "Publish Survey",
-                        on_click=AppState.publish_survey,
+                        on_click=QuestionGenerationState.publish_survey,
                         color_scheme="green",
                         size="2",
                     ),
@@ -192,20 +202,23 @@ def questions_tab() -> rx.Component:
     return rx.vstack(
         # Pending questions approval section (if any)
         rx.cond(
-            len(AppState.pending_questions_batch) > 0,
+            len(QuestionGenerationState.pending_questions_batch) > 0,
             pending_questions_section(),
             rx.fragment(),
         ),
         # Questions list or empty state
         rx.cond(
-            len(AppState.survey_questions) > 0,
+            QuestionGenerationState.survey_questions.length() > 0,
             rx.vstack(
                 # Action buttons at the top
                 rx.hstack(
                     rx.button(
                         rx.icon("plus", size=16),
                         "Add Question",
-                        on_click=AppState.add_question,
+                        on_click=QuestionGenerationState.add_question(
+                            question_text="",
+                            question_type="",
+                        ),
                         color_scheme="blue",
                         size="2",
                     ),
@@ -219,7 +232,7 @@ def questions_tab() -> rx.Component:
                     rx.button(
                         rx.icon("trash-2", size=16),
                         "Reset",
-                        on_click=AppState.reset_survey,
+                        on_click=QuestionGenerationState.reset_survey,
                         variant="outline",
                         color_scheme="red",
                         size="2",
@@ -229,7 +242,7 @@ def questions_tab() -> rx.Component:
                 ),
                 # Questions
                 rx.foreach(
-                    iterable=AppState.survey_questions,
+                    iterable=QuestionGenerationState.survey_questions,
                     render_fn=question_editor,
                 ),
                 spacing="2",
@@ -251,7 +264,10 @@ def questions_tab() -> rx.Component:
                         justify="center",
                         cursor="pointer",
                     ),
-                    on_click=AppState.add_question,
+                    on_click=QuestionGenerationState.add_question(
+                        question_text="",
+                        question_type="",
+                    ),
                     background=rx.color("gray", 2),
                     border=f"2px dashed {rx.color('gray', 6)}",
                     border_radius="12px",
@@ -290,7 +306,7 @@ def pending_questions_section() -> rx.Component:
                 rx.icon("bot", size=20, color=rx.color("purple", 11)),
                 rx.heading("AI Generated Questions", size="4", color=rx.color("purple", 11)),
                 rx.badge(
-                    f"{len(AppState.pending_questions_batch)} pending",
+                    f"{len(QuestionGenerationState.pending_questions_batch)} pending",
                     color_scheme="purple",
                     variant="soft",
                 ),
@@ -298,7 +314,7 @@ def pending_questions_section() -> rx.Component:
                 rx.button(
                     rx.icon("x", size=14),
                     "Dismiss All",
-                    on_click=AppState.remove_rejected_questions,
+                    on_click=QuestionGenerationState.remove_rejected_questions,
                     variant="ghost",
                     size="1",
                     color_scheme="gray",
@@ -317,14 +333,14 @@ def pending_questions_section() -> rx.Component:
                 rx.button(
                     rx.icon("check-check", size=16),
                     "Approve All",
-                    on_click=AppState.approve_all_questions,
+                    on_click=QuestionGenerationState.approve_all_questions,
                     color_scheme="green",
                     size="2",
                 ),
                 rx.button(
                     rx.icon("circle-x", size=16),
                     "Reject All",
-                    on_click=AppState.reject_all_questions,
+                    on_click=QuestionGenerationState.reject_all_questions,
                     color_scheme="red",
                     variant="outline",
                     size="2",
@@ -335,9 +351,9 @@ def pending_questions_section() -> rx.Component:
             # Individual pending questions - simplified display
             rx.vstack(
                 rx.cond(
-                    len(AppState.pending_questions_batch) > 0,
+                    len(QuestionGenerationState.pending_questions_batch) > 0,
                     rx.text(
-                        f"Found {len(AppState.pending_questions_batch)} AI-generated questions ready for review.",
+                        f"Found {len(QuestionGenerationState.pending_questions_batch)} AI-generated questions ready for review.",
                         size="2",
                         color=rx.color("gray", 10),
                     ),
@@ -362,7 +378,7 @@ def pending_questions_section() -> rx.Component:
     )
 
 
-def pending_question_card(question_data) -> rx.Component:
+def pending_question_card(question_data: dict) -> rx.Component:
     """Get pending question card with approve/reject buttons."""
     # Ensure question_data is a dictionary and has required fields
     if not isinstance(question_data, dict):
@@ -377,7 +393,7 @@ def pending_question_card(question_data) -> rx.Component:
     if not question_id:
         return rx.fragment()
 
-    approval_status = AppState.get_approval_status(question_id)
+    approval_status = QuestionGenerationState.get_approval_status(question_id)
 
     return rx.card(
         rx.vstack(
@@ -453,7 +469,7 @@ def pending_question_card(question_data) -> rx.Component:
                 rx.button(
                     rx.icon("thumbs-up", size=14),
                     "Approve",
-                    on_click=lambda: AppState.approve_question(question_id),
+                    on_click=lambda: QuestionGenerationState.approve_question(question_id),
                     variant=rx.cond(approval_status == True, "solid", "outline"),
                     color_scheme="green",
                     size="2",
@@ -462,7 +478,7 @@ def pending_question_card(question_data) -> rx.Component:
                 rx.button(
                     rx.icon("thumbs-down", size=14),
                     "Reject",
-                    on_click=lambda: AppState.reject_question(question_id),
+                    on_click=lambda: QuestionGenerationState.reject_question(question_id),
                     variant=rx.cond(approval_status == False, "solid", "outline"),
                     color_scheme="red",
                     size="2",
@@ -516,15 +532,15 @@ def settings_tab() -> rx.Component:
                 rx.text("Basic Information", weight="bold", size="3"),
                 rx.input(
                     placeholder="Survey Title",
-                    value=AppState.current_survey.title,
-                    on_change=AppState.set_survey_title,
+                    value=QuestionGenerationState.current_survey.title,
+                    on_change=QuestionGenerationState.set_survey_title,
                     size="3",
                     width="100%",
                 ),
                 rx.text_area(
                     placeholder="Survey Description",
-                    value=AppState.current_survey.description,
-                    on_change=AppState.set_survey_description,
+                    value=QuestionGenerationState.current_survey.description,
+                    on_change=QuestionGenerationState.set_survey_description,
                     rows="3",
                     width="100%",
                 ),
@@ -536,15 +552,15 @@ def settings_tab() -> rx.Component:
                 rx.text("Welcome Page", weight="bold", size="3"),
                 rx.input(
                     placeholder="Welcome Title",
-                    value=AppState.current_survey.welcome_title,
-                    on_change=AppState.set_survey_welcome_title,
+                    value=QuestionGenerationState.current_survey.welcome_title,
+                    on_change=QuestionGenerationState.set_survey_welcome_title,
                     size="3",
                     width="100%",
                 ),
                 rx.text_area(
                     placeholder="Welcome Message",
-                    value=AppState.current_survey.welcome_message,
-                    on_change=AppState.set_survey_welcome_message,
+                    value=QuestionGenerationState.current_survey.welcome_message,
+                    on_change=QuestionGenerationState.set_survey_welcome_message,
                     rows="4",
                     width="100%",
                 ),
@@ -556,8 +572,8 @@ def settings_tab() -> rx.Component:
                 rx.text("Thank You Page", weight="bold", size="3"),
                 rx.text_area(
                     placeholder="Thank You Message",
-                    value=AppState.current_survey.thank_you_message,
-                    on_change=AppState.set_survey_thank_you_message,
+                    value=QuestionGenerationState.current_survey.thank_you_message,
+                    on_change=QuestionGenerationState.set_survey_thank_you_message,
                     rows="3",
                     width="100%",
                 ),
@@ -580,16 +596,20 @@ def preview_tab() -> rx.Component:
         rx.heading("Survey Preview", size="4", margin_bottom="1rem"),
         rx.box(
             rx.cond(
-                len(AppState.survey_questions) > 0,
+                QuestionGenerationState.survey_questions.length() > 0,
                 # Show real survey preview
                 rx.vstack(
                     # Survey header
                     rx.vstack(
-                        rx.heading(AppState.current_survey.title, size="5", text_align="center"),
+                        rx.heading(
+                            QuestionGenerationState.current_survey.title,
+                            size="5",
+                            text_align="center",
+                        ),
                         rx.cond(
-                            AppState.current_survey.description != "",
+                            QuestionGenerationState.current_survey.description != "",
                             rx.text(
-                                AppState.current_survey.description,
+                                QuestionGenerationState.current_survey.description,
                                 size="3",
                                 color=rx.color("gray", 11),
                                 text_align="center",
@@ -597,9 +617,9 @@ def preview_tab() -> rx.Component:
                             rx.fragment(),
                         ),
                         rx.cond(
-                            AppState.current_survey.welcome_message != "",
+                            QuestionGenerationState.current_survey.welcome_message != "",
                             rx.text(
-                                AppState.current_survey.welcome_message,
+                                QuestionGenerationState.current_survey.welcome_message,
                                 size="2",
                                 color=rx.color("gray", 10),
                                 text_align="center",
@@ -616,7 +636,7 @@ def preview_tab() -> rx.Component:
                     # Questions preview
                     rx.vstack(
                         rx.foreach(
-                            iterable=AppState.survey_questions,
+                            iterable=QuestionGenerationState.survey_questions,
                             render_fn=lambda question, idx: preview_question(question, idx + 1),
                         ),
                         spacing="3",
@@ -624,11 +644,11 @@ def preview_tab() -> rx.Component:
                     ),
                     # Thank you message
                     rx.cond(
-                        AppState.current_survey.thank_you_message != "",
+                        QuestionGenerationState.current_survey.thank_you_message != "",
                         rx.box(
                             rx.text("Thank You", size="4", weight="bold", text_align="center"),
                             rx.text(
-                                AppState.current_survey.thank_you_message,
+                                QuestionGenerationState.current_survey.thank_you_message,
                                 size="2",
                                 text_align="center",
                             ),
@@ -745,7 +765,7 @@ def preview_question(question: SurveyQuestion, number: int) -> rx.Component:
 
 
 def share_tab() -> rx.Component:
-    """Share tab content"""
+    """Get share tab content component."""
     return rx.vstack(
         rx.heading("Share Survey", size="4", margin_bottom="1rem"),
         rx.box(
@@ -771,7 +791,7 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                     rx.heading(f"Question {question.ordinal}", size="3", flex="1"),
                     rx.button(
                         "🗑️",
-                        on_click=lambda: AppState.delete_question(question_index),
+                        on_click=lambda: QuestionGenerationState.delete_question(question_index),
                         variant="ghost",
                         color_scheme="red",
                         size="1",
@@ -794,15 +814,16 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                     ),
                     # Show routing badge if question has conditions
                     rx.cond(
-                        (question.conditions != None)
+                        (question.conditions is not None)
                         & (question.conditions != [])
-                        & (len(question.conditions) > 0),
+                        & (question.conditions.length() > 0),
                         rx.badge(
                             rx.icon("git-branch", size=12),
                             rx.cond(
-                                (question.conditions != None) & (len(question.conditions) == 1),
+                                (question.conditions is not None)
+                                & (question.conditions.length() == 1),
                                 "1 routing rule",
-                                f"{rx.cond(question.conditions != None, len(question.conditions), 0)} routing rules",
+                                f"{rx.cond(question.conditions is not None, question.conditions.length(), 0)} routing rules",
                             ),
                             color_scheme="purple",
                             size="1",
@@ -823,14 +844,20 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                     placeholder="Question text...",
                     rows="2",
                     width="100%",
-                    on_blur=lambda text: AppState.update_question_text(question_index, text),
+                    on_blur=lambda text: QuestionGenerationState.update_question_text(
+                        question_index,
+                        text,
+                    ),
                 ),
                 # Description/help text
                 rx.input(
                     value=question.description,
                     placeholder="Description or help text (optional)",
                     width="100%",
-                    on_blur=lambda desc: AppState.update_question_description(question_index, desc),
+                    on_blur=lambda desc: QuestionGenerationState.update_question_description(
+                        question_index,
+                        desc,
+                    ),
                 ),
                 # Question type and settings
                 rx.vstack(
@@ -839,7 +866,7 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                         value=question.question_type,
                         placeholder="Question type",
                         width="100%",
-                        on_change=lambda qtype: AppState.update_question_type(
+                        on_change=lambda qtype: QuestionGenerationState.update_question_type(
                             question_index,
                             qtype,
                         ),
@@ -847,7 +874,7 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                     rx.checkbox(
                         "Required",
                         checked=question.required,
-                        on_change=lambda checked: AppState.update_question_required(
+                        on_change=lambda checked: QuestionGenerationState.update_question_required(
                             question_index,
                             checked,
                         ),
@@ -862,7 +889,7 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                     rx.vstack(
                         rx.text("Multiple Choice Options:", weight="bold", size="2"),
                         rx.cond(
-                            len(question.options) > 0,
+                            question.options.length() > 0,
                             rx.vstack(
                                 rx.foreach(
                                     iterable=question.options,
@@ -878,7 +905,7 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                         ),
                         rx.button(
                             "➕ Add Option",
-                            on_click=lambda: AppState.add_question_option(
+                            on_click=lambda: QuestionGenerationState.add_question_option(
                                 question_index,
                                 "New option",
                             ),
@@ -902,7 +929,7 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                                     placeholder="1",
                                     width="60px",
                                     type="number",
-                                    on_blur=lambda val: AppState.handle_number_input(
+                                    on_blur=lambda val: QuestionGenerationState.handle_number_input(
                                         question_index,
                                         val,
                                         "min_value",
@@ -919,7 +946,7 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                                     placeholder="5",
                                     width="60px",
                                     type="number",
-                                    on_blur=lambda val: AppState.handle_number_input(
+                                    on_blur=lambda val: QuestionGenerationState.handle_number_input(
                                         question_index,
                                         val,
                                         "max_value",
@@ -938,9 +965,9 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                 ),
                 # Question routing logic section
                 rx.cond(
-                    (question.conditions != None)
+                    (question.conditions is not None)
                     & (question.conditions != [])
-                    & (len(question.conditions) > 0),
+                    & (question.conditions.length() > 0),
                     rx.vstack(
                         rx.text(
                             "Conditional Navigation",
@@ -951,7 +978,7 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                         rx.vstack(
                             rx.foreach(
                                 iterable=rx.cond(
-                                    question.conditions != None,
+                                    question.conditions is not None,
                                     question.conditions,
                                     [],
                                 ),
@@ -977,7 +1004,7 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                 rx.button(
                     rx.icon("plus", size=14),
                     "Add Routing Rule",
-                    on_click=AppState.add_routing_condition(question_index),
+                    on_click=QuestionGenerationState.add_routing_condition(question_index),
                     variant="outline",
                     size="1",
                     color_scheme="purple",
@@ -1001,7 +1028,7 @@ def routing_condition_display(
     question_index: int,
     condition_index: int,
 ) -> rx.Component:
-    """Display a routing condition in a readable format"""
+    """Display a routing condition in a readable format."""
     return rx.box(
         rx.hstack(
             # Condition summary
@@ -1037,7 +1064,7 @@ def routing_condition_display(
             rx.hstack(
                 rx.button(
                     rx.icon("pencil", size=12),
-                    on_click=lambda: AppState.update_routing_condition_trigger(
+                    on_click=lambda: QuestionGenerationState.update_routing_condition_trigger(
                         question_index,
                         condition_index,
                         "",
@@ -1048,7 +1075,7 @@ def routing_condition_display(
                 ),
                 rx.button(
                     rx.icon("trash-2", size=12),
-                    on_click=lambda: AppState.delete_routing_condition(
+                    on_click=lambda: QuestionGenerationState.delete_routing_condition(
                         question_index,
                         condition_index,
                     ),
@@ -1092,14 +1119,14 @@ def option_editor(option: str, question_index: int) -> rx.Component:
     )
 
 
-def save_survey():
+def save_survey() -> rx.Component:
     """Save survey to API."""
     # This would call the API to save the survey
     # For now, just show a success message
     return rx.toast.success("Survey saved successfully!")
 
 
-def export_survey():
+def export_survey() -> rx.Component:
     """Export survey as JSON."""
     # This would trigger a download of the survey JSON
     # For now, just show the JSON in a modal or toast
