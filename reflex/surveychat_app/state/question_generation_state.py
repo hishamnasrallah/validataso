@@ -11,7 +11,7 @@ from typing import ClassVar
 
 import reflex as rx
 import requests
-from reflex.event import EventSpec, PointerEventInfo
+from reflex.event import EventSpec
 
 from surveychat_app.db.session import get_db
 from surveychat_app.models import Survey, SurveyQuestion

@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 
 class TestUIStateSynchronization:
-    """Test UI state synchronization issues with background threads"""
+    """Test UI state synchronization issues with background threads."""
 
     @pytest.fixture
     def app_state(self):

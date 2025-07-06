@@ -1,138 +1,141 @@
 import logging
 import threading
 import time
+import uuid
 from unittest.mock import patch
 
 import pytest
-from surveychat_app.models import SurveyQuestion
-from surveychat_app.state import AppState
+from surveychat_app.models import Survey, SurveyQuestion
+from surveychat_app.state import AppState, ChatState, QuestionGenerationState
 
 logger = logging.getLogger(__name__)
 
 
 class TestUIRefreshFixVerification:
-    """Test that the UI refresh fix works correctly"""
+    """Test that the UI refresh fix works correctly."""
 
     @pytest.fixture
-    def app_state(self):
-        """Create a fresh AppState instance for each test with proper isolation"""
-        from surveychat_app.state import Survey
+    def app_state(self) -> AppState:
+        """Create a fresh AppState instance for each test with proper isolation."""
+        return ChatState()
 
-        state = AppState()
-        # Clear any existing state to ensure test isolation
-        state.chat_history = []
-        state.survey_questions = []
-        state.ui_refresh_counter = 0
-        state._background_processing_complete = False
-        state.processing = False
-        state.show_typing_indicator = False
-        state.current_survey = Survey()  # Create a fresh Survey instance
-        return state
+    @pytest.fixture
+    def chat_state(self) -> ChatState:
+        """Create a fresh ChatState instance for each test with proper isolation."""
+        return ChatState()
 
-    def test_ui_refresh_counter_increments(self, app_state):
-        """Test 001: UI refresh counter increments when triggered"""
+    @pytest.fixture
+    def question_generation_state(self) -> QuestionGenerationState:
+        """Create a fresh QuestionGenerationState instance."""
+        return QuestionGenerationState()
+
+    def test_ui_refresh_counter_increments(self, app_state: AppState) -> None:
+        """Test UI refresh counter increments when triggered."""
         initial_counter = app_state.ui_refresh_counter
 
         app_state._trigger_ui_refresh()
 
         assert app_state.ui_refresh_counter == initial_counter + 1
-        assert app_state._background_processing_complete == True
+        assert app_state._background_processing_complete
         logger.info("✅ Test 001 passed - UI refresh counter increments")
 
-    def test_background_processing_markers(self, app_state):
-        """Test 002: Background processing markers work correctly"""
+    def test_background_processing_markers(self, app_state: AppState) -> None:
+        """Test if background processing markers work correctly."""
         # Start processing
         app_state._mark_background_processing_start()
-        assert app_state._background_processing_complete == False
+        assert not app_state._background_processing_complete
 
         # Complete processing
         initial_counter = app_state.ui_refresh_counter
         app_state._mark_background_processing_complete()
 
-        assert app_state._background_processing_complete == True
+        assert app_state._background_processing_complete
         assert app_state.ui_refresh_counter == initial_counter + 1
         logger.info("✅ Test 002 passed - Background processing markers work")
 
-    def test_add_message_triggers_ui_refresh(self, app_state):
-        """Test 003: Adding messages triggers UI refresh"""
-        initial_counter = app_state.ui_refresh_counter
+    def test_add_message_triggers_ui_refresh(self, chat_state: ChatState) -> None:
+        """Test if adding messages triggers UI refresh."""
+        initial_counter = chat_state.ui_refresh_counter
 
-        app_state.add_message("user", "Test message")
+        chat_state.add_message("user", "Test message")
 
-        assert app_state.ui_refresh_counter == initial_counter + 1
-        assert len(app_state.chat_history) == 1
-        assert app_state.chat_history[0].content == "Test message"
+        assert chat_state.ui_refresh_counter == initial_counter + 1
+        assert len(chat_state.chat_history) == 1
+        assert chat_state.chat_history[0].content == "Test message"
         logger.info("✅ Test 003 passed - Add message triggers UI refresh")
 
-    def test_typing_messages_dont_trigger_refresh(self, app_state):
-        """Test 004: Typing messages don't trigger unnecessary refresh"""
-        initial_counter = app_state.ui_refresh_counter
+    def test_typing_messages_dont_trigger_refresh(self, chat_state: ChatState) -> None:
+        """Test if typing messages don't trigger unnecessary refresh."""
+        initial_counter = chat_state.ui_refresh_counter
 
-        app_state.add_message("assistant", "✨", "typing")
+        chat_state.add_message("assistant", "✨", "typing")
 
         # Typing messages shouldn't trigger refresh
-        assert app_state.ui_refresh_counter == initial_counter
-        assert len(app_state.chat_history) == 1
+        assert chat_state.ui_refresh_counter == initial_counter
+        assert len(chat_state.chat_history) == 1
         logger.info("✅ Test 004 passed - Typing messages don't trigger refresh")
 
     @patch("surveychat_app.state.AppState.call_ai_service")
-    def test_async_chat_processing_triggers_refresh(self, mock_ai, app_state):
-        """Test 005: Async chat processing triggers UI refresh"""
+    def test_async_chat_processing_triggers_refresh(self, mock_ai, chat_state: ChatState) -> None:
+        """Test if async chat processing triggers UI refresh."""
         test_message = "Test async refresh"
         mock_ai.return_value = "AI response with refresh"
 
-        initial_counter = app_state.ui_refresh_counter
+        initial_counter = chat_state.ui_refresh_counter
 
-        app_state.current_message = test_message
-        app_state.handle_chat_submit()
+        chat_state.current_message = test_message
+        chat_state.handle_chat_submit()
 
         # Should trigger refresh immediately for typing indicator
-        assert app_state.ui_refresh_counter > initial_counter
+        assert chat_state.ui_refresh_counter > initial_counter
 
         # Wait for background processing
         time.sleep(0.3)
 
         # Should have triggered multiple refreshes
-        assert app_state.ui_refresh_counter >= initial_counter + 2  # At least typing + completion
-        assert app_state._background_processing_complete == True
+        assert chat_state.ui_refresh_counter >= initial_counter + 2  # At least typing + completion
+        assert chat_state._background_processing_complete == True
 
         # Should have user message and AI response
-        user_messages = [msg for msg in app_state.chat_history if msg.role == "user"]
+        user_messages = [msg for msg in chat_state.chat_history if msg.role == "user"]
         assistant_messages = [
             msg
-            for msg in app_state.chat_history
+            for msg in chat_state.chat_history
             if msg.role == "assistant" and msg.message_type == "text"
         ]
 
         assert len(user_messages) >= 1
         assert len(assistant_messages) >= 1
-        assert app_state.processing == False
+        assert chat_state.processing == False
 
         logger.info("✅ Test 005 passed - Async chat processing triggers refresh")
 
     @patch("surveychat_app.state.AppState.call_ai_service")
-    def test_survey_generation_triggers_refresh(self, mock_ai, app_state):
-        """Test 006: Survey generation triggers UI refresh"""
+    def test_survey_generation_triggers_refresh(
+        self,
+        mock_ai,
+        chat_state: ChatState,
+        question_generation_state: QuestionGenerationState,
+    ) -> None:
+        """Test if survey generation triggers UI refresh."""
         survey_prompt = "create survey about user feedback"
         mock_ai.return_value = "Creating user feedback survey"
 
-        initial_counter = app_state.ui_refresh_counter
-        initial_questions = len(app_state.survey_questions)
+        initial_counter = question_generation_state.ui_refresh_counter
+        initial_questions = len(question_generation_state.survey_questions)
 
         # Instead of relying on async generation, simulate the expected end result
         # This tests the UI refresh behavior without the complexity of AI generation
-        topic = app_state._extract_topic_from_input(survey_prompt)
+        topic = question_generation_state._extract_topic_from_input(survey_prompt)
         assert topic == "user feedback", f"Topic extraction failed: got '{topic}'"
 
         # Directly set up survey to simulate successful generation
-        from surveychat_app.state import Question
-        import uuid
 
-        app_state.current_survey.topic = topic
-        app_state.current_survey.id = str(uuid.uuid4())
+        question_generation_state.current_survey.topic = topic
+        question_generation_state.current_survey.id = str(uuid.uuid4())
 
         mock_questions = [
-            Question(
+            SurveyQuestion(
                 id="q1",
                 question_text="How would you rate our service?",
                 question_type="rating",
@@ -140,29 +143,29 @@ class TestUIRefreshFixVerification:
                 min_value=1,
                 max_value=5,
             ),
-            Question(
+            SurveyQuestion(
                 id="q2", question_text="What feedback do you have?", question_type="text", ordinal=2
             ),
-            Question(
+            SurveyQuestion(
                 id="q3", question_text="Would you recommend us?", question_type="yes_no", ordinal=3
             ),
         ]
-        app_state.survey_questions = mock_questions
+        question_generation_state.survey_questions = mock_questions
 
         # Add questions to chat to simulate the approval interface
-        app_state.add_questions_to_chat(mock_questions)
+        question_generation_state.add_questions_to_chat(mock_questions)
 
         # Should have triggered multiple refreshes during question addition
-        assert app_state.ui_refresh_counter > initial_counter + 2
+        assert question_generation_state.ui_refresh_counter > initial_counter + 2
 
         # Should have generated survey
-        assert app_state.current_survey.topic == "user feedback"
-        assert len(app_state.survey_questions) > initial_questions
+        assert question_generation_state.current_survey.topic == "user feedback"
+        assert len(question_generation_state.survey_questions) > initial_questions
 
         # Should have question messages in chat
         question_messages = [
             msg
-            for msg in app_state.chat_history
+            for msg in chat_state.chat_history
             if msg.message_type in ["question", "question_approval"]
         ]
         assert len(question_messages) > 0
@@ -221,8 +224,8 @@ class TestUIRefreshFixVerification:
 
         logger.info("✅ Test 008 passed - Error handling triggers refresh")
 
-    def test_multiple_rapid_refreshes(self, app_state):
-        """Test 009: Multiple rapid UI refreshes work correctly"""
+    def test_multiple_rapid_refreshes(self, app_state: AppState) -> None:
+        """Test multiple rapid UI refreshes work correctly."""
         initial_counter = app_state.ui_refresh_counter
 
         # Trigger multiple rapid refreshes
@@ -233,8 +236,8 @@ class TestUIRefreshFixVerification:
 
         logger.info("✅ Test 009 passed - Multiple rapid refreshes work")
 
-    def test_refresh_during_concurrent_operations(self, app_state):
-        """Test 010: UI refresh works during concurrent operations"""
+    def test_refresh_during_concurrent_operations(self, app_state: AppState) -> None:
+        """Test UI refresh works during concurrent operations."""
         initial_counter = app_state.ui_refresh_counter
         initial_message_count = len(app_state.chat_history)
 
@@ -263,96 +266,93 @@ class TestUIRefreshFixVerification:
 
 
 class TestUIRefreshIntegration:
-    """Test UI refresh integration with existing functionality"""
+    """Test UI refresh integration with existing functionality."""
 
     @pytest.fixture
-    def app_state(self):
-        """Create a fresh AppState instance for each test with proper isolation"""
-        from surveychat_app.state import Survey
+    def chat_state(self) -> ChatState:
+        """Create a fresh ChatState instance for each test with proper isolation."""
+        return ChatState()
 
-        state = AppState()
-        # Clear any existing state to ensure test isolation
-        state.chat_history = []
-        state.survey_questions = []
-        state.ui_refresh_counter = 0
-        state._background_processing_complete = False
-        state.processing = False
-        state.show_typing_indicator = False
-        state.current_survey = Survey()  # Create a fresh Survey instance
-        return state
+    @pytest.fixture
+    def question_generation_state(self) -> QuestionGenerationState:
+        """Create a fresh QuestionGenerationState instance."""
+        return QuestionGenerationState()
 
-    def test_ui_refresh_doesnt_break_existing_functionality(self, app_state):
-        """Test 011: UI refresh doesn't break existing functionality"""
+    def test_ui_refresh_doesnt_break_existing_functionality(
+        self,
+        question_generation_state: QuestionGenerationState,
+    ) -> None:
+        """Test if UI refresh doesn't break existing functionality."""
         # Test basic operations still work
-        app_state.add_question("Test question", "text")
-        app_state.navigate_to("responses")
-        app_state.set_ai_provider("openai")
-        app_state.toggle_model_selector()
+        question_generation_state.add_question("Test question", "text")
+        question_generation_state.navigate_to("responses")
+        question_generation_state.set_ai_provider("openai")
+        question_generation_state.toggle_model_selector()
 
         # All operations should complete without error
-        assert len(app_state.survey_questions) == 1
-        assert app_state.current_page == "responses"
-        assert app_state.current_ai_provider == "openai"
+        assert len(question_generation_state.survey_questions) == 1
+        assert question_generation_state.current_page == "responses"
+        assert question_generation_state.current_ai_provider == "openai"
 
         logger.info("✅ Test 011 passed - UI refresh doesn't break functionality")
 
-    def test_refresh_counter_persists_across_operations(self, app_state):
-        """Test 012: Refresh counter persists across operations"""
-        initial_counter = app_state.ui_refresh_counter
+    def test_refresh_counter_persists_across_operations(self, chat_state: ChatState) -> None:
+        """Test if refresh counter persists across operations."""
+        initial_counter = chat_state.ui_refresh_counter
 
         # Perform various operations that trigger refresh
-        app_state.add_message("user", "Message 1")
-        app_state.add_message("assistant", "Response 1")
-        app_state._trigger_ui_refresh()
+        chat_state.add_message("user", "Message 1")
+        chat_state.add_message("assistant", "Response 1")
+        chat_state._trigger_ui_refresh()
 
         # Counter should keep incrementing
-        assert app_state.ui_refresh_counter == initial_counter + 3
+        assert chat_state.ui_refresh_counter == initial_counter + 3
 
         # More operations
-        app_state.navigate_to("settings")
-        app_state.add_message("user", "Message 2")
+        chat_state.navigate_to("settings")
+        chat_state.add_message("user", "Message 2")
 
-        assert app_state.ui_refresh_counter == initial_counter + 4
+        assert chat_state.ui_refresh_counter == initial_counter + 4
 
         logger.info("✅ Test 012 passed - Refresh counter persists across operations")
 
     @patch("surveychat_app.state.AppState.call_ai_service")
-    def test_fix_resolves_original_issue(self, mock_ai, app_state):
-        """Test 013: Fix resolves the original UI sync issue"""
+    def test_fix_resolves_original_issue(self, mock_ai, chat_state: ChatState) -> None:
+        """Test fix resolving the original UI sync issue."""
         # This test simulates the original problem scenario
         test_message = "make a survey about pie"
         mock_ai.return_value = "I'll help you create a pie survey"
 
-        initial_counter = app_state.ui_refresh_counter
+        initial_counter = chat_state.ui_refresh_counter
 
         # Original issue: User sends message, AI processes in background, UI doesn't update
-        app_state.current_message = test_message
-        app_state.handle_chat_submit()
+        chat_state.current_message = test_message
+        chat_state.handle_chat_submit()
 
         # Now with the fix: UI should update immediately and after processing
 
         # Immediate update for typing indicator
-        assert app_state.ui_refresh_counter > initial_counter
+        assert chat_state.ui_refresh_counter > initial_counter
 
         # Wait for background processing
         time.sleep(0.3)
 
         # Final state should be visible without manual UI interaction
-        user_messages = [msg for msg in app_state.chat_history if msg.role == "user"]
+        user_messages = [msg for msg in chat_state.chat_history if msg.role == "user"]
         assistant_messages = [
             msg
-            for msg in app_state.chat_history
+            for msg in chat_state.chat_history
             if msg.role == "assistant" and msg.message_type == "text"
         ]
 
         assert len(user_messages) >= 1
         assert user_messages[0].content == test_message
         assert len(assistant_messages) >= 1
-        assert app_state.processing == False
-        assert app_state._background_processing_complete == True
+        assert not chat_state.processing
+        assert chat_state._background_processing_complete
 
         # Multiple refreshes should have occurred
-        assert app_state.ui_refresh_counter >= initial_counter + 3
+        assert chat_state.ui_refresh_counter >= initial_counter + 3
 
         logger.info("✅ Test 013 passed - Fix resolves original UI sync issue")
 

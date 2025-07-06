@@ -1,5 +1,6 @@
 """ChatState class for AppState."""
 
+import threading
 import time
 from typing import ClassVar
 
@@ -70,6 +71,103 @@ class ChatState(AppState):
             self.log_error(f"Validation error adding questions to chat: {e!s}")
         except (TypeError, ValueError) as e:
             self.log_error(f"Serialization error adding questions to chat: {e!s}")
+
+    def _process_ai_response_sync(self, message: str) -> None:
+        """Process AI response synchronously to ensure proper state updates."""
+        try:
+            # Add a "thinking" message for immediate feedback
+            thinking_message = ChatMessage(
+                role="assistant",
+                content="🤔 Thinking...",
+                message_type="thinking",
+                question_data={},
+            )
+            self.chat_history.append(thinking_message)
+            yield  # Update UI immediately
+
+            # Call AI service (now with streaming support)
+            ai_response = self.call_ai_service(message)
+
+            # Remove the thinking message
+            if self.chat_history and self.chat_history[-1].message_type == "thinking":
+                self.chat_history.pop()
+
+            # Process the response for question detection and approval workflow
+            self._parse_and_process_ai_response(ai_response, message)
+
+            # Reset processing state
+            self.processing = False
+            self.show_typing_indicator = False
+
+        except Exception as e:
+            # Remove thinking message if it exists
+            if self.chat_history and self.chat_history[-1].message_type == "thinking":
+                self.chat_history.pop()
+
+            error_msg = self._get_error_message(str(e))
+            self.add_message("assistant", f"❌ {error_msg}")
+            self.processing = False
+            self.show_typing_indicator = False
+            self.log_error(f"AI response error: {e!s}")
+
+    def _process_ai_response_async(self, message: str) -> None:
+        """Process AI response with immediate feedback and proper state management."""
+        try:
+
+            def process_response() -> None:
+                try:
+                    # Add a "thinking" message immediately for feedback
+                    thinking_message = ChatMessage(
+                        role="assistant",
+                        content="Thinking...",
+                        message_type="thinking",
+                        question_data={},
+                    )
+                    self.chat_history.append(thinking_message)
+
+                    # Call AI service
+                    ai_response = self.call_ai_service(message)
+
+                    # Remove the thinking message
+                    if self.chat_history and self.chat_history[-1].message_type == "thinking":
+                        self.chat_history.pop()
+
+                    # Process the response for question detection
+                    if self._contains_survey_questions(ai_response):
+                        # Use the question approval workflow
+                        self._parse_and_process_ai_response(ai_response, message)
+                    else:
+                        # Add as regular message
+                        self.add_message("assistant", ai_response, message_type="text")
+
+                    # Reset processing state
+                    self.processing = False
+                    self.show_typing_indicator = False
+
+                    # Mark background processing complete
+                    self._mark_background_processing_complete()
+
+                except Exception as e:
+                    # Remove thinking message if it exists
+                    if self.chat_history and self.chat_history[-1].message_type == "thinking":
+                        self.chat_history.pop()
+
+                    error_msg = self._get_error_message(str(e))
+                    self.add_message("assistant", f"❌ {error_msg}")
+                    self.processing = False
+                    self.show_typing_indicator = False
+                    self.streaming_active = False
+                    self.log_error(f"AI response error: {e!s}")
+
+            # Start background thread
+            thread = threading.Thread(target=process_response)
+            thread.daemon = True
+            thread.start()
+
+        except Exception as e:
+            self.log_error(f"Error starting AI response processing: {e!s}")
+            self.processing = False
+            self.show_typing_indicator = False
 
     def add_message(
         self,
