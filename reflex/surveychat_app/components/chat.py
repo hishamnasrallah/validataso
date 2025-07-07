@@ -103,6 +103,7 @@ def get_chat_message(message: ChatMessage) -> rx.Component:
 def chat_interface() -> rx.Component:
     """Get component for chat interface with message history and input."""
     logger.info("Rendering chat interface")
+    num_messages = len(ChatState.chat_history.to(list)) if hasattr(ChatState.chat_history, 'to') else len(ChatState.chat_history)
     return rx.vstack(
         rx.box(
             rx.scroll_area(
@@ -177,7 +178,7 @@ def chat_interface() -> rx.Component:
                         variant="flat",
                     ),
                     rx.text(
-                        f"{ChatState.chat_history.length()} messages",
+                        f"{num_messages} messages",
                         size="1",
                         color=rx.color("gray", 9),
                     ),
@@ -194,7 +195,7 @@ def chat_interface() -> rx.Component:
                         size="2",
                         color_scheme="red",
                         on_click=ChatState.clear_chat_history,
-                        disabled=ChatState.chat_history.length() == 0,
+                        disabled=num_messages == 0,
                     ),
                     spacing="2",
                 ),

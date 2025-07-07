@@ -7,6 +7,13 @@ from pydantic import BaseModel, ConfigDict
 
 class SurveyBase(BaseModel):
     meta_prompt: Optional[str] = ""
+    title: Optional[str] = "Untitled Survey"
+    description: Optional[str] = None
+    welcome_title: Optional[str] = None
+    welcome_message: Optional[str] = None
+    thank_you_message: Optional[str] = None
+    topic: Optional[str] = None
+    is_published: Optional[bool] = False
 
 
 class SurveyCreate(SurveyBase):
@@ -22,6 +29,12 @@ class SurveyQuestionBase(BaseModel):
     question_text: str
     question_type: str  # e.g., "multiple_choice", "text", "rating"
     ordinal: int  # To maintain order
+    description: Optional[str] = None
+    required: Optional[bool] = False
+    options: Optional[List[str]] = []
+    min_value: Optional[int] = None
+    max_value: Optional[int] = None
+    conditions: Optional[List[dict]] = []
 
 
 class SurveyQuestionCreate(SurveyQuestionBase):

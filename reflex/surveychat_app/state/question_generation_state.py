@@ -26,7 +26,7 @@ class QuestionGenerationState(AppState):
 
     current_survey: Survey = Survey()
     survey_topic: str = ""
-    survey_questions: list[SurveyQuestion] = []  # noqa: RUF012
+    survey_questions: list[SurveyQuestion] = [SurveyQuestion()]  # Typed list with dummy item
     current_question_index: int = 0
     question_approvals: ClassVar[dict[str, bool]] = {}
     current_question_batch_id: str = ""

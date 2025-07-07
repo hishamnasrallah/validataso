@@ -38,7 +38,7 @@ class Survey(rx.Model, table=True):
     user_id: uuid.UUID = Field(
         sa_column=Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False),
     )
-    title: str = Field(sa_column=Column(String, nullable=False, default="Untitled Survey"))
+    title: str = Field(default="Untitled Survey", sa_column=Column(String, nullable=False, default="Untitled Survey"))
     description: str | None = None
     welcome_title: str | None = None
     welcome_message: str | None = None

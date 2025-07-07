@@ -30,6 +30,10 @@ RUN uv venv .venv && \
 
 RUN reflex --version
 
+# Pre-install Bun to avoid downloading every time
+RUN curl -fsSL https://bun.sh/install | bash
+ENV PATH="/root/.bun/bin:${PATH}"
+
 # Copy development start script
 COPY reflex/start-dev.sh /app/start-dev.sh
 RUN chmod +x /app/start-dev.sh

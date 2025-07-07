@@ -44,7 +44,7 @@ class AnalyticsState(AppState):
                 ]
                 self.calculate_analytics()
                 self.log_debug(
-                    f"Loaded {len(self.survey_responses)} responses for analytics via direct calls"
+                    f"Loaded {self.survey_responses.length() if hasattr(self.survey_responses, 'length') else len(self.survey_responses)} responses for analytics via direct calls"
                 )
             finally:
                 db.close()
@@ -61,7 +61,7 @@ class AnalyticsState(AppState):
             return
 
         analytics = {
-            "total_responses": len(self.survey_responses),
+            "total_responses": self.survey_responses.length() if hasattr(self.survey_responses, 'length') else len(self.survey_responses),
             "completion_rate": 100.0,  # Since we only get completed responses
             "response_trends": self.calculate_response_trends(),
             "question_analytics": self.calculate_question_analytics(),
@@ -178,11 +178,11 @@ def metrics_overview(state: AnalyticsState) -> rx.Component:
                     font_weight="700",
                     color="blue.600",
                 ),
-                rx.text(
-                    f"+{state.survey_responses.length()} this period",
-                    font_size="sm",
-                    color="green.500",
-                ),
+                                    rx.text(
+                        f"+{state.survey_responses.length()} this period",
+                        font_size="sm",
+                        color="green.500",
+                    ),
                 spacing="3",
                 align="start",
                 width="100%",
@@ -454,3 +454,7 @@ def generate_ai_insights():
 
     except Exception as e:
         return rx.toast.error(f"AI insights failed: {str(e)}")
+
+
+def placeholder_analytics_component():
+    return None

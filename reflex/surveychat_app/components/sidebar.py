@@ -68,7 +68,7 @@ def sidebar() -> rx.Component:
                             AppState.saved_surveys.length() > 0,
                             rx.vstack(
                                 rx.foreach(
-                                    AppState.saved_surveys,
+                                    AppState.saved_surveys.to(list[Survey]),
                                     lambda survey: survey_sidebar_item(survey),
                                 ),
                                 spacing="1",

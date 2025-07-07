@@ -208,14 +208,14 @@ def questions_tab() -> rx.Component:
     """Get questions tab content."""
     return rx.vstack(
         # Pending questions approval section (if any)
-        rx.cond(
-            len(QuestionGenerationState.pending_questions_batch) > 0,
-            pending_questions_section(),
-            rx.fragment(),
-        ),
+                    rx.cond(
+                QuestionGenerationState.pending_questions_batch.length() > 0 if hasattr(QuestionGenerationState.pending_questions_batch, 'length') else len(QuestionGenerationState.pending_questions_batch) > 0,
+                pending_questions_section(),
+                rx.fragment(),
+            ),
         # Questions list or empty state
         rx.cond(
-            QuestionGenerationState.survey_questions.length() > 0,
+            QuestionGenerationState.survey_questions.length() > 0 if hasattr(QuestionGenerationState.survey_questions, 'length') else len(QuestionGenerationState.survey_questions) > 0,
             rx.vstack(
                 # Action buttons at the top
                 rx.hstack(
@@ -249,8 +249,8 @@ def questions_tab() -> rx.Component:
                 ),
                 # Questions
                 rx.foreach(
-                    iterable=QuestionGenerationState.survey_questions,
-                    render_fn=question_editor,
+                    QuestionGenerationState.survey_questions.to(list[SurveyQuestion]) if hasattr(QuestionGenerationState.survey_questions, 'to') else QuestionGenerationState.survey_questions,
+                    question_editor,
                 ),
                 spacing="2",
                 width="100%",
@@ -313,7 +313,7 @@ def pending_questions_section() -> rx.Component:
                 rx.icon("bot", size=20, color=rx.color("purple", 11)),
                 rx.heading("AI Generated Questions", size="4", color=rx.color("purple", 11)),
                 rx.badge(
-                    f"{len(QuestionGenerationState.pending_questions_batch)} pending",
+                    f"{QuestionGenerationState.pending_questions_batch.length() if hasattr(QuestionGenerationState.pending_questions_batch, 'length') else len(QuestionGenerationState.pending_questions_batch)} pending",
                     color_scheme="purple",
                     variant="soft",
                 ),
@@ -358,9 +358,9 @@ def pending_questions_section() -> rx.Component:
             # Individual pending questions - simplified display
             rx.vstack(
                 rx.cond(
-                    len(QuestionGenerationState.pending_questions_batch) > 0,
+                    QuestionGenerationState.pending_questions_batch.length() > 0 if hasattr(QuestionGenerationState.pending_questions_batch, 'length') else len(QuestionGenerationState.pending_questions_batch) > 0,
                     rx.text(
-                        f"Found {len(QuestionGenerationState.pending_questions_batch)} AI-generated questions ready for review.",
+                        f"Found {QuestionGenerationState.pending_questions_batch.length() if hasattr(QuestionGenerationState.pending_questions_batch, 'length') else len(QuestionGenerationState.pending_questions_batch)} AI-generated questions ready for review.",
                         size="2",
                         color=rx.color("gray", 10),
                     ),
@@ -603,7 +603,7 @@ def preview_tab() -> rx.Component:
         rx.heading("Survey Preview", size="4", margin_bottom="1rem"),
         rx.box(
             rx.cond(
-                QuestionGenerationState.survey_questions.length() > 0,
+                QuestionGenerationState.survey_questions.length() > 0 if hasattr(QuestionGenerationState.survey_questions, 'length') else len(QuestionGenerationState.survey_questions) > 0,
                 # Show real survey preview
                 rx.vstack(
                     # Survey header
@@ -643,8 +643,8 @@ def preview_tab() -> rx.Component:
                     # Questions preview
                     rx.vstack(
                         rx.foreach(
-                            iterable=QuestionGenerationState.survey_questions,
-                            render_fn=lambda question, idx: preview_question(question, idx + 1),
+                            QuestionGenerationState.survey_questions.to(list[SurveyQuestion]) if hasattr(QuestionGenerationState.survey_questions, 'to') else QuestionGenerationState.survey_questions,
+                            lambda question, idx: preview_question(question, idx + 1),
                         ),
                         spacing="3",
                         width="100%",
@@ -822,8 +822,7 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                     # Show routing badge if question has conditions
                     rx.cond(
                         (question.conditions is not None)
-                        & (question.conditions != [])
-                        & (question.conditions.length() > 0),
+                        & (question.conditions.length() > 0 if hasattr(question.conditions, 'length') else len(question.conditions) > 0),
                         rx.badge(
                             rx.icon("git-branch", size=12),
                             rx.cond(
@@ -899,8 +898,8 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                             question.options.length() > 0,
                             rx.vstack(
                                 rx.foreach(
-                                    iterable=question.options,
-                                    render_fn=lambda option, idx=question_index: option_editor(
+                                    question.options.to(list[str]) if hasattr(question.options, 'to') else question.options,
+                                    lambda option, idx=question_index: option_editor(
                                         option,
                                         idx,
                                     ),
@@ -986,7 +985,7 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                             rx.foreach(
                                 iterable=rx.cond(
                                     question.conditions is not None,
-                                    question.conditions,
+                                    question.conditions.to(list[dict]),
                                     [],
                                 ),
                                 render_fn=lambda condition, idx: routing_condition_display(
@@ -1000,10 +999,6 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                         ),
                         spacing="2",
                         width="100%",
-                        padding="0.75rem",
-                        background=rx.color("purple", 1),
-                        border=f"1px solid {rx.color('purple', 3)}",
-                        border_radius="6px",
                     ),
                     rx.fragment(),
                 ),

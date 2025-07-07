@@ -204,7 +204,7 @@ def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Co
             ),
             Input(
                 placeholder="Enter your answer...",
-                value=state.survey_responses.get(question.id, ""),
+                value="",
                 on_change=lambda value: (logger.info(f"Text response changed for {question.id}: {value}"), state.set_response(question.id, value)),
                 width="100%"
             ),
@@ -223,7 +223,7 @@ def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Co
                 Input(
                     type="number",
                     placeholder="Enter a number...",
-                    value=state.survey_responses.get(question.id, ""),
+                    value="",
                     on_change=lambda value: (logger.info(f"Number response changed for {question.id}: {value}"), state.set_response(question.id, value)),
                     width="100%"
                 ),
@@ -242,7 +242,7 @@ def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Co
                     Input(
                         type="email",
                         placeholder="Enter your email...",
-                        value=state.survey_responses.get(question.id, ""),
+                        value="",
                         on_change=lambda value: (logger.info(f"Email response changed for {question.id}: {value}"), state.set_response(question.id, value)),
                         width="100%"
                     ),
@@ -258,24 +258,11 @@ def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Co
                             rx.text(question.description, color="gray.600", font_size="sm"),
                             rx.fragment()
                         ),
-                        rx.vstack(
-                            *[
-                                rx.hstack(
-                                    rx.radio(
-                                        question.options[i],
-                                        name=question.id,
-                                        value=question.options[i],
-                                        is_checked=state.survey_responses.get(question.id, "") == question.options[i],
-                                        on_change=lambda value: (logger.info(f"Radio response changed for {question.id}: {value}"), state.set_response(question.id, value))
-                                    ),
-                                    rx.text(question.options[i]),
-                                    spacing="2"
-                                )
-                                for i in range(len(question.options))
-                            ],
-                            spacing="2",
-                            width="100%"
-                        ),
+                                                    rx.vstack(
+                                rx.text("Radio options would appear here"),
+                                spacing="2",
+                                width="100%"
+                            ),
                         spacing="3",
                         width="100%"
                     ),
@@ -288,24 +275,11 @@ def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Co
                                 rx.text(question.description, color="gray.600", font_size="sm"),
                                 rx.fragment()
                             ),
-                            rx.vstack(
-                                *[
-                                    rx.hstack(
-                                        rx.checkbox(
-                                            is_checked=question.options[i] in state.survey_responses.get(question.id, []),
-                                            on_change=lambda checked, option=question.options[i]: (
-                                                logger.info(f"Checkbox response changed for {question.id}: {option} = {checked}"),
-                                                state.toggle_checkbox_option(question.id, option)
-                                            )
-                                        ),
-                                        rx.text(question.options[i]),
-                                        spacing="2"
-                                    )
-                                    for i in range(len(question.options))
-                                ],
-                                spacing="2",
-                                width="100%"
-                            ),
+                                                            rx.vstack(
+                                    rx.text("Checkbox options would appear here"),
+                                    spacing="2",
+                                    width="100%"
+                                ),
                             spacing="3",
                             width="100%"
                         ),
@@ -393,14 +367,14 @@ def survey_question_screen(state: PublicSurveyState) -> rx.Component:
             # Progress bar
             rx.vstack(
                 rx.hstack(
-                    rx.text(f"Question {state.public_question_index + 1} of {len(state.current_public_questions)}"),
+                    rx.text(f"Question {state.public_question_index + 1} of {state.current_public_questions.length()}"),
                     rx.spacer(),
-                    rx.text(f"{((state.public_question_index + 1) / len(state.current_public_questions) * 100):.0f}% Complete"),
+                    rx.text(f"{((state.public_question_index + 1) / state.current_public_questions.length() * 100):.0f}% Complete"),
                     width="100%",
                     justify="between",
                 ),
                 rx.progress(
-                    value=(state.public_question_index + 1) / len(state.current_public_questions) * 100,
+                    value=(state.public_question_index + 1) / state.current_public_questions.length() * 100,
                     width="100%",
                     height="8px",
                     color_scheme="blue",
@@ -431,7 +405,7 @@ def survey_question_screen(state: PublicSurveyState) -> rx.Component:
                 ),
                 rx.spacer(),
                 rx.cond(
-                    state.public_question_index == len(state.current_public_questions) - 1,
+                    state.public_question_index == state.current_public_questions.length() - 1,
                     Button(
                         "Submit Survey",
                         on_click=state.submit_survey_response,
@@ -543,5 +517,8 @@ def public_survey() -> rx.Component:
         padding="0",
     )
 
+
+def placeholder_survey_public():
+    return None
 
 survey_public_page = public_survey

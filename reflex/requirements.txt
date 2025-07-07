@@ -28,3 +28,5 @@ requests
 sqlalchemy
 uvicorn
 websockets
+
+reflex==0.8.0

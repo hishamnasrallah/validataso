@@ -27,7 +27,7 @@ def surveys_page() -> rx.Component:
             AppState.saved_surveys.length() > 0,
             rx.grid(
                 rx.foreach(
-                    AppState.saved_surveys,
+                    AppState.saved_surveys.to(list[Survey]),
                     lambda survey, idx: survey_card(survey),
                 ),
                 columns="3",
@@ -156,7 +156,7 @@ def responses_page() -> rx.Component:
                     ),
                     rx.table.body(
                         rx.foreach(
-                            AppState.response_data,
+                            AppState.response_data.to(list[dict]),
                             lambda response, idx: rx.table.row(
                                 rx.table.row_header_cell(response["id"]),
                                 rx.table.cell(response["submitted_at"]),
@@ -211,12 +211,12 @@ def analysis_page() -> rx.Component:
         rx.grid(
             # Total surveys
             stats_card(
-                "Total Surveys", AppState.saved_surveys.length().to_string(), "file-text", "blue"
+                "Total Surveys", AppState.saved_surveys.length(), "file-text", "blue"
             ),
             # Total responses
             stats_card(
                 "Total Responses",
-                AppState.response_data.length().to_string(),
+                AppState.response_data.length(),
                 "message-square",
                 "green",
             ),
@@ -694,8 +694,8 @@ def profile_page() -> rx.Component:
                 rx.divider(margin="1rem 0"),
                 # Stats
                 rx.grid(
-                    profile_stat("Surveys Created", AppState.saved_surveys.length().to_string()),
-                    profile_stat("Total Responses", AppState.response_data.length().to_string()),
+                    profile_stat("Surveys Created", AppState.saved_surveys.length()),
+                    profile_stat("Total Responses", AppState.response_data.length()),
                     profile_stat(
                         "Published Surveys",
                         rx.cond(
@@ -784,7 +784,7 @@ def profile_page() -> rx.Component:
                     AppState.saved_surveys.length() > 0,
                     rx.vstack(
                         rx.foreach(
-                            AppState.saved_surveys,  # Show all surveys instead of slice
+                            AppState.saved_surveys.to(list[Survey]),  # Show all surveys instead of slice
                             lambda survey: recent_survey_item(survey),
                         ),
                         spacing="2",

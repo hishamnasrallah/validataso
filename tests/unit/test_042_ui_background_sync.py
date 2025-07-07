@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pytest
 from surveychat_app.models import ChatMessage, SurveyQuestion
-from surveychat_app.state.chat_state import ChatState
+from surveychat_app.state.app_state import AppState
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "reflex"))
 
@@ -19,11 +19,11 @@ class TestBackgroundThreadSync:
     """Test background thread UI synchronization issues."""
 
     @pytest.fixture
-    def chat_state(self) -> ChatState:
-        """Create a fresh ChatState instance for each test with proper isolation."""
-        return ChatState()
+    def chat_state(self) -> AppState:
+        """Create a fresh AppState instance for each test with proper isolation."""
+        return AppState()
 
-    def test_background_state_update_detection(self, chat_state: ChatState) -> None:
+    def test_background_state_update_detection(self, chat_state: AppState) -> None:
         """Detect when background threads update state."""
         initial_count = len(chat_state.chat_history)
 
@@ -40,8 +40,8 @@ class TestBackgroundThreadSync:
         assert not chat_state.processing
         logger.info("✅ Test 001 passed")
 
-    @patch("surveychat_app.state.ChatState._process_ai_response_async")
-    def test_async_chat_processing_state_tracking(self, mock_async, chat_state: ChatState) -> None:
+    @patch("surveychat_app.state.AppState._process_ai_response_async")
+    def test_async_chat_processing_state_tracking(self, mock_async, chat_state: AppState) -> None:
         """Test tracing state changes during async chat processing."""
         test_message = "Test async processing"
 
@@ -70,8 +70,8 @@ class TestBackgroundThreadSync:
 
         logger.info("✅ Test 002 passed")
 
-    @patch("surveychat_app.state.ChatState.call_ai_service")
-    def test_survey_generation_background_updates(self, mock_ai, chat_state: ChatState) -> None:
+    @patch("surveychat_app.state.AppState.call_ai_service")
+    def test_survey_generation_background_updates(self, mock_ai, chat_state: AppState) -> None:
         """Test survey generation updates state in background."""
         survey_prompt = "create survey about customer feedback"
         mock_ai.return_value = "Creating customer feedback survey"
@@ -120,7 +120,7 @@ class TestBackgroundThreadSync:
         assert len(question_messages) > 0
         logger.info("✅ Test 003 passed")
 
-    def test_ui_refresh_triggers(self, chat_state: ChatState) -> None:
+    def test_ui_refresh_triggers(self, chat_state: AppState) -> None:
         """Test UI refresh triggers that sync background changes."""
         # Add background state change
         chat_state.add_message("assistant", "Hidden until refresh")
@@ -134,8 +134,8 @@ class TestBackgroundThreadSync:
         assert chat_state.chat_history[0].content == "Hidden until refresh"
         logger.info("✅ Test 004 passed")
 
-    @patch("surveychat_app.state.ChatState.call_ai_service")
-    def test_concurrent_message_processing(self, mock_ai, chat_state: ChatState) -> None:
+    @patch("surveychat_app.state.AppState.call_ai_service")
+    def test_concurrent_message_processing(self, mock_ai, chat_state: AppState) -> None:
         """Test concurrent message processing and state integrity.
 
         The app should ignore subsequent requests if it is already processing.
@@ -167,7 +167,7 @@ class TestBackgroundThreadSync:
         ]
         assert len(assistant_messages) == 1
 
-    def test_state_consistency_after_errors(self, chat_state: ChatState) -> None:
+    def test_state_consistency_after_errors(self, chat_state: AppState) -> None:
         """Test state consistency after background processing errors."""
 
         @patch("surveychat_app.api.chat.call_ollama_directly")
@@ -193,7 +193,7 @@ class TestBackgroundThreadSync:
         run_error_test()
         logger.info("✅ Test 006 passed")
 
-    def test_question_approval_state_persistence(self, chat_state: ChatState) -> None:
+    def test_question_approval_state_persistence(self, chat_state: AppState) -> None:
         """Test question approval state persists through UI operations."""
         questions = [
             SurveyQuestion(id="q1", question_text="Question 1"),
@@ -214,7 +214,7 @@ class TestBackgroundThreadSync:
         assert chat_state.get_approval_status("q2") == False
         logger.info("✅ Test 007 passed")
 
-    def test_debounce_protection_with_background_sync(self, chat_state: ChatState) -> None:
+    def test_debounce_protection_with_background_sync(self, chat_state: AppState) -> None:
         """Test debounce protection maintains state correctly."""
         chat_state.current_message = "Debounce test"
         chat_state.send_debounce_time = time.time()
@@ -232,7 +232,7 @@ class TestBackgroundThreadSync:
         assert chat_state.current_message == ""
         logger.info("✅ Test 008 passed")
 
-    def test_memory_efficiency_with_large_state(self, chat_state: ChatState) -> None:
+    def test_memory_efficiency_with_large_state(self, chat_state: AppState) -> None:
         """Test memory efficiency with large chat history."""
         for i in range(50):
             chat_state.add_message("user", f"Message {i}")
@@ -247,8 +247,8 @@ class TestBackgroundThreadSync:
         assert operation_time < 0.1
         logger.info("✅ Test 009 passed")
 
-    @patch("surveychat_app.state.ChatState.call_ai_service")
-    def test_ui_state_after_long_processing(self, mock_ai, chat_state: ChatState) -> None:
+    @patch("surveychat_app.state.AppState.call_ai_service")
+    def test_ui_state_after_long_processing(self, mock_ai, chat_state: AppState) -> None:
         """Test UI state correctness after long background processing."""
 
         def slow_ai_response(message):
@@ -280,13 +280,13 @@ class TestSyncSolutions:
     """Test potential solutions for sync issues."""
 
     @pytest.fixture
-    def chat_state(self) -> ChatState:
-        return ChatState()
+    def chat_state(self) -> AppState:
+        return AppState()
 
-    def test_synchronous_processing_fallback(self, chat_state: ChatState) -> None:
+    def test_synchronous_processing_fallback(self, chat_state: AppState) -> None:
         """Test synchronous processing as fallback."""
 
-        @patch("surveychat_app.state.ChatState.call_ai_service")
+        @patch("surveychat_app.state.AppState.call_ai_service")
         def run_sync_test(mock_ai):
             mock_ai.return_value = "Sync response"
 
@@ -307,7 +307,7 @@ class TestSyncSolutions:
         run_sync_test()
         logger.info("✅ Test 011 passed")
 
-    def test_state_version_tracking(self, chat_state: ChatState) -> None:
+    def test_state_version_tracking(self, chat_state: AppState) -> None:
         """Test state version tracking for change detection."""
         chat_state._state_version = 0
 
@@ -322,7 +322,7 @@ class TestSyncSolutions:
         assert chat_state._state_version == initial_version + 1
         logger.info("✅ Test 012 passed")
 
-    def test_ui_callback_mechanism(self, chat_state: ChatState) -> None:
+    def test_ui_callback_mechanism(self, chat_state: AppState) -> None:
         """Test UI callback mechanism for updates."""
         callbacks = []
         update_count = [0]
@@ -345,7 +345,7 @@ class TestSyncSolutions:
         assert update_count[0] == 1
         logger.info("✅ Test 013 passed")
 
-    def test_batch_state_updates(self, chat_state: ChatState) -> None:
+    def test_batch_state_updates(self, chat_state: AppState) -> None:
         """Test batch state updates to reduce refresh frequency."""
         pending_updates = []
 
@@ -367,7 +367,7 @@ class TestSyncSolutions:
         assert len(pending_updates) == 0
         logger.info("✅ Test 014 passed")
 
-    def test_state_rollback_on_error(self, chat_state: ChatState) -> None:
+    def test_state_rollback_on_error(self, chat_state: AppState) -> None:
         """Test state rollback mechanism on errors."""
         initial_count = len(chat_state.chat_history)
 

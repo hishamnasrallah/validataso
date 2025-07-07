@@ -43,7 +43,7 @@ class ResponsesState(AppState):
                     }
                     for r in responses
                 ]
-                logger.info(f"Loaded {len(self.current_responses)} responses")
+                logger.info(f"Loaded {self.current_responses.length() if hasattr(self.current_responses, 'length') else len(self.current_responses)} responses")
                 
                 # Also load analytics data
                 from surveychat_app.components.analytics import AnalyticsState
@@ -119,6 +119,12 @@ class ResponsesState(AppState):
             self.set_status_message(error_msg)
             return False
 
+def safe_get(response, key, default):
+    try:
+        return response[key]
+    except (KeyError, AttributeError, TypeError):
+        return default
+
 def responses_header() -> rx.Component:
     """Responses page header"""
     logger.info("Rendering responses header")
@@ -158,6 +164,7 @@ def responses_header() -> rx.Component:
 def response_summary_cards() -> rx.Component:
     """Summary cards showing key metrics"""
     logger.info("Rendering response summary cards")
+    responses_list = ResponsesState.current_responses.to(list)
     return rx.grid(
         rx.box(
             rx.vstack(
@@ -168,7 +175,7 @@ def response_summary_cards() -> rx.Component:
                     justify="between"
                 ),
                 rx.text(
-                    ResponsesState.current_responses.length(),
+                    ResponsesState.current_responses.length() if hasattr(ResponsesState.current_responses, 'length') else len(ResponsesState.current_responses),
                     font_size="2xl",
                     font_weight="700",
                     color="blue.600"
@@ -184,7 +191,6 @@ def response_summary_cards() -> rx.Component:
             padding="4",
             min_height="100px"
         ),
-        
         rx.box(
             rx.vstack(
                 rx.hstack(
@@ -195,8 +201,8 @@ def response_summary_cards() -> rx.Component:
                 ),
                 rx.text(
                     rx.cond(
-                        ResponsesState.current_responses.length() > 0,
-                        ResponsesState.current_responses.to(list)[0].to(dict)["submitted_at"].to(str)[:16].replace("T", " "),
+                        ResponsesState.current_responses.length() > 0 if hasattr(ResponsesState.current_responses, 'length') else len(ResponsesState.current_responses) > 0,
+                        "Recent",  # Simplified for now to avoid complex Var operations
                         "No responses"
                     ),
                     font_size="lg",
@@ -214,7 +220,6 @@ def response_summary_cards() -> rx.Component:
             padding="4",
             min_height="100px"
         ),
-        
         rx.box(
             rx.vstack(
                 rx.hstack(
@@ -240,7 +245,6 @@ def response_summary_cards() -> rx.Component:
             padding="4",
             min_height="100px"
         ),
-        
         columns="3",
         spacing="4",
         width="100%"
@@ -262,7 +266,7 @@ def responses_table() -> rx.Component:
                 width="100%"
             ),
             rx.cond(
-                ResponsesState.current_responses.length() == 0,
+                ResponsesState.current_responses.length() == 0 if hasattr(ResponsesState.current_responses, 'length') else len(ResponsesState.current_responses) == 0,
                 rx.center(
                     rx.vstack(
                         rx.icon("inbox", size=48, color="gray.400"),
@@ -272,63 +276,61 @@ def responses_table() -> rx.Component:
                     ),
                     padding="8"
                 ),
-                rx.table_container(
-                    rx.table(
-                        rx.thead(
-                            rx.tr(
-                                rx.th("Respondent"),
-                                rx.th("Submitted"),
-                                rx.th("Status"),
-                                rx.th("Actions")
-                            )
+                rx.box(
+                    rx.table.root(
+                        rx.table.header(
+                            rx.table.row(
+                                rx.table.column_header_cell("Respondent"),
+                                rx.table.column_header_cell("Submitted"),
+                                rx.table.column_header_cell("Status"),
+                                rx.table.column_header_cell("Actions"),
+                            ),
                         ),
-                        rx.tbody(
-                            *[
-                                rx.tr(
-                                    rx.td(
+                        rx.table.body(
+                            rx.foreach(
+                                ResponsesState.current_responses.to(list),
+                                lambda response: rx.table.row(
+                                    rx.table.cell(
                                         rx.hstack(
                                             Avatar(
-                                                name=response.get("respondent_name", "Anonymous")[:2].upper(),
+                                                name=safe_get(response, "respondent_name", "Anonymous")[:2].upper(),
                                                 size="sm"
                                             ),
                                             rx.vstack(
-                                                rx.text(response.get("respondent_name", "Anonymous"), font_weight="600"),
-                                                rx.text(response.get("respondent_email", ""), font_size="sm", color="gray.600"),
+                                                rx.text(safe_get(response, "respondent_name", "Anonymous"), font_weight="600"),
+                                                rx.text(safe_get(response, "respondent_email", ""), font_size="sm", color="gray.600"),
                                                 spacing="1",
                                                 align="start"
                                             ),
                                             spacing="3"
                                         )
                                     ),
-                                    rx.td(
+                                    rx.table.cell(
                                         rx.text(
-                                            response.to(dict)["submitted_at"].to(str)[:16].replace("T", " ") if response.get("submitted_at") else "N/A",
+                                            response.to(dict)["submitted_at"].to(str)[:16].replace("T", " ") if safe_get(response, "submitted_at", None) else "N/A",
                                             font_size="sm"
                                         )
                                     ),
-                                    rx.td(
+                                    rx.table.cell(
                                         Badge(
-                                            response.get("status", "completed"),
+                                            safe_get(response, "status", "completed"),
                                             color="green",
                                             variant="flat"
                                         )
                                     ),
-                                    rx.td(
+                                    rx.table.cell(
                                         Button(
                                             "View",
                                             size="sm",
                                             variant="outline",
-                                            on_click=lambda rid=response["id"]: (
-                                                logger.info(f"View response clicked: {rid}"),
-                                                ResponsesState.view_response_details(rid)
-                                            )
+                                            on_click=lambda rid=safe_get(response, "id", ""): ResponsesState.view_response_details(rid)
                                         )
                                     )
                                 )
-                                for response in ResponsesState.current_responses
-                            ]
+                            )
                         ),
-                        variant="striped"
+                        variant="surface",
+                        width="100%",
                     )
                 )
             ),
@@ -359,4 +361,7 @@ def responses() -> rx.Component:
         padding="6"
     )
 
-responses_page = responses 
+responses_page = responses
+
+def placeholder_responses():
+    return None 

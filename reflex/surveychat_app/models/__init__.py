@@ -28,3 +28,5 @@ __all__ = [
     "User",
     "serialize_chat_message",
 ]
+
+Question = SurveyQuestion
