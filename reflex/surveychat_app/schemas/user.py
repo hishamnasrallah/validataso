@@ -1,6 +1,7 @@
 import datetime
 import uuid
-from pydantic import BaseModel, EmailStr, ConfigDict
+
+from pydantic import BaseModel, ConfigDict, EmailStr
 
 
 class UserBase(BaseModel):
@@ -14,7 +15,7 @@ class UserCreate(UserBase):
 
 class User(UserBase):
     model_config = ConfigDict(from_attributes=True)
-    
+
     id: uuid.UUID
     role: str
     created_at: datetime.datetime

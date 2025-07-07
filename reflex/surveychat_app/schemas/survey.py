@@ -1,7 +1,8 @@
-import uuid
 import datetime
+import uuid
 from typing import List, Optional
-from pydantic import BaseModel, EmailStr, ConfigDict
+
+from pydantic import BaseModel, ConfigDict
 
 
 class SurveyBase(BaseModel):
