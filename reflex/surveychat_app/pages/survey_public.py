@@ -4,12 +4,12 @@ from typing import Any
 
 import reflex as rx
 
-from surveychat_app.db.session import get_db
-from surveychat_app.schemas.response import ResponseCreate
-from surveychat_app.schemas.survey import Survey, SurveyQuestion
-from surveychat_app.services import response_service, survey_service
-from surveychat_app.state import AppState
-from surveychat_app.components.design_system import Input, Button, Alert, Badge, Loading
+from ..db.session import get_db
+from ..schemas.response import ResponseCreate
+from ..schemas.survey import Survey, SurveyQuestion
+from ..services import response_service, survey_service
+from ..state import AppState
+from ..components.design_system import Input, Button, Alert, Badge, Loading
 import logging
 logger = logging.getLogger(__name__)
 
@@ -369,7 +369,7 @@ def survey_welcome_screen(state: PublicSurveyState) -> rx.Component:
             rx.spacer(height="6"),
             Button(
                 "Start Survey",
-                on_click=lambda _: (logger.info("Start Survey clicked"), state.next_question()),
+                                    on_click=state.next_question,
                 size="3",
                 variant="solid",
                 color_scheme="blue"
@@ -425,7 +425,7 @@ def survey_question_screen(state: PublicSurveyState) -> rx.Component:
             rx.hstack(
                 Button(
                     "Previous",
-                    on_click=lambda _: (logger.info("Previous button clicked"), state.prev_question()),
+                                            on_click=state.prev_question,
                     variant="outline",
                     is_disabled=state.public_question_index == 0,
                 ),
@@ -434,13 +434,13 @@ def survey_question_screen(state: PublicSurveyState) -> rx.Component:
                     state.public_question_index == len(state.current_public_questions) - 1,
                     Button(
                         "Submit Survey",
-                        on_click=lambda _: (logger.info("Submit Survey clicked"), state.submit_survey_response()),
+                        on_click=state.submit_survey_response,
                         variant="solid",
                         color_scheme="green"
                     ),
                     Button(
                         "Next",
-                        on_click=lambda _: (logger.info("Next button clicked"), state.next_question()),
+                        on_click=state.next_question,
                         variant="solid",
                         color_scheme="blue"
                     )
@@ -480,7 +480,7 @@ def survey_complete_screen(state: PublicSurveyState) -> rx.Component:
             rx.spacer(height="6"),
             Button(
                 "Take Another Survey",
-                on_click=lambda _: (logger.info("Take Another Survey clicked"), rx.redirect("/")),
+                                    on_click=rx.redirect("/"),
                 variant="solid",
                 color_scheme="blue"
             ),
@@ -507,7 +507,7 @@ def survey_not_found_screen() -> rx.Component:
             rx.spacer(height="6"),
             Button(
                 "Go Home",
-                on_click=lambda _: (logger.info("Go Home clicked"), rx.redirect("/")),
+                                    on_click=rx.redirect("/"),
                 variant="solid",
                 color_scheme="blue"
             ),

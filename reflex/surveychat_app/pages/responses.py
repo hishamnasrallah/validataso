@@ -135,13 +135,13 @@ def responses_header() -> rx.Component:
                 Button(
                     "Refresh",
                     left_icon=rx.icon("refresh-cw", size=16),
-                    on_click=lambda _: (logger.info("Refresh responses clicked"), ResponsesState.load_responses()),
+                                            on_click=ResponsesState.load_responses,
                     variant="outline"
                 ),
                 Button(
                     "Export CSV",
                     left_icon=rx.icon("download", size=16),
-                    on_click=lambda _: (logger.info("Export CSV clicked"), ResponsesState.export_responses_csv()),
+                                            on_click=ResponsesState.export_responses_csv,
                     variant="outline",
                     color_scheme="green"
                 ),
@@ -168,7 +168,7 @@ def response_summary_cards() -> rx.Component:
                     justify="between"
                 ),
                 rx.text(
-                    len(ResponsesState.current_responses),
+                    ResponsesState.current_responses.length(),
                     font_size="2xl",
                     font_weight="700",
                     color="blue.600"
@@ -195,8 +195,8 @@ def response_summary_cards() -> rx.Component:
                 ),
                 rx.text(
                     rx.cond(
-                        len(ResponsesState.current_responses) > 0,
-                        ResponsesState.current_responses[0]["submitted_at"][:16].replace("T", " "),
+                        ResponsesState.current_responses.length() > 0,
+                        ResponsesState.current_responses.to(list)[0].to(dict)["submitted_at"].to(str)[:16].replace("T", " "),
                         "No responses"
                     ),
                     font_size="lg",
@@ -262,7 +262,7 @@ def responses_table() -> rx.Component:
                 width="100%"
             ),
             rx.cond(
-                len(ResponsesState.current_responses) == 0,
+                ResponsesState.current_responses.length() == 0,
                 rx.center(
                     rx.vstack(
                         rx.icon("inbox", size=48, color="gray.400"),
@@ -302,7 +302,7 @@ def responses_table() -> rx.Component:
                                     ),
                                     rx.td(
                                         rx.text(
-                                            response["submitted_at"][:16].replace("T", " ") if response.get("submitted_at") else "N/A",
+                                            response.to(dict)["submitted_at"].to(str)[:16].replace("T", " ") if response.get("submitted_at") else "N/A",
                                             font_size="sm"
                                         )
                                     ),

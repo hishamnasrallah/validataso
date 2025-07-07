@@ -98,7 +98,7 @@ class Sidebar(rx.Component):
                 rx.box(
                     Modal(
                         is_open=state.open_notification,
-                        on_close=lambda _: state.toggle_notification(),
+                        on_close=state.toggle_notification,
                         title="Notifications",
                         content=f"You have {state.notification_count} new notifications"
                     ),
@@ -111,7 +111,7 @@ class Sidebar(rx.Component):
                     rx.text("Logo", font_weight="bold"),
                     height="24px",
                     class_name="sidebar-logo-mobile",
-                    on_click=lambda _: state.toggle_sidebar()
+                    on_click=state.toggle_sidebar
                 ),
                 position="relative"
             ),
@@ -120,7 +120,7 @@ class Sidebar(rx.Component):
                     rx.text("×", font_size="24px"),
                     overflow="hidden",
                     class_name="sidebar-button-close",
-                    on_click=lambda _: state.toggle_sidebar()
+                    on_click=state.toggle_sidebar
                 ),
                 height="64px",
             ),
@@ -129,7 +129,7 @@ class Sidebar(rx.Component):
                     "Create Survey",
                     width="100%",
                     border_radius="8px",
-                    on_click=lambda _: state.create_survey()
+                    on_click=state.create_survey
                 ),
                 position="relative",
             ),
@@ -145,7 +145,7 @@ class Sidebar(rx.Component):
                     ),
                     bg="transparent",
                     border="none",
-                    on_click=lambda _: state.toggle_surveys()
+                    on_click=state.toggle_surveys
                 ),
                 rx.cond(
                     state.surveys_expanded,
@@ -177,7 +177,7 @@ class Sidebar(rx.Component):
                     ),
                     bg="transparent",
                     border="none",
-                    on_click=lambda _: state.toggle_reports()
+                    on_click=state.toggle_reports
                 ),
                 rx.cond(
                     state.reports_expanded,
@@ -209,7 +209,7 @@ class Sidebar(rx.Component):
                         font_weight="bold",
                         border_radius="10px",
                         _hover={"bg": "#F9FAFB"},
-                        on_click=lambda _: state.toggle_notification()
+                        on_click=state.toggle_notification
                     ),
                     rx.box(),
                 ),

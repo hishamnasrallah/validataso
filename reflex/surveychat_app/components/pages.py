@@ -14,7 +14,7 @@ def surveys_page() -> rx.Component:
             rx.button(
                 rx.icon("plus", size=16),
                 "New Survey",
-                on_click=lambda: AppState.reset_survey(),
+                                    on_click=AppState.reset_survey,
                 color_scheme="blue",
                 size="2",
             ),
@@ -41,7 +41,7 @@ def surveys_page() -> rx.Component:
                     rx.text("Create your first survey to get started", color=rx.color("gray", 9)),
                     rx.button(
                         "Create Survey",
-                        on_click=lambda: AppState.reset_survey(),
+                        on_click=AppState.reset_survey,
                         color_scheme="blue",
                         size="3",
                     ),

@@ -42,7 +42,7 @@ def auth_page() -> rx.Component:
             
             Button(
                 "Continue with Google",
-                on_click=lambda _: (logger.info("Google login clicked"), AppState.google_login()),
+                on_click=AppState.google_login,
                 variant="outline",
                 size="3",
                 width="100%",

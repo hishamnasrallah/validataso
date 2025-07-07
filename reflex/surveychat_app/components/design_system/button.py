@@ -127,8 +127,9 @@ def Button(
     if destructive:
         variant_classes += " btn-destructive"
     
-    if disabled:
-        base_classes += " opacity-30"
+    # Use rx.cond for conditional logic with Vars
+    disabled_class = rx.cond(disabled, " opacity-30", "")
+    base_classes += disabled_class
     
     all_classes = f"{base_classes} {size_classes} {variant_classes} {class_name}".strip()
     

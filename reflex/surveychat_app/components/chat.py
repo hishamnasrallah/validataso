@@ -155,7 +155,7 @@ def chat_interface() -> rx.Component:
             Input(
                 placeholder="Type your message here... (Press Enter to send)",
                 value=ChatState.current_message,
-                on_change=lambda value: (logger.info(f"Chat message changed: {value}"), ChatState.set_current_message(value)),
+                on_change=ChatState.set_current_message,
                 on_key_up=ChatState.handle_keyup,
                 size="3",
                 width="100%",
@@ -188,20 +188,12 @@ def chat_interface() -> rx.Component:
                 rx.spacer(),
                 rx.hstack(
                     Button(
-                        "Copy Last",
-                        left_icon=rx.icon("copy", size=14),
-                        variant="outline",
-                        size="2",
-                        disabled=ChatState.chat_history.length() == 0,
-                        on_click=lambda _: (logger.info("Copy last message clicked"), ChatState.copy_last_message()),
-                    ),
-                    Button(
                         "Clear Chat",
                         left_icon=rx.icon("trash-2", size=14),
                         variant="outline",
                         size="2",
                         color_scheme="red",
-                        on_click=lambda _: (logger.info("Clear chat clicked"), ChatState.clear_chat_history()),
+                        on_click=ChatState.clear_chat_history,
                         disabled=ChatState.chat_history.length() == 0,
                     ),
                     spacing="2",
@@ -312,7 +304,7 @@ def get_question_card(message: ChatMessage) -> rx.Component:
                             ),
                             color_scheme="green",
                             size="1",
-                            on_click=lambda: QuestionGenerationState.approve_question(question_id),
+                            on_click=QuestionGenerationState.approve_question(question_id),
                         ),
                         rx.button(
                             rx.icon("thumbs-down", size=14),
@@ -326,14 +318,14 @@ def get_question_card(message: ChatMessage) -> rx.Component:
                             ),
                             color_scheme="red",
                             size="1",
-                            on_click=lambda: QuestionGenerationState.reject_question(question_id),
+                            on_click=QuestionGenerationState.reject_question(question_id),
                         ),
                         rx.button(
                             rx.icon("pencil", size=12),
                             "Edit",
                             size="1",
                             variant="outline",
-                            on_click=lambda: ChatState.navigate_to("surveys"),
+                            on_click=ChatState.navigate_to("surveys"),
                         ),
                         spacing="2",
                     ),
@@ -453,7 +445,7 @@ def question_summary_card(message: ChatMessage) -> rx.Component:
                     rx.button(
                         rx.icon("pencil", size=14),
                         "Go to Survey Builder",
-                        on_click=lambda: ChatState.navigate_to("surveys"),
+                        on_click=ChatState.navigate_to("surveys"),
                         color_scheme="blue",
                         variant="outline",
                         size="1",
@@ -639,7 +631,7 @@ def model_selector() -> rx.Component:
                                 "gray",
                             ),
                             size="1",
-                            on_click=lambda: ChatState.set_ai_provider("ollama"),
+                            on_click=ChatState.set_ai_provider("ollama"),
                         ),
                         rx.button(
                             "OpenAI",
@@ -654,7 +646,7 @@ def model_selector() -> rx.Component:
                                 "gray",
                             ),
                             size="1",
-                            on_click=lambda: ChatState.set_ai_provider("openai"),
+                            on_click=ChatState.set_ai_provider("openai"),
                         ),
                         rx.button(
                             "Anthropic",
@@ -669,7 +661,7 @@ def model_selector() -> rx.Component:
                                 "gray",
                             ),
                             size="1",
-                            on_click=lambda: ChatState.set_ai_provider("anthropic"),
+                            on_click=ChatState.set_ai_provider("anthropic"),
                         ),
                         rx.button(
                             "Custom API",
@@ -684,7 +676,7 @@ def model_selector() -> rx.Component:
                                 "gray",
                             ),
                             size="1",
-                            on_click=lambda: ChatState.set_ai_provider("custom"),
+                            on_click=ChatState.set_ai_provider("custom"),
                         ),
                         spacing="1",
                         width="100%",
@@ -719,7 +711,7 @@ def model_selector() -> rx.Component:
                                     variant="ghost",
                                     width="100%",
                                     justify_content="start",
-                                    on_click=lambda: ChatState.set_model("deepseek-r1:latest"),
+                                    on_click=ChatState.set_model("deepseek-r1:latest"),
                                     style={
                                         "background": rx.cond(
                                             ChatState.current_model == "deepseek-r1:latest",
@@ -752,7 +744,7 @@ def model_selector() -> rx.Component:
                                     variant="ghost",
                                     width="100%",
                                     justify_content="start",
-                                    on_click=lambda: ChatState.set_model("llama3.2:latest"),
+                                    on_click=ChatState.set_model("llama3.2:latest"),
                                     style={
                                         "background": rx.cond(
                                             ChatState.current_model == "llama3.2:latest",
@@ -785,7 +777,7 @@ def model_selector() -> rx.Component:
                                     variant="ghost",
                                     width="100%",
                                     justify_content="start",
-                                    on_click=lambda: ChatState.set_model("qwen2.5:latest"),
+                                    on_click=ChatState.set_model("qwen2.5:latest"),
                                     style={
                                         "background": rx.cond(
                                             ChatState.current_model == "qwen2.5:latest",
@@ -829,7 +821,7 @@ def model_selector() -> rx.Component:
                                         variant="ghost",
                                         width="100%",
                                         justify_content="start",
-                                        on_click=lambda: ChatState.set_model("gpt-4o"),
+                                        on_click=ChatState.set_model("gpt-4o"),
                                         style={
                                             "background": rx.cond(
                                                 ChatState.current_model == "gpt-4o",
@@ -866,7 +858,7 @@ def model_selector() -> rx.Component:
                                         variant="ghost",
                                         width="100%",
                                         justify_content="start",
-                                        on_click=lambda: ChatState.set_model("gpt-4o-mini"),
+                                        on_click=ChatState.set_model("gpt-4o-mini"),
                                         style={
                                             "background": rx.cond(
                                                 ChatState.current_model == "gpt-4o-mini",
@@ -903,7 +895,7 @@ def model_selector() -> rx.Component:
                                         variant="ghost",
                                         width="100%",
                                         justify_content="start",
-                                        on_click=lambda: ChatState.set_model("o1-preview"),
+                                        on_click=ChatState.set_model("o1-preview"),
                                         style={
                                             "background": rx.cond(
                                                 ChatState.current_model == "o1-preview",
@@ -949,7 +941,7 @@ def model_selector() -> rx.Component:
                                             variant="ghost",
                                             width="100%",
                                             justify_content="start",
-                                            on_click=lambda: ChatState.set_model(
+                                            on_click=ChatState.set_model(
                                                 "claude-3-5-sonnet-20241022",
                                             ),
                                             style={
@@ -991,7 +983,7 @@ def model_selector() -> rx.Component:
                                             variant="ghost",
                                             width="100%",
                                             justify_content="start",
-                                            on_click=lambda: ChatState.set_model(
+                                            on_click=ChatState.set_model(
                                                 "claude-3-5-haiku-20241022",
                                             ),
                                             style={

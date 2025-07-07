@@ -57,7 +57,7 @@ def top_bar() -> rx.Component:
                     Button(
                         "Save",
                         left_icon=rx.icon("save", size=14),
-                        on_click=lambda _: (logger.info("Save survey clicked"), QuestionGenerationState.save_current_survey()),
+                        on_click=QuestionGenerationState.save_current_survey,
                         variant="outline",
                         size="2",
                         color_scheme="blue",
@@ -65,7 +65,7 @@ def top_bar() -> rx.Component:
                     Button(
                         "Share",
                         left_icon=rx.icon("share-2", size=14),
-                        on_click=lambda _: (logger.info("Toggle share section clicked"), QuestionGenerationState.toggle_share_section()),
+                        on_click=QuestionGenerationState.toggle_share_section,
                         variant=rx.cond(
                             QuestionGenerationState.share_section_expanded,
                             "solid",
@@ -107,7 +107,7 @@ def tab_button(label: str, tab_id: str, icon: str) -> rx.Component:
             spacing="2",
             align_items="center",
         ),
-        on_click=lambda _: (logger.info(f"Tab clicked: {tab_id}"), QuestionGenerationState.set_survey_tab(tab_id)),
+        on_click=QuestionGenerationState.set_survey_tab(tab_id),
         variant=rx.cond(is_active, "solid", "ghost"),
         color_scheme=rx.cond(is_active, "blue", "gray"),
         size="2",
@@ -139,10 +139,11 @@ def share_section() -> rx.Component:
                             flex="1",
                         ),
                         Button(
+                            "",
                             left_icon=rx.icon("copy", size=14),
-                            on_click=lambda _: (logger.info("Copy survey URL clicked"), QuestionGenerationState.copy_to_clipboard(
+                            on_click=QuestionGenerationState.copy_to_clipboard(
                                 f"https://yourdomain.com/survey/{QuestionGenerationState.current_survey.id}",
-                            )),
+                            ),
                             size="2",
                             variant="outline",
                         ),
@@ -153,7 +154,7 @@ def share_section() -> rx.Component:
                         Button(
                             "Unpublish",
                             left_icon=rx.icon("eye-off", size=14),
-                            on_click=lambda _: (logger.info("Unpublish survey clicked"), QuestionGenerationState.unpublish_survey()),
+                            on_click=QuestionGenerationState.unpublish_survey,
                             color_scheme="orange",
                             variant="outline",
                             size="2",
@@ -185,7 +186,7 @@ def share_section() -> rx.Component:
                     Button(
                         "Publish Survey",
                         left_icon=rx.icon("globe", size=14),
-                        on_click=lambda _: (logger.info("Publish survey clicked"), QuestionGenerationState.publish_survey()),
+                        on_click=QuestionGenerationState.publish_survey,
                         color_scheme="green",
                         size="2",
                     ),
