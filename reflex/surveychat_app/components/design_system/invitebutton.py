@@ -46,7 +46,7 @@ class InviteButton(rx.Component):
                 open=self.open,
                 on_close=self.handle_modal_close,
                 title="Invite to collaborate",
-                right_item=CopyButton(text="Share link", size="xs"),
+                right_item=CopyButton(text="Share link", size="1"),
                 children=rx.box(
                     rx.heading("Invite"),
                     rx.heading("Invite"),

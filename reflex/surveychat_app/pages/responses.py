@@ -294,11 +294,11 @@ def responses_table() -> rx.Component:
                                         rx.hstack(
                                             Avatar(
                                                 name=safe_get(response, "respondent_name", "Anonymous")[:2].upper(),
-                                                size="sm"
+                                                size="2"
                                             ),
                                             rx.vstack(
                                                 rx.text(safe_get(response, "respondent_name", "Anonymous"), font_weight="600"),
-                                                rx.text(safe_get(response, "respondent_email", ""), font_size="sm", color="gray.600"),
+                                                rx.text(safe_get(response, "respondent_email", ""), font_size="2", color="gray.600"),
                                                 spacing="1",
                                                 align="start"
                                             ),
@@ -308,7 +308,7 @@ def responses_table() -> rx.Component:
                                     rx.table.cell(
                                         rx.text(
                                             response.to(dict)["submitted_at"].to(str)[:16].replace("T", " ") if safe_get(response, "submitted_at", None) else "N/A",
-                                            font_size="sm"
+                                            font_size="2"
                                         )
                                     ),
                                     rx.table.cell(
@@ -321,7 +321,7 @@ def responses_table() -> rx.Component:
                                     rx.table.cell(
                                         Button(
                                             "View",
-                                            size="sm",
+                                            size="2",
                                             variant="outline",
                                             on_click=lambda rid=safe_get(response, "id", ""): ResponsesState.view_response_details(rid)
                                         )

@@ -11,13 +11,13 @@ from starlette.middleware.sessions import SessionMiddleware
 from .api.chat import router as chat_router
 from .api.router import api_router
 from .api.surveys import router as surveys_router
-from .components import auth_page, chat_interface, survey_builder
+from .components import auth_page, survey_builder
 from .components.pages import (
     analysis_page,
     profile_page,
     settings_page,
 )
-from .components.sidebar import sidebar
+from .components.design_system import Button, Badge, BadgeVariant, Chat, Sidebar
 from .core.config import settings
 from .db.session import check_db_health, get_db, init_db
 from .state import AppState
@@ -255,8 +255,8 @@ def main_app() -> rx.Component:
     """Display main application layout with responsive design."""
     return rx.box(
         rx.hstack(
-            # Sidebar
-            sidebar(),
+            # Design System Sidebar
+            Sidebar(),
             # Main content container - full height, responsive layout
             rx.box(
                 # Page content based on current_page
@@ -274,9 +274,9 @@ def main_app() -> rx.Component:
                             padding="1rem",
                             border_right=f"1px solid {rx.color('gray', 6)}",
                         ),
-                        # Chat interface area
+                        # Design System Chat interface area
                         rx.box(
-                            chat_interface(),
+                            Chat(),
                             flex="1",
                             min_width="250px",
                             height="100vh",
@@ -301,9 +301,9 @@ def main_app() -> rx.Component:
                                 padding="1rem",
                                 border_right=f"1px solid {rx.color('gray', 6)}",
                             ),
-                            # Chat interface area
+                            # Design System Chat interface area
                             rx.box(
-                                chat_interface(),
+                                Chat(),
                                 flex="1",
                                 min_width="350px",
                                 height="100vh",
@@ -329,9 +329,9 @@ def main_app() -> rx.Component:
                                     padding="1rem",
                                     border_right=f"1px solid {rx.color('gray', 6)}",
                                 ),
-                                # Chat interface area
+                                # Design System Chat interface area
                                 rx.box(
-                                    chat_interface(),
+                                    Chat(),
                                     flex="1",
                                     min_width="350px",
                                     height="100vh",
@@ -357,9 +357,9 @@ def main_app() -> rx.Component:
                                         padding="1rem",
                                         border_right=f"1px solid {rx.color('gray', 6)}",
                                     ),
-                                    # Chat interface area
+                                    # Design System Chat interface area
                                     rx.box(
-                                        chat_interface(),
+                                        Chat(),
                                         flex="1",
                                         min_width="350px",
                                         height="100vh",
@@ -385,9 +385,9 @@ def main_app() -> rx.Component:
                                             padding="1rem",
                                             border_right=f"1px solid {rx.color('gray', 6)}",
                                         ),
-                                        # Chat interface area
+                                        # Design System Chat interface area
                                         rx.box(
-                                            chat_interface(),
+                                            Chat(),
                                             flex="1",
                                             min_width="350px",
                                             height="100vh",
@@ -411,7 +411,7 @@ def main_app() -> rx.Component:
                                             border_right=f"1px solid {rx.color('gray', 6)}",
                                         ),
                                         rx.box(
-                                            chat_interface(),
+                                            Chat(),
                                             flex="1",
                                             min_width="350px",
                                             height="100vh",
@@ -500,12 +500,12 @@ def responses_view() -> rx.Component:
                                         white_space="nowrap",
                                     ),
                                     rx.table.cell(
-                                        rx.badge("Complete", color_scheme="green", variant="soft"),
+                                        Badge("Complete", variant=BadgeVariant.SUCCESS),
                                     ),
                                     rx.table.cell(
-                                        rx.button(
+                                        Button(
                                             "View",
-                                            size="1",
+                                            size="2",
                                             variant="outline",
                                             on_click=AppState.view_response_details("response_id"),
                                         ),

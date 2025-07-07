@@ -20,7 +20,7 @@ def Integration(integration_icon: Any, integration_name: str, integration_descri
     return rx.box(
         rx.box(
             rx.box(integration_icon, class_name="integration-icon"),
-            Button(variant="secondary-outline", size="xs", children="Connect"),
+            Button(variant="secondary-outline", size="1", children="Connect"),
             class_name="integration-header flex items-center justify-between"
         ),
         rx.box(integration_name, class_name="integration-name mt-3"),

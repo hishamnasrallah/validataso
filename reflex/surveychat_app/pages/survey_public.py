@@ -199,7 +199,7 @@ def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Co
             rx.text(question.question_text, font_weight="600", font_size="lg"),
             rx.cond(
                 question.description,
-                rx.text(question.description, color="gray.600", font_size="sm"),
+                rx.text(question.description, color="gray.600", font_size="2"),
                 rx.fragment(),
             ),
             Input(
@@ -217,7 +217,7 @@ def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Co
                 rx.text(question.question_text, font_weight="600", font_size="lg"),
                 rx.cond(
                     question.description,
-                    rx.text(question.description, color="gray.600", font_size="sm"),
+                    rx.text(question.description, color="gray.600", font_size="2"),
                     rx.fragment(),
                 ),
                 Input(
@@ -236,7 +236,7 @@ def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Co
                     rx.text(question.question_text, font_weight="600", font_size="lg"),
                     rx.cond(
                         question.description,
-                        rx.text(question.description, color="gray.600", font_size="sm"),
+                        rx.text(question.description, color="gray.600", font_size="2"),
                         rx.fragment(),
                     ),
                     Input(
@@ -255,7 +255,7 @@ def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Co
                         rx.text(question.question_text, font_weight="600", font_size="lg"),
                         rx.cond(
                             question.description,
-                            rx.text(question.description, color="gray.600", font_size="sm"),
+                            rx.text(question.description, color="gray.600", font_size="2"),
                             rx.fragment()
                         ),
                                                     rx.vstack(
@@ -272,7 +272,7 @@ def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Co
                             rx.text(question.question_text, font_weight="600", font_size="lg"),
                             rx.cond(
                                 question.description,
-                                rx.text(question.description, color="gray.600", font_size="sm"),
+                                rx.text(question.description, color="gray.600", font_size="2"),
                                 rx.fragment()
                             ),
                                                             rx.vstack(

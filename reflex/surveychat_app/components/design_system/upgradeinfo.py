@@ -26,7 +26,7 @@ def UpgradeInfo(on_click: Optional[Callable[[], Any]] = None, class_name: str = 
             rx.text("Unlimited Reports", class_name="upgradeInfo-text-gradient"),
             class_name="mb-[60px] text-xs text-[#9999AD] upgradeInfo-text"
         ),
-        Button(size="xs", left_icon=rx.box(dangerously_set_inner_html=UPGRADE_ICON_SVG), children="Upgrade"),
+        Button(size="1", left_icon=rx.box(dangerously_set_inner_html=UPGRADE_ICON_SVG), children="Upgrade"),
         class_name=f"p-4 rounded-xl overflow-hidden cursor-pointer upgradeInfo {class_name}".strip(),
         on_click=handle_click,
         **kwargs

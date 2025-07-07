@@ -12,6 +12,7 @@ from .buttonicon import ButtonIcon, ButtonIconSize, ButtonIconVariant
 from .tab import Tab, TabSize
 from .toast import Toast, ToastVariant
 from .chatinput import ChatInput
+from .chat import Chat
 from .icons import (
     CheckIcon, UserIcon, PlusIcon, CloseIcon, SearchIcon, SettingsIcon, LockIcon, EyeIcon, EyeHiddenIcon, CopyIcon, DownloadIcon, AlertIcon, InfoFillIcon, WarningFillIcon, TriangleErrorDefaultIcon, ChevronLeftIcon, ChevronRightIcon, ChevronTopIcon, ChevronBottomIcon, MessageIcon, RefreshIcon, PublishIcon, LinkIcon, Link2Icon, Link3Icon, File2Icon, File3Icon, ChartIcon, BookIcon, CloudIcon, CloudOffIcon, WorldIcon, GoogleIcon, HelpIcon, LogoutIcon, UserAddIcon, UsersIcon, PlansIcon, UpgradeIcon, TerminateIcon, TimeRefreshIcon, TranslateIcon, CameraIcon, DateIcon, DotsHorizontalIcon, EnterIcon, EnterReverseIcon, ColorsIcon, LayersIcon, BoltIcon, ArtIcon, EmojiIcon, AdjustIcon, ItalicIcon, UnderlineIcon, StrikethroughIcon, RemoveFormatIcon, AcceptIcon, DeclineIcon, ArrowBottomIcon, AttachDocumentIcon, AttachmentIcon, ChevronSelectorVerticalIcon, ChipIcon, DocumentChartIcon, InfoNeutralIcon, LikeFillIcon, LikeOutlineIcon, DislikeFillIcon, DislikeOutlineIcon, Check2Icon, VectorIcon, Vector1Icon, Vector2Icon, Vector3Icon, Vector4Icon, Vector5Icon, Vector6Icon, Vector7Icon, Vector8Icon, Vector9Icon, Vector10Icon, Vector11Icon, Vector20Icon, Vector21Icon, Vector22Icon, Vector23Icon, Vector24Icon, Vector25Icon, Vector26Icon, Vector27Icon, Vector28Icon, Vector31Icon, Vector32Icon, LoadingBlueIcon, LoadingDarkIcon, LoadingLightIcon, ChatMaxIcon, ChatMaxHoverIcon, ChatMinIcon, ChatMinHoverIcon, SidebarMaxIcon, SidebarMaxHoverIcon, SidebarMinIcon, SidebarMinHoverIcon, Thinking1Icon, Thinking2Icon, ValidataIcon, TriangleErrorOutlineIcon, WarningOutlineIcon, AiIcon, DevIcon, ConnectionIcon, Connection2Icon, RequirementIcon, HandEmojiIcon, MetaIcon, ClaudeIcon, GeminiIcon, GrokIcon, DeepSeekIcon, MistralIcon
 )
@@ -44,6 +45,7 @@ __all__ = [
     "Tab", "TabSize",
     "Toast", "ToastVariant",
     "ChatInput",
+    "Chat",
     "Input",
     "Checkbox",
     "Modal",

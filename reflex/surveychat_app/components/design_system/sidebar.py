@@ -7,6 +7,8 @@ from .button import Button
 from .avatar import Avatar
 from .modal import Modal
 from .upgrade_info import UpgradeInfo
+from ...state import AppState
+from ...models import Survey
 
 logger = logging.getLogger(__name__)
 
@@ -19,211 +21,268 @@ def log_component_creation(func):
         return result
     return wrapper
 
-class SidebarState(rx.State):
-    surveys_expanded: bool = True
-    reports_expanded: bool = True
-    open_notification: bool = False
-    open_sidebar: bool = False
-    user_name: str = "Maher Jilani"
-    user_email: str = "maher@validata.so"
-    notification_count: int = 3
-    projects: List[dict] = [
-        {"letter": "D", "color": "#1447E6", "bg_color": "rgba(21, 94, 252, 0.1)", "name": "Demo Project"},
-        {"letter": "R", "color": "#008235", "bg_color": "#F0FDF4", "name": "Remote survey"},
-        {"letter": "O", "color": "#CB3500", "bg_color": "#FFF6ED", "name": "On-site survey"}
-    ]
-    reports: List[dict] = [
-        {"color": "#2B7FFF", "bg_color": "#DAE7FF", "name": "Custom report"},
-        {"color": "#FF6900", "bg_color": "#FFEDD5", "name": "Custom report"},
-        {"color": "#B9BDCE", "bg_color": "#EDEEEF", "name": "Custom report"}
-    ]
-
-    @rx.event
-    def toggle_surveys(self):
-        logger.info("Toggling surveys_expanded")
-        self.surveys_expanded = not self.surveys_expanded
-
-    @rx.event
-    def toggle_reports(self):
-        logger.info("Toggling reports_expanded")
-        self.reports_expanded = not self.reports_expanded
-
-    @rx.event
-    def toggle_notification(self):
-        logger.info("Toggling open_notification")
-        self.open_notification = not self.open_notification
-
-    @rx.event
-    def toggle_sidebar(self):
-        logger.info("Toggling open_sidebar")
-        self.open_sidebar = not self.open_sidebar
-
-    @rx.event
-    def create_survey(self):
-        logger.info("Create survey clicked")
-        pass
-
-class ProjectIcon(rx.Component):
-    def render(self):
-        return rx.box(
-            rx.text(self.props["letter"], color=self.props["color"], font_weight="bold"),
-            bg=self.props["bg_color"],
-            border_radius="50%",
-            width="32px",
-            height="32px",
-            display="flex",
-            align_items="center",
-            justify_content="center",
-        )
-
-class ReportColorDot(rx.Component):
-    def render(self):
-        return rx.box(
-            width="12px",
-            height="12px",
-            border_radius="50%",
-            bg=self.props["color"],
-            border=f"2px solid {self.props['border_color']}",
-        )
-
-class Sidebar(rx.Component):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-    def render(self) -> rx.Component:
-        state = SidebarState
-        logger.info("Rendering Sidebar component")
-        return rx.box(
+@log_component_creation
+def Sidebar(**kwargs) -> rx.Component:
+    """Design system Sidebar component as a function."""
+    logger.info("Rendering design system Sidebar component")
+    return rx.box(
+        # Sidebar content
+        rx.vstack(
+            # Header with toggle button
+            rx.hstack(
+                rx.cond(
+                    ~AppState.sidebar_collapsed,
+                    rx.heading("📊 surveychat", size="4", color=rx.color("blue", 11)),
+                    rx.icon("menu", size=20, color=rx.color("blue", 11)),
+                ),
+                rx.spacer(),
+                Button(
+                    "",
+                    left_icon=rx.icon(
+                        rx.cond(~AppState.sidebar_collapsed, "chevron-left", "chevron-right"),
+                        size=16,
+                    ),
+                    on_click=AppState.toggle_sidebar,
+                    variant="ghost",
+                    size="1",
+                    color_scheme="gray",
+                ),
+                width="100%",
+                align_items="center",
+                margin_bottom="1rem",
+            ),
+            # Navigation sections
             rx.cond(
-                state.open_notification,
-                rx.box(
-                    Modal(
-                        is_open=state.open_notification,
-                        on_close=state.toggle_notification,
-                        title="Notifications",
-                        content=f"You have {state.notification_count} new notifications"
+                ~AppState.sidebar_collapsed,
+                rx.vstack(
+                    # Main navigation
+                    rx.vstack(
+                        rx.heading(
+                            "📊 Navigation",
+                            size="3",
+                            color=rx.color("gray", 11),
+                            margin_bottom="0.5rem",
+                        ),
+                        nav_item("file-text", "Surveys", "surveys"),
+                        nav_item("message-square", "Responses", "responses"),
+                        nav_item("bar-chart-3", "Analysis", "analysis"),
+                        nav_item("settings", "Settings", "settings"),
+                        nav_item("user", "Profile", "profile"),
+                        width="100%",
+                        spacing="1",
                     ),
-                    position="absolute",
-                ),
-                rx.box(),
-            ),
-            rx.box(
-                rx.box(
-                    rx.text("Logo", font_weight="bold"),
-                    height="24px",
-                    class_name="sidebar-logo-mobile",
-                    on_click=state.toggle_sidebar
-                ),
-                position="relative"
-            ),
-            rx.box(
-                rx.box(
-                    rx.text("×", font_size="24px"),
-                    overflow="hidden",
-                    class_name="sidebar-button-close",
-                    on_click=state.toggle_sidebar
-                ),
-                height="64px",
-            ),
-            rx.box(
-                rx.button(
-                    "Create Survey",
+                    rx.divider(margin="1rem 0"),
+                    # Surveys list
+                    rx.vstack(
+                        rx.heading(
+                            "📝 My Surveys",
+                            size="3",
+                            color=rx.color("gray", 11),
+                            margin_bottom="0.5rem",
+                        ),
+                        rx.cond(
+                            AppState.saved_surveys.length() > 0,
+                            rx.vstack(
+                                rx.foreach(
+                                    AppState.saved_surveys.to(list[Survey]),
+                                    lambda survey: survey_sidebar_item(survey),
+                                ),
+                                spacing="1",
+                                width="100%",
+                            ),
+                            rx.text(
+                                "No surveys yet",
+                                size="2",
+                                color=rx.color("gray", 9),
+                                text_align="center",
+                            ),
+                        ),
+                        width="100%",
+                        spacing="2",
+                    ),
                     width="100%",
-                    border_radius="8px",
-                    on_click=state.create_survey
+                    spacing="0",
                 ),
-                position="relative",
-            ),
-            rx.box(
-                rx.box(
-                    rx.text("Surveys"),
-                    rx.box(
-                        rx.text("▶"),
-                        width="14px",
-                        height="14px",
-                        transform=rx.cond(state.surveys_expanded, "", "rotate(-90deg)"),
-                        transition="transform 0.3s"
+                # Collapsed view - essential navigation icons
+                rx.vstack(
+                    Button(
+                        "",
+                        left_icon=rx.icon("file-text", size=18),
+                        on_click=AppState.navigate_to("surveys"),
+                        variant=rx.cond(AppState.current_page == "surveys", "soft", "ghost"),
+                        color_scheme=rx.cond(AppState.current_page == "surveys", "blue", "gray"),
+                        size="2",
+                        width="100%",
+                        padding="0.5rem",
                     ),
-                    bg="transparent",
-                    border="none",
-                    on_click=state.toggle_surveys
-                ),
-                rx.cond(
-                    state.surveys_expanded,
-                    rx.vstack(
-                        rx.foreach(
-                            state.projects,
-                            lambda project: rx.box(
-                                ProjectIcon(
-                                    letter=project["letter"],
-                                    color=project["color"],
-                                    bg_color=project["bg_color"]
-                                ),
-                                rx.text(project["name"])
-                            )
-                        )
+                    Button(
+                        "",
+                        left_icon=rx.icon("message-square", size=18),
+                        on_click=AppState.navigate_to("responses"),
+                        variant=rx.cond(AppState.current_page == "responses", "soft", "ghost"),
+                        color_scheme=rx.cond(AppState.current_page == "responses", "blue", "gray"),
+                        size="2",
+                        width="100%",
+                        padding="0.5rem",
                     ),
-                    rx.box()
-                ),
-            ),
-            rx.box(
-                rx.box(
-                    rx.text("Reports"),
-                    rx.box(
-                        rx.text("▶"),
-                        width="14px",
-                        height="14px",
-                        transform=rx.cond(state.reports_expanded, "", "rotate(-90deg)"),
-                        transition="transform 0.3s"
+                    Button(
+                        "",
+                        left_icon=rx.icon("bar-chart-3", size=18),
+                        on_click=AppState.navigate_to("analysis"),
+                        variant=rx.cond(AppState.current_page == "analysis", "soft", "ghost"),
+                        color_scheme=rx.cond(AppState.current_page == "analysis", "blue", "gray"),
+                        size="2",
+                        width="100%",
+                        padding="0.5rem",
                     ),
-                    bg="transparent",
-                    border="none",
-                    on_click=state.toggle_reports
-                ),
-                rx.cond(
-                    state.reports_expanded,
-                    rx.vstack(
-                        rx.foreach(
-                            state.reports,
-                            lambda report: rx.box(
-                                ReportColorDot(
-                                    color=report["color"],
-                                    border_color=report["bg_color"]
-                                ),
-                                rx.text(report["name"])
-                            )
-                        )
+                    Button(
+                        "",
+                        left_icon=rx.icon("settings", size=18),
+                        on_click=AppState.navigate_to("settings"),
+                        variant=rx.cond(AppState.current_page == "settings", "soft", "ghost"),
+                        color_scheme=rx.cond(AppState.current_page == "settings", "blue", "gray"),
+                        size="2",
+                        width="100%",
+                        padding="0.5rem",
                     ),
-                    rx.box()
+                    Button(
+                        "",
+                        left_icon=rx.icon("user", size=18),
+                        on_click=AppState.navigate_to("profile"),
+                        variant=rx.cond(AppState.current_page == "profile", "soft", "ghost"),
+                        color_scheme=rx.cond(AppState.current_page == "profile", "blue", "gray"),
+                        size="2",
+                        width="100%",
+                        padding="0.5rem",
+                    ),
+                    spacing="2",
+                    width="100%",
                 ),
             ),
-            rx.box(
-                rx.box(
-                    rx.text("🔔"),
-                    rx.box(
-                        str(state.notification_count),
-                        px="6px",
-                        py="2px",
-                        bg="#F87171",
-                        color="#fff",
-                        font_size="12px",
-                        font_weight="bold",
-                        border_radius="10px",
-                        _hover={"bg": "#F9FAFB"},
-                        on_click=state.toggle_notification
+            # Footer
+            rx.spacer(),
+            rx.cond(
+                ~AppState.sidebar_collapsed,
+                rx.vstack(
+                    rx.divider(color=rx.color("gray", 6)),
+                    rx.hstack(
+                        Avatar(src="", name=AppState.user_email[:2].upper(), size="2"),
+                        rx.text(AppState.user_email, size="2", color=rx.color("gray", 11)),
+                        width="100%",
+                        align_items="center",
+                        spacing="2",
                     ),
-                    rx.box(),
+                    Button(
+                        "Logout",
+                        on_click=AppState.logout,
+                        variant="outline",
+                        size="1",
+                        width="100%",
+                        color_scheme="red",
+                    ),
+                    width="100%",
+                    spacing="2",
+                ),
+                rx.vstack(
+                    Button(
+                        "",
+                        left_icon=rx.icon("log-out", size=16),
+                        on_click=AppState.logout,
+                        variant="ghost",
+                        size="1",
+                        color_scheme="red",
+                    ),
+                    width="100%",
                 ),
             ),
-            rx.box(
-                rx.text(state.user_name, font_size="14px", font_weight="600"),
-                rx.text(state.user_email, font_size="12px", color="#6A6A7E"),
-            ),
-            flex_direction="column",
-            position="relative",
-            width=rx.cond(state.open_sidebar, "64px", "276px"),
-            class_name=rx.cond(state.open_sidebar, "sidebar sidebar-open", "sidebar"),
-            transition="0.3s",
-            as_="aside"
-        )
+            width="100%",
+            height="100%",
+            padding="1rem",
+            spacing="0",
+        ),
+        # Sidebar styling
+        width=rx.cond(AppState.sidebar_collapsed, "60px", "280px"),
+        height="100vh",
+        background_color=rx.color("gray", 2),
+        border_right=f"1px solid {rx.color('gray', 6)}",
+        transition="width 0.3s ease",
+        overflow_y="auto",
+        position="fixed",
+        left="0",
+        top="0",
+        z_index="999",
+        **kwargs
+    )
 
-Sidebar.create = log_component_creation(Sidebar.create) 
+
+def nav_item(icon: str, label: str, page: str) -> rx.Component:
+    """Navigation item component"""
+    logger.info(f"Rendering nav item: {label} ({page})")
+    is_active = AppState.current_page == page
+
+    return Button(
+        rx.hstack(
+            rx.icon(icon, size=16),
+            rx.text(label, size="2", weight="medium"),
+            width="100%",
+            align_items="center",
+            spacing="2",
+        ),
+        on_click=AppState.navigate_to(page),
+        variant=rx.cond(is_active, "soft", "ghost"),
+        color_scheme=rx.cond(is_active, "blue", "gray"),
+        size="2",
+        width="100%",
+        justify="start",
+    )
+
+
+def survey_sidebar_item(survey: Survey) -> rx.Component:
+    """Individual survey item in the sidebar"""
+    is_current = AppState.current_survey_id == survey.id
+
+    return rx.button(
+        rx.vstack(
+            rx.hstack(
+                rx.text(
+                    survey.title,
+                    size="2",
+                    weight="medium",
+                    flex="1",
+                    min_width="0",
+                    overflow="hidden",
+                    text_overflow="ellipsis",
+                    white_space="nowrap",
+                ),
+                rx.badge(
+                    rx.cond(survey.is_published, "Live", "Draft"),
+                    color_scheme=rx.cond(survey.is_published, "green", "orange"),
+                    size="1",
+                    flex_shrink="0",
+                ),
+                width="100%",
+                align_items="center",
+                spacing="2",
+            ),
+            rx.text(
+                f"Created {survey.created_at}",
+                size="1",
+                color=rx.color("gray", 9),
+                white_space="nowrap",
+                overflow="hidden",
+                text_overflow="ellipsis",
+                width="100%",
+            ),
+            width="100%",
+            align_items="start",
+            spacing="1",
+        ),
+        on_click=AppState.edit_survey(survey.id),
+        variant=rx.cond(is_current, "soft", "ghost"),
+        color_scheme=rx.cond(is_current, "blue", "gray"),
+        width="100%",
+        justify="start",
+        size="1",
+        padding="0.5rem",
+        min_height="fit-content",
+    ) 

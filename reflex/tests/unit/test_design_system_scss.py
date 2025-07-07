@@ -89,8 +89,8 @@ class TestDesignSystemSCSS:
     
     def test_loading_size_mapping(self):
         """Test that Loading component maps sizes correctly."""
-        loading_sm = Loading(size="sm")
-        loading_md = Loading(size="md")
+        loading_sm = Loading(size="2")
+        loading_md = Loading(size="3")
         loading_lg = Loading(size="lg")
         
         # Test that different sizes create different components
@@ -286,8 +286,8 @@ class TestDesignSystemSCSS:
                 Button("Destructive", variant=ButtonVariant.PRIMARY, destructive=True),
             ),
             rx.hstack(
-                Avatar(size="sm"),
-                Avatar(size="md"),
+                Avatar(size="2"),
+                Avatar(size="3"),
                 Avatar(size="lg"),
             ),
             rx.hstack(
@@ -296,7 +296,7 @@ class TestDesignSystemSCSS:
                 Badge("Error", variant=BadgeVariant.ERROR),
             ),
             CopyButton("Copy this text"),
-            Loading(size="md"),
+            Loading(size="3"),
             Tooltip("This is a tooltip", rx.text("Hover me"), placement="top"),
             spacing="4",
             padding="4",
@@ -330,7 +330,7 @@ class TestDesignSystemSCSS:
         print("App with CSS import verified")
 
     def test_input_basic(self):
-        input_component = Input(label="Name", placeholder="Enter name", value="", size="md")
+        input_component = Input(label="Name", placeholder="Enter name", value="", size="3")
         assert "w-full" in input_component.class_name
         assert "flex" in input_component.class_name
 

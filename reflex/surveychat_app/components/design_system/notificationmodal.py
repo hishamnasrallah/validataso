@@ -24,7 +24,7 @@ def NotificationModal(is_open: bool = False,on_close: Callable[[], Any] = None,c
         title="Notifications",
         open=is_open,
         on_close=handle_close,
-        right_item=Button(size="xs", on_click=handle_mark_all_read, children="Mark all as read"),
+        right_item=Button(size="1", on_click=handle_mark_all_read, children="Mark all as read"),
         children=rx.box(
             rx.text("No notifications yet."),
             class_name="p-4"

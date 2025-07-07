@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional
 import reflex as rx
 
 from surveychat_app.state import AppState
+from surveychat_app.components.design_system import Button, Badge, BadgeVariant
 
 
 class AnalyticsState(AppState):
@@ -180,7 +181,7 @@ def metrics_overview(state: AnalyticsState) -> rx.Component:
                 ),
                                     rx.text(
                         f"+{state.survey_responses.length()} this period",
-                        font_size="sm",
+                        font_size="2",
                         color="green.500",
                     ),
                 spacing="3",
@@ -209,7 +210,7 @@ def metrics_overview(state: AnalyticsState) -> rx.Component:
                     font_weight="700",
                     color="green.600",
                 ),
-                rx.text("Excellent performance", font_size="sm", color="green.500"),
+                rx.text("Excellent performance", font_size="2", color="green.500"),
                 spacing="3",
                 align="start",
                 width="100%",
@@ -231,7 +232,7 @@ def metrics_overview(state: AnalyticsState) -> rx.Component:
                     justify="between",
                 ),
                 rx.text("5.2 min", font_size="3xl", font_weight="700", color="orange.600"),
-                rx.text("Optimal length", font_size="sm", color="orange.500"),
+                rx.text("Optimal length", font_size="2", color="orange.500"),
                 spacing="3",
                 align="start",
                 width="100%",
@@ -253,7 +254,7 @@ def metrics_overview(state: AnalyticsState) -> rx.Component:
                     justify="between",
                 ),
                 rx.text("78.5%", font_size="3xl", font_weight="700", color="purple.600"),
-                rx.text("+12% from last month", font_size="sm", color="green.500"),
+                rx.text("+12% from last month", font_size="2", color="green.500"),
                 spacing="3",
                 align="start",
                 width="100%",
@@ -331,26 +332,26 @@ def question_analytics_section(state: AnalyticsState) -> rx.Component:
 def export_controls(state: AnalyticsState) -> rx.Component:
     """Export and filter controls"""
     return rx.hstack(
-        rx.button(
-            rx.icon("file-text", size=16),
+        Button(
             "Export PDF",
+            left_icon=rx.icon("file-text", size=16),
             on_click=lambda: export_pdf(),
             variant="outline",
-            size="2",
+            size="3",
         ),
-        rx.button(
-            rx.icon("download", size=16),
+        Button(
             "Export CSV",
+            left_icon=rx.icon("download", size=16),
             on_click=lambda: export_csv(),
             variant="outline",
-            size="2",
+            size="3",
         ),
-        rx.button(
-            rx.icon("sparkles", size=16),
+        Button(
             "AI Insights",
+            left_icon=rx.icon("sparkles", size=16),
             on_click=state.generate_ai_insights,
             color_scheme="blue",
-            size="2",
+            size="3",
         ),
         spacing="3",
         align="center",

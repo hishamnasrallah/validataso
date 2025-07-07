@@ -3,7 +3,7 @@
 import reflex as rx
 from surveychat_app.models import SurveyQuestion
 from surveychat_app.state import AppState, QuestionGenerationState
-from surveychat_app.components.design_system import Button, Input, Alert, Badge, Loading
+from surveychat_app.components.design_system import Button, Input, Alert, Badge, BadgeVariant, Loading
 import logging
 logger = logging.getLogger(__name__)
 
@@ -127,7 +127,7 @@ def share_section() -> rx.Component:
                 rx.vstack(
                     rx.hstack(
                         rx.text("Survey URL:", size="2", weight="medium"),
-                        Badge("Live", color="green", variant="flat", size="1"),
+                        Badge("Live", variant=BadgeVariant.SUCCESS),
                         spacing="2",
                         align_items="center",
                     ),
@@ -219,9 +219,9 @@ def questions_tab() -> rx.Component:
             rx.vstack(
                 # Action buttons at the top
                 rx.hstack(
-                    rx.button(
-                        rx.icon("plus", size=16),
+                    Button(
                         "Add Question",
+                        left_icon=rx.icon("plus", size=16),
                         on_click=QuestionGenerationState.add_question(
                             question_text="",
                             question_type="",
@@ -229,16 +229,16 @@ def questions_tab() -> rx.Component:
                         color_scheme="blue",
                         size="2",
                     ),
-                    rx.button(
-                        rx.icon("download", size=16),
+                    Button(
                         "Export",
+                        left_icon=rx.icon("download", size=16),
                         on_click=export_survey,
                         variant="outline",
                         size="2",
                     ),
-                    rx.button(
-                        rx.icon("trash-2", size=16),
+                    Button(
                         "Reset",
+                        left_icon=rx.icon("trash-2", size=16),
                         on_click=QuestionGenerationState.reset_survey,
                         variant="outline",
                         color_scheme="red",
@@ -312,18 +312,17 @@ def pending_questions_section() -> rx.Component:
             rx.hstack(
                 rx.icon("bot", size=20, color=rx.color("purple", 11)),
                 rx.heading("AI Generated Questions", size="4", color=rx.color("purple", 11)),
-                rx.badge(
+                Badge(
                     f"{QuestionGenerationState.pending_questions_batch.length() if hasattr(QuestionGenerationState.pending_questions_batch, 'length') else len(QuestionGenerationState.pending_questions_batch)} pending",
-                    color_scheme="purple",
-                    variant="soft",
+                    variant=BadgeVariant.INFO,
                 ),
                 rx.spacer(),
-                rx.button(
-                    rx.icon("x", size=14),
+                Button(
                     "Dismiss All",
+                    left_icon=rx.icon("x", size=14),
                     on_click=QuestionGenerationState.remove_rejected_questions,
-                    variant="ghost",
-                    size="1",
+                    variant="outline",
+                    size="2",
                     color_scheme="gray",
                 ),
                 width="100%",
@@ -337,20 +336,20 @@ def pending_questions_section() -> rx.Component:
             ),
             # Bulk action buttons
             rx.hstack(
-                rx.button(
-                    rx.icon("check-check", size=16),
+                Button(
                     "Approve All",
+                    left_icon=rx.icon("check-check", size=16),
                     on_click=QuestionGenerationState.approve_all_questions,
                     color_scheme="green",
-                    size="2",
+                    size="3",
                 ),
-                rx.button(
-                    rx.icon("circle-x", size=16),
+                Button(
                     "Reject All",
+                    left_icon=rx.icon("circle-x", size=16),
                     on_click=QuestionGenerationState.reject_all_questions,
                     color_scheme="red",
                     variant="outline",
-                    size="2",
+                    size="3",
                 ),
                 spacing="2",
                 margin_bottom="1rem",
@@ -407,21 +406,19 @@ def pending_question_card(question_data: dict) -> rx.Component:
             # Question header
             rx.hstack(
                 rx.icon("circle-help", size=16, color=rx.color("blue", 11)),
-                rx.badge(
+                Badge(
                     question_type,
-                    color_scheme="blue",
-                    variant="soft",
-                    size="1",
+                    variant=BadgeVariant.INFO,
                 ),
                 rx.spacer(),
                 rx.hstack(
                     rx.cond(
                         approval_status == True,
-                        rx.badge("✅ Approved", color_scheme="green", variant="soft", size="1"),
+                        Badge("✅ Approved", variant=BadgeVariant.SUCCESS),
                         rx.cond(
                             approval_status == False,
-                            rx.badge("❌ Rejected", color_scheme="red", variant="soft", size="1"),
-                            rx.badge("⏳ Pending", color_scheme="gray", variant="soft", size="1"),
+                            Badge("❌ Rejected", variant=BadgeVariant.ERROR),
+                            Badge("⏳ Pending", variant=BadgeVariant.DEFAULT),
                         ),
                     ),
                     spacing="2",
@@ -454,8 +451,8 @@ def pending_question_card(question_data: dict) -> rx.Component:
             rx.hstack(
                 rx.cond(
                     required,
-                    rx.badge("Required", color_scheme="red", variant="soft", size="1"),
-                    rx.badge("Optional", color_scheme="gray", variant="soft", size="1"),
+                    Badge("Required", variant=BadgeVariant.ERROR),
+                    Badge("Optional", variant=BadgeVariant.DEFAULT),
                 ),
                 rx.cond(
                     question_type == "rating",
@@ -473,27 +470,27 @@ def pending_question_card(question_data: dict) -> rx.Component:
             ),
             # Action buttons
             rx.hstack(
-                rx.button(
-                    rx.icon("thumbs-up", size=14),
+                Button(
                     "Approve",
+                    left_icon=rx.icon("thumbs-up", size=14),
                     on_click=lambda: QuestionGenerationState.approve_question(question_id),
                     variant=rx.cond(approval_status == True, "solid", "outline"),
                     color_scheme="green",
                     size="2",
                     disabled=approval_status == True,
                 ),
-                rx.button(
-                    rx.icon("thumbs-down", size=14),
+                Button(
                     "Reject",
+                    left_icon=rx.icon("thumbs-down", size=14),
                     on_click=lambda: QuestionGenerationState.reject_question(question_id),
                     variant=rx.cond(approval_status == False, "solid", "outline"),
                     color_scheme="red",
                     size="2",
                     disabled=approval_status == False,
                 ),
-                rx.button(
-                    rx.icon("pencil", size=14),
+                Button(
                     "Edit",
+                    left_icon=rx.icon("pencil", size=14),
                     variant="outline",
                     size="2",
                     disabled=True,  # TODO: Implement edit functionality
@@ -537,11 +534,11 @@ def settings_tab() -> rx.Component:
             # Basic settings
             rx.vstack(
                 rx.text("Basic Information", weight="bold", size="3"),
-                rx.input(
+                Input(
                     placeholder="Survey Title",
                     value=QuestionGenerationState.current_survey.title,
                     on_change=QuestionGenerationState.set_survey_title,
-                    size="3",
+                    size="lg",
                     width="100%",
                 ),
                 rx.text_area(
@@ -557,11 +554,11 @@ def settings_tab() -> rx.Component:
             # Welcome page settings
             rx.vstack(
                 rx.text("Welcome Page", weight="bold", size="3"),
-                rx.input(
+                Input(
                     placeholder="Welcome Title",
                     value=QuestionGenerationState.current_survey.welcome_title,
                     on_change=QuestionGenerationState.set_survey_welcome_title,
-                    size="3",
+                    size="lg",
                     width="100%",
                 ),
                 rx.text_area(
@@ -704,7 +701,7 @@ def preview_question(question: SurveyQuestion, number: int) -> rx.Component:
         rx.vstack(
             # Question number and text
             rx.hstack(
-                rx.badge(f"Q{number}", color_scheme="blue", variant="soft"),
+                Badge(f"Q{number}", variant=BadgeVariant.INFO),
                 rx.text(question.question_text, size="3", weight="medium", flex="1"),
                 rx.cond(question.required, rx.text("*", color="red", size="3"), rx.fragment()),
                 width="100%",
@@ -720,7 +717,7 @@ def preview_question(question: SurveyQuestion, number: int) -> rx.Component:
             # Question input preview based on type
             rx.cond(
                 question.question_type == "text",
-                rx.input(placeholder="Your answer here...", disabled=True, width="100%"),
+                Input(placeholder="Your answer here...", disabled=True, width="100%"),
                 rx.cond(
                     question.question_type == "rating",
                     rx.hstack(
@@ -754,7 +751,7 @@ def preview_question(question: SurveyQuestion, number: int) -> rx.Component:
                                 align_items="center",
                             ),
                             # Default fallback
-                            rx.input(placeholder="Answer...", disabled=True, width="100%"),
+                            Input(placeholder="Answer...", disabled=True, width="100%"),
                         ),
                     ),
                 ),
@@ -796,12 +793,12 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
             rx.vstack(
                 rx.hstack(
                     rx.heading(f"Question {question.ordinal}", size="3", flex="1"),
-                    rx.button(
+                    Button(
                         "🗑️",
                         on_click=lambda: QuestionGenerationState.delete_question(question_index),
-                        variant="ghost",
+                        variant="outline",
                         color_scheme="red",
-                        size="1",
+                        size="2",
                         flex_shrink="0",
                     ),
                     width="100%",
@@ -811,28 +808,30 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                 rx.hstack(
                     rx.cond(
                         question.required,
-                        rx.badge("Required", color_scheme="red", size="1"),
-                        rx.badge("Optional", color_scheme="gray", size="1"),
+                        Badge("Required", variant=BadgeVariant.ERROR),
+                        Badge("Optional", variant=BadgeVariant.DEFAULT),
                     ),
-                    rx.badge(
+                    Badge(
                         question.question_type.replace("_", " ").title(),
-                        color_scheme="blue",
-                        size="1",
+                        variant=BadgeVariant.INFO,
                     ),
                     # Show routing badge if question has conditions
                     rx.cond(
                         (question.conditions is not None)
                         & (question.conditions.length() > 0 if hasattr(question.conditions, 'length') else len(question.conditions) > 0),
-                        rx.badge(
-                            rx.icon("git-branch", size=12),
-                            rx.cond(
-                                (question.conditions is not None)
-                                & (question.conditions.length() == 1),
-                                "1 routing rule",
-                                f"{rx.cond(question.conditions is not None, question.conditions.length(), 0)} routing rules",
+                        Badge(
+                            rx.hstack(
+                                rx.icon("git-branch", size=12),
+                                rx.cond(
+                                    (question.conditions is not None)
+                                    & (question.conditions.length() == 1),
+                                    "1 routing rule",
+                                    f"{rx.cond(question.conditions is not None, question.conditions.length(), 0)} routing rules",
+                                ),
+                                spacing="1",
+                                align_items="center",
                             ),
-                            color_scheme="purple",
-                            size="1",
+                            variant=BadgeVariant.INFO,
                         ),
                         rx.fragment(),
                     ),
@@ -856,15 +855,15 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                     ),
                 ),
                 # Description/help text
-                rx.input(
-                    value=question.description,
-                    placeholder="Description or help text (optional)",
-                    width="100%",
-                    on_blur=lambda desc: QuestionGenerationState.update_question_description(
-                        question_index,
-                        desc,
+                                    Input(
+                        value=question.description,
+                        placeholder="Description or help text (optional)",
+                        width="100%",
+                        on_change=lambda desc: QuestionGenerationState.update_question_description(
+                            question_index,
+                            desc,
+                        ),
                     ),
-                ),
                 # Question type and settings
                 rx.vstack(
                     rx.select(
@@ -930,12 +929,12 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                         rx.hstack(
                             rx.vstack(
                                 rx.text("Min", size="1", color=rx.color("gray", 11)),
-                                rx.input(
+                                Input(
                                     value=rx.cond(question.min_value, str(question.min_value), "1"),
                                     placeholder="1",
                                     width="60px",
                                     type="number",
-                                    on_blur=lambda val: QuestionGenerationState.handle_number_input(
+                                    on_change=lambda val: QuestionGenerationState.handle_number_input(
                                         question_index,
                                         val,
                                         "min_value",
@@ -947,12 +946,12 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                             rx.text("to", size="2", color=rx.color("gray", 9)),
                             rx.vstack(
                                 rx.text("Max", size="1", color=rx.color("gray", 11)),
-                                rx.input(
+                                Input(
                                     value=rx.cond(question.max_value, str(question.max_value), "5"),
                                     placeholder="5",
                                     width="60px",
                                     type="number",
-                                    on_blur=lambda val: QuestionGenerationState.handle_number_input(
+                                    on_change=lambda val: QuestionGenerationState.handle_number_input(
                                         question_index,
                                         val,
                                         "max_value",
@@ -1003,12 +1002,12 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                     rx.fragment(),
                 ),
                 # Add routing condition button
-                rx.button(
-                    rx.icon("plus", size=14),
+                Button(
                     "Add Routing Rule",
+                    left_icon=rx.icon("plus", size=14),
                     on_click=QuestionGenerationState.add_routing_condition(question_index),
                     variant="outline",
-                    size="1",
+                    size="2",
                     color_scheme="purple",
                 ),
                 spacing="3",
@@ -1064,25 +1063,27 @@ def routing_condition_display(
             ),
             # Edit/Delete buttons
             rx.hstack(
-                rx.button(
-                    rx.icon("pencil", size=12),
+                Button(
+                    "",
+                    left_icon=rx.icon("pencil", size=12),
                     on_click=lambda: QuestionGenerationState.update_routing_condition_trigger(
                         question_index,
                         condition_index,
                         "",
                     ),
-                    variant="ghost",
-                    size="1",
+                    variant="outline",
+                    size="2",
                     color_scheme="purple",
                 ),
-                rx.button(
-                    rx.icon("trash-2", size=12),
+                Button(
+                    "",
+                    left_icon=rx.icon("trash-2", size=12),
                     on_click=lambda: QuestionGenerationState.delete_routing_condition(
                         question_index,
                         condition_index,
                     ),
-                    variant="ghost",
-                    size="1",
+                    variant="outline",
+                    size="2",
                     color_scheme="red",
                 ),
                 spacing="1",
@@ -1102,18 +1103,18 @@ def routing_condition_display(
 def option_editor(option: str, question_index: int) -> rx.Component:
     """Editor for individual multiple choice options."""
     return rx.hstack(
-        rx.input(
+        Input(
             value=option,
             placeholder="Option text",
             flex="1",
-            size="1",
+            size="2",
             # Note: We'll need to add option editing functionality
         ),
-        rx.button(
+        Button(
             "❌",
-            variant="ghost",
+            variant="outline",
             color_scheme="red",
-            size="1",
+            size="2",
             # Note: We'll need to add option deletion functionality
         ),
         spacing="1",

@@ -46,9 +46,9 @@ def design_system_demo() -> rx.Component:
         rx.divider(),
         rx.heading("Avatars", size="4"),
         rx.hstack(
-            Avatar(src="https://i.pravatar.cc/100", size="md"),
-            Avatar(fallback="AB", size="md"),
-            Avatar(size="md"),
+            Avatar(src="https://i.pravatar.cc/100", size="3"),
+            Avatar(fallback="AB", size="3"),
+            Avatar(size="3"),
             spacing="2"
         ),
         rx.divider(),

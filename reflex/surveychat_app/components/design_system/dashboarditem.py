@@ -25,8 +25,8 @@ def DashboardItem(name: str = "Demo project", description: Optional[str] = None,
         return rx.noop()
     return rx.box(
         rx.box(
-            Badge(type_="outline", size="xs", color="green", children="Active"),
-            Badge(type_="outline", size="xs", color="blue", children="Demo project"),
+            Badge(type_="outline", size="1", color="green", children="Active"),
+            Badge(type_="outline", size="1", color="blue", children="Demo project"),
             class_name="px-5 pt-5 pb-4 gap-2 flex items-center"
         ),
         rx.box(

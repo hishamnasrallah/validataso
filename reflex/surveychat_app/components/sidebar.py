@@ -150,7 +150,7 @@ def sidebar() -> rx.Component:
                 rx.vstack(
                     rx.divider(color=rx.color("gray", 6)),
                     rx.hstack(
-                        Avatar(src="", name=AppState.user_email[:2].upper(), size="sm"),
+                        Avatar(src="", name=AppState.user_email[:2].upper(), size="2"),
                         rx.text(AppState.user_email, size="2", color=rx.color("gray", 11)),
                         width="100%",
                         align_items="center",
