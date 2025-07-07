@@ -9,7 +9,9 @@ from surveychat_app.schemas.response import ResponseCreate
 from surveychat_app.schemas.survey import Survey, SurveyQuestion
 from surveychat_app.services import response_service, survey_service
 from surveychat_app.state import AppState
-
+from surveychat_app.components.design_system import Input, Button, Alert, Badge, Loading
+import logging
+logger = logging.getLogger(__name__)
 
 class PublicSurveyState(AppState):
     """Provide public survey state."""
@@ -29,10 +31,10 @@ class PublicSurveyState(AppState):
     survey_not_found: bool = False
     respondent_name: str = ""
     respondent_email: str = ""
-
-    def load_public_survey(self, public_survey_id: str = "") -> None:
-        """Load public survey data from API."""
-        self.log_debug("Loading public survey")
+    
+    def load_public_survey(self, public_survey_id: str = ""):
+        """Load public survey data from API"""
+        logger.info(f"Loading public survey: {public_survey_id}")
         # Handle case where public_survey_id might be passed from route or not at all
         if not public_survey_id:
             # Try to get public_survey_id from the router state if available
@@ -45,7 +47,7 @@ class PublicSurveyState(AppState):
 
         if not public_survey_id:
             self.survey_not_found = True
-            self.log_debug("No survey ID provided")
+            logger.warning("No survey ID provided")
             return
 
         try:
@@ -58,13 +60,13 @@ class PublicSurveyState(AppState):
 
                 if not survey:
                     self.survey_not_found = True
-                    self.log_debug(f"Survey {public_survey_id} not found")
+                    logger.warning(f"Survey {public_survey_id} not found")
                     return
 
                 # Check if survey is published
                 if not survey.is_published:
                     self.survey_not_found = True
-                    self.log_debug(f"Survey {public_survey_id} is not published")
+                    logger.warning(f"Survey {public_survey_id} is not published")
                     return
 
                 # Load survey data
@@ -104,51 +106,60 @@ class PublicSurveyState(AppState):
                 self.survey_responses = {}
                 self.public_survey_completed = False
                 self.survey_not_found = False
-
-                self.log_debug(f"Loaded public survey via direct calls: {public_survey_id}")
-
+                
+                logger.info(f"Successfully loaded public survey: {public_survey_id} with {len(self.current_public_questions)} questions")
+                
             finally:
                 db.close()
 
         except Exception as e:
             self.survey_not_found = True
-            self.log_debug(f"Error loading survey via direct calls {public_survey_id}: {e!s}")
-
-    def set_response(self, question_id: str, value) -> None:
-        """Set response for a question."""
+            logger.error(f"Error loading survey {public_survey_id}: {str(e)}")
+    
+    def set_response(self, question_id: str, value: Any):
+        """Set response for a question"""
+        logger.info(f"Setting response for question {question_id}: {value}")
         self.survey_responses[question_id] = value
-        self.log_debug(f"Set response for {question_id}: {value}")
-
-    def next_question(self) -> None:
-        """Move to next question."""
+    
+    def next_question(self):
+        """Move to next question"""
+        logger.info(f"Moving to next question from {self.public_question_index}")
         if self.public_question_index < len(self.current_public_questions) - 1:
             self.public_question_index += 1
-
-    def prev_question(self) -> None:
-        """Move to previous question."""
+            logger.info(f"Now on question {self.public_question_index}")
+    
+    def prev_question(self):
+        """Move to previous question"""
+        logger.info(f"Moving to previous question from {self.public_question_index}")
         if self.public_question_index > 0:
             self.public_question_index -= 1
-
-    def set_respondent_name(self, value: str) -> None:
-        """Set respondent name."""
+            logger.info(f"Now on question {self.public_question_index}")
+    
+    def set_respondent_name(self, value: str):
+        """Set respondent name"""
+        logger.info(f"Setting respondent name: {value}")
         self.respondent_name = value
-
-    def set_respondent_email(self, value: str) -> None:
-        """Set respondent email."""
+    
+    def set_respondent_email(self, value: str):
+        """Set respondent email"""
+        logger.info(f"Setting respondent email: {value}")
         self.respondent_email = value
-
-    def toggle_checkbox_option(self, question_id: str, option: str) -> None:
-        """Toggle checkbox option in response."""
+    
+    def toggle_checkbox_option(self, question_id: str, option: str):
+        """Toggle checkbox option in response"""
+        logger.info(f"Toggling checkbox option for question {question_id}: {option}")
         current_responses = self.survey_responses.get(question_id, [])
         if option in current_responses:
             current_responses.remove(option)
+            logger.info(f"Removed option {option} from question {question_id}")
         else:
             current_responses.append(option)
+            logger.info(f"Added option {option} to question {question_id}")
         self.survey_responses[question_id] = current_responses
-        self.log_debug(f"Toggled checkbox {question_id}: {option}")
-
-    def submit_survey_response(self) -> None:
-        """Submit the completed survey response using direct function calls."""
+    
+    def submit_survey_response(self):
+        """Submit the completed survey response using direct function calls"""
+        logger.info("Submitting survey response")
         try:
             # Use direct function calls instead of HTTP requests to avoid deadlocks
 
@@ -168,19 +179,20 @@ class PublicSurveyState(AppState):
 
                 if created_response:
                     self.public_survey_completed = True
-                    self.log_debug("Survey response submitted successfully via direct calls")
+                    logger.info("Survey response submitted successfully")
                 else:
-                    self.log_debug("Failed to submit response via direct calls")
-
+                    logger.error("Failed to submit response")
+                    
             finally:
                 db.close()
 
         except Exception as e:
-            self.log_debug(f"Error submitting response via direct calls: {e!s}")
-
+            logger.error(f"Error submitting response: {str(e)}")
 
 def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Component:
-    """Render a single question based on its type."""
+    """Render a single question based on its type"""
+    logger.info(f"Rendering question {question.id} of type {question.question_type}")
+    
     return rx.cond(
         question.question_type == "text",
         rx.vstack(
@@ -190,18 +202,17 @@ def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Co
                 rx.text(question.description, color="gray.600", font_size="sm"),
                 rx.fragment(),
             ),
-            rx.input(
+            Input(
                 placeholder="Enter your answer...",
                 value=state.survey_responses.get(question.id, ""),
-                on_change=lambda value: state.set_response(question.id, value),
-                width="100%",
+                on_change=lambda value: (logger.info(f"Text response changed for {question.id}: {value}"), state.set_response(question.id, value)),
+                width="100%"
             ),
             spacing="3",
-            align="start",
-            width="100%",
+            width="100%"
         ),
         rx.cond(
-            question.question_type == "textarea",
+            question.question_type == "number",
             rx.vstack(
                 rx.text(question.question_text, font_weight="600", font_size="lg"),
                 rx.cond(
@@ -209,19 +220,18 @@ def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Co
                     rx.text(question.description, color="gray.600", font_size="sm"),
                     rx.fragment(),
                 ),
-                rx.text_area(
-                    placeholder="Enter your answer...",
+                Input(
+                    type="number",
+                    placeholder="Enter a number...",
                     value=state.survey_responses.get(question.id, ""),
-                    on_change=lambda value: state.set_response(question.id, value),
-                    width="100%",
-                    min_height="100px",
+                    on_change=lambda value: (logger.info(f"Number response changed for {question.id}: {value}"), state.set_response(question.id, value)),
+                    width="100%"
                 ),
                 spacing="3",
-                align="start",
-                width="100%",
+                width="100%"
             ),
             rx.cond(
-                question.question_type == "rating",
+                question.question_type == "email",
                 rx.vstack(
                     rx.text(question.question_text, font_weight="600", font_size="lg"),
                     rx.cond(
@@ -229,25 +239,92 @@ def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Co
                         rx.text(question.description, color="gray.600", font_size="sm"),
                         rx.fragment(),
                     ),
-                    rx.text("Rating question - simplified for demo", color="blue.600"),
+                    Input(
+                        type="email",
+                        placeholder="Enter your email...",
+                        value=state.survey_responses.get(question.id, ""),
+                        on_change=lambda value: (logger.info(f"Email response changed for {question.id}: {value}"), state.set_response(question.id, value)),
+                        width="100%"
+                    ),
                     spacing="3",
-                    align="start",
-                    width="100%",
+                    width="100%"
                 ),
-                rx.vstack(
-                    rx.text(question.question_text, font_weight="600", font_size="lg"),
-                    rx.text("Question rendering - type support coming soon", color="gray.600"),
-                    spacing="3",
-                    align="start",
-                    width="100%",
-                ),
-            ),
-        ),
+                rx.cond(
+                    question.question_type == "radio",
+                    rx.vstack(
+                        rx.text(question.question_text, font_weight="600", font_size="lg"),
+                        rx.cond(
+                            question.description,
+                            rx.text(question.description, color="gray.600", font_size="sm"),
+                            rx.fragment()
+                        ),
+                        rx.vstack(
+                            *[
+                                rx.hstack(
+                                    rx.radio(
+                                        question.options[i],
+                                        name=question.id,
+                                        value=question.options[i],
+                                        is_checked=state.survey_responses.get(question.id, "") == question.options[i],
+                                        on_change=lambda value: (logger.info(f"Radio response changed for {question.id}: {value}"), state.set_response(question.id, value))
+                                    ),
+                                    rx.text(question.options[i]),
+                                    spacing="2"
+                                )
+                                for i in range(len(question.options))
+                            ],
+                            spacing="2",
+                            width="100%"
+                        ),
+                        spacing="3",
+                        width="100%"
+                    ),
+                    rx.cond(
+                        question.question_type == "checkbox",
+                        rx.vstack(
+                            rx.text(question.question_text, font_weight="600", font_size="lg"),
+                            rx.cond(
+                                question.description,
+                                rx.text(question.description, color="gray.600", font_size="sm"),
+                                rx.fragment()
+                            ),
+                            rx.vstack(
+                                *[
+                                    rx.hstack(
+                                        rx.checkbox(
+                                            is_checked=question.options[i] in state.survey_responses.get(question.id, []),
+                                            on_change=lambda checked, option=question.options[i]: (
+                                                logger.info(f"Checkbox response changed for {question.id}: {option} = {checked}"),
+                                                state.toggle_checkbox_option(question.id, option)
+                                            )
+                                        ),
+                                        rx.text(question.options[i]),
+                                        spacing="2"
+                                    )
+                                    for i in range(len(question.options))
+                                ],
+                                spacing="2",
+                                width="100%"
+                            ),
+                            spacing="3",
+                            width="100%"
+                        ),
+                        rx.vstack(
+                            rx.text(question.question_text, font_weight="600", font_size="lg"),
+                            rx.text("Unsupported question type", color="red.500"),
+                            spacing="3",
+                            width="100%"
+                        )
+                    )
+                )
+            )
+        )
     )
 
 
 def survey_welcome_screen(state: PublicSurveyState) -> rx.Component:
-    """Welcome screen for the survey."""
+    """Welcome screen for the survey"""
+    logger.info("Rendering survey_welcome_screen")
     return rx.center(
         rx.vstack(
             rx.heading(
@@ -273,24 +350,30 @@ def survey_welcome_screen(state: PublicSurveyState) -> rx.Component:
             rx.spacer(height="6"),
             rx.vstack(
                 rx.text("Optional Information:", font_weight="600"),
-                rx.input(
+                Input(
                     placeholder="Your name (optional)",
                     value=state.respondent_name,
-                    on_change=state.set_respondent_name,
-                    width="100%",
+                    on_change=lambda v: (logger.info(f"Name changed: {v}"), state.set_respondent_name(v)),
+                    width="100%"
                 ),
-                rx.input(
+                Input(
                     placeholder="Your email (optional)",
                     value=state.respondent_email,
-                    on_change=state.set_respondent_email,
-                    width="100%",
+                    on_change=lambda v: (logger.info(f"Email changed: {v}"), state.set_respondent_email(v)),
+                    width="100%"
                 ),
                 spacing="3",
                 width="100%",
                 max_width="400px",
             ),
             rx.spacer(height="6"),
-            rx.button("Start Survey", on_click=state.next_question, size="3", color_scheme="blue"),
+            Button(
+                "Start Survey",
+                on_click=lambda _: (logger.info("Start Survey clicked"), state.next_question()),
+                size="3",
+                variant="solid",
+                color_scheme="blue"
+            ),
             spacing="6",
             align="center",
             max_width="800px",
@@ -301,7 +384,8 @@ def survey_welcome_screen(state: PublicSurveyState) -> rx.Component:
 
 
 def survey_question_screen(state: PublicSurveyState) -> rx.Component:
-    """Question screen showing current question."""
+    """Question screen showing current question"""
+    logger.info(f"Rendering survey_question_screen for question {state.public_question_index}")
     current_question = state.current_public_questions[state.public_question_index]
 
     return rx.center(
@@ -309,20 +393,14 @@ def survey_question_screen(state: PublicSurveyState) -> rx.Component:
             # Progress bar
             rx.vstack(
                 rx.hstack(
-                    rx.text(
-                        f"Question {state.public_question_index + 1} of {state.current_public_questions.length()}",
-                    ),
+                    rx.text(f"Question {state.public_question_index + 1} of {len(state.current_public_questions)}"),
                     rx.spacer(),
-                    rx.text(
-                        f"{((state.public_question_index + 1) / state.current_public_questions.length() * 100):.0f}% Complete",
-                    ),
+                    rx.text(f"{((state.public_question_index + 1) / len(state.current_public_questions) * 100):.0f}% Complete"),
                     width="100%",
                     justify="between",
                 ),
                 rx.progress(
-                    value=(state.public_question_index + 1)
-                    / state.current_public_questions.length()
-                    * 100,
+                    value=(state.public_question_index + 1) / len(state.current_public_questions) * 100,
                     width="100%",
                     height="8px",
                     color_scheme="blue",
@@ -345,21 +423,27 @@ def survey_question_screen(state: PublicSurveyState) -> rx.Component:
             rx.spacer(height="6"),
             # Navigation buttons
             rx.hstack(
-                rx.button(
+                Button(
                     "Previous",
-                    on_click=state.prev_question,
+                    on_click=lambda _: (logger.info("Previous button clicked"), state.prev_question()),
                     variant="outline",
                     is_disabled=state.public_question_index == 0,
                 ),
                 rx.spacer(),
                 rx.cond(
-                    state.public_question_index == state.current_public_questions.length() - 1,
-                    rx.button(
+                    state.public_question_index == len(state.current_public_questions) - 1,
+                    Button(
                         "Submit Survey",
-                        on_click=state.submit_survey_response,
-                        color_scheme="green",
+                        on_click=lambda _: (logger.info("Submit Survey clicked"), state.submit_survey_response()),
+                        variant="solid",
+                        color_scheme="green"
                     ),
-                    rx.button("Next", on_click=state.next_question, color_scheme="blue"),
+                    Button(
+                        "Next",
+                        on_click=lambda _: (logger.info("Next button clicked"), state.next_question()),
+                        variant="solid",
+                        color_scheme="blue"
+                    )
                 ),
                 width="100%",
                 max_width="600px",
@@ -376,7 +460,8 @@ def survey_question_screen(state: PublicSurveyState) -> rx.Component:
 
 
 def survey_complete_screen(state: PublicSurveyState) -> rx.Component:
-    """Thank you screen after survey completion."""
+    """Thank you screen after survey completion"""
+    logger.info("Rendering survey_complete_screen")
     return rx.center(
         rx.vstack(
             rx.icon("check-circle", size=80, color="green.500"),
@@ -393,7 +478,12 @@ def survey_complete_screen(state: PublicSurveyState) -> rx.Component:
                 max_width="600px",
             ),
             rx.spacer(height="6"),
-            rx.button("Take Another Survey", on_click=rx.redirect("/"), color_scheme="blue"),
+            Button(
+                "Take Another Survey",
+                on_click=lambda _: (logger.info("Take Another Survey clicked"), rx.redirect("/")),
+                variant="solid",
+                color_scheme="blue"
+            ),
             spacing="6",
             align="center",
             max_width="800px",
@@ -404,20 +494,23 @@ def survey_complete_screen(state: PublicSurveyState) -> rx.Component:
 
 
 def survey_not_found_screen() -> rx.Component:
-    """Screen shown when survey is not found or not published."""
+    """Screen shown when survey is not found or not published"""
+    logger.info("Rendering survey_not_found_screen")
     return rx.center(
         rx.vstack(
             rx.icon("alert-triangle", size=80, color="red.500"),
             rx.heading("Survey Not Found", size="8", text_align="center"),
-            rx.text(
+            Alert(
                 "The survey you're looking for doesn't exist or is no longer available.",
-                font_size="lg",
-                text_align="center",
-                color="gray.600",
-                max_width="600px",
+                variant="error"
             ),
             rx.spacer(height="6"),
-            rx.button("Go Home", on_click=rx.redirect("/"), color_scheme="blue"),
+            Button(
+                "Go Home",
+                on_click=lambda _: (logger.info("Go Home clicked"), rx.redirect("/")),
+                variant="solid",
+                color_scheme="blue"
+            ),
             spacing="6",
             align="center",
             max_width="800px",
@@ -429,7 +522,8 @@ def survey_not_found_screen() -> rx.Component:
 
 @rx.page(route="/survey/[public_survey_id]", on_load=PublicSurveyState.load_public_survey)
 def public_survey() -> rx.Component:
-    """Public survey taking page."""
+    """Public survey taking page"""
+    logger.info("Rendering public_survey page")
     return rx.container(
         rx.cond(
             PublicSurveyState.survey_not_found,

@@ -1,13 +1,16 @@
 """Components for the Survey builder in reflex."""
 
 import reflex as rx
-
 from surveychat_app.models import SurveyQuestion
 from surveychat_app.state import AppState, QuestionGenerationState
+from surveychat_app.components.design_system import Button, Input, Alert, Badge, Loading
+import logging
+logger = logging.getLogger(__name__)
 
 
 def survey_builder() -> rx.Component:
     """Get the survey builder interface with top bar and tabs."""
+    logger.info("Rendering survey builder")
     return rx.vstack(
         # Top bar with tabs and actions
         top_bar(),
@@ -39,6 +42,7 @@ def survey_builder() -> rx.Component:
 
 def top_bar() -> rx.Component:
     """Get the top bar with tabs and action buttons."""
+    logger.info("Rendering survey builder top bar")
     return rx.vstack(
         # Tab navigation
         rx.box(
@@ -50,18 +54,18 @@ def top_bar() -> rx.Component:
                 rx.spacer(),
                 # Action buttons
                 rx.hstack(
-                    rx.button(
-                        rx.icon("save", size=14),
+                    Button(
                         "Save",
-                        on_click=QuestionGenerationState.save_current_survey,
+                        left_icon=rx.icon("save", size=14),
+                        on_click=lambda _: (logger.info("Save survey clicked"), QuestionGenerationState.save_current_survey()),
                         variant="outline",
                         size="2",
                         color_scheme="blue",
                     ),
-                    rx.button(
-                        rx.icon("share-2", size=14),
+                    Button(
                         "Share",
-                        on_click=QuestionGenerationState.toggle_share_section,
+                        left_icon=rx.icon("share-2", size=14),
+                        on_click=lambda _: (logger.info("Toggle share section clicked"), QuestionGenerationState.toggle_share_section()),
                         variant=rx.cond(
                             QuestionGenerationState.share_section_expanded,
                             "solid",
@@ -93,16 +97,17 @@ def top_bar() -> rx.Component:
 
 def tab_button(label: str, tab_id: str, icon: str) -> rx.Component:
     """Get individual tab button."""
+    logger.info(f"Rendering tab button: {label} ({tab_id})")
     is_active = AppState.current_survey_tab == tab_id
 
-    return rx.button(
+    return Button(
         rx.hstack(
             rx.icon(icon, size=16),
             rx.text(label, size="2", weight="medium"),
             spacing="2",
             align_items="center",
         ),
-        on_click=lambda: QuestionGenerationState.set_survey_tab(tab_id),
+        on_click=lambda _: (logger.info(f"Tab clicked: {tab_id}"), QuestionGenerationState.set_survey_tab(tab_id)),
         variant=rx.cond(is_active, "solid", "ghost"),
         color_scheme=rx.cond(is_active, "blue", "gray"),
         size="2",
@@ -112,6 +117,7 @@ def tab_button(label: str, tab_id: str, icon: str) -> rx.Component:
 
 def share_section() -> rx.Component:
     """Get expandable share section."""
+    logger.info("Rendering share section")
     return rx.box(
         rx.vstack(
             rx.heading("Share Survey", size="3", margin_bottom="0.5rem"),
@@ -121,22 +127,22 @@ def share_section() -> rx.Component:
                 rx.vstack(
                     rx.hstack(
                         rx.text("Survey URL:", size="2", weight="medium"),
-                        rx.badge("Live", color_scheme="green", size="1"),
+                        Badge("Live", color="green", variant="flat", size="1"),
                         spacing="2",
                         align_items="center",
                     ),
                     rx.hstack(
-                        rx.input(
+                        Input(
                             value=f"https://yourdomain.com/survey/{QuestionGenerationState.current_survey.id}",
                             is_read_only=True,
                             size="2",
                             flex="1",
                         ),
-                        rx.button(
-                            rx.icon("copy", size=14),
-                            on_click=lambda: QuestionGenerationState.copy_to_clipboard(
+                        Button(
+                            left_icon=rx.icon("copy", size=14),
+                            on_click=lambda _: (logger.info("Copy survey URL clicked"), QuestionGenerationState.copy_to_clipboard(
                                 f"https://yourdomain.com/survey/{QuestionGenerationState.current_survey.id}",
-                            ),
+                            )),
                             size="2",
                             variant="outline",
                         ),
@@ -144,23 +150,23 @@ def share_section() -> rx.Component:
                         width="100%",
                     ),
                     rx.hstack(
-                        rx.button(
-                            rx.icon("eye-off", size=14),
+                        Button(
                             "Unpublish",
-                            on_click=QuestionGenerationState.unpublish_survey,
+                            left_icon=rx.icon("eye-off", size=14),
+                            on_click=lambda _: (logger.info("Unpublish survey clicked"), QuestionGenerationState.unpublish_survey()),
                             color_scheme="orange",
                             variant="outline",
                             size="2",
                         ),
-                        rx.button(
-                            rx.icon("mail", size=14),
+                        Button(
                             "Email Link",
+                            left_icon=rx.icon("mail", size=14),
                             variant="outline",
                             size="2",
                         ),
-                        rx.button(
-                            rx.icon("qr-code", size=14),
+                        Button(
                             "QR Code",
+                            left_icon=rx.icon("qr-code", size=14),
                             variant="outline",
                             size="2",
                         ),
@@ -176,10 +182,10 @@ def share_section() -> rx.Component:
                         size="2",
                         color=rx.color("gray", 10),
                     ),
-                    rx.button(
-                        rx.icon("globe", size=14),
+                    Button(
                         "Publish Survey",
-                        on_click=QuestionGenerationState.publish_survey,
+                        left_icon=rx.icon("globe", size=14),
+                        on_click=lambda _: (logger.info("Publish survey clicked"), QuestionGenerationState.publish_survey()),
                         color_scheme="green",
                         size="2",
                     ),

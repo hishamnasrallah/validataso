@@ -1,11 +1,14 @@
 import reflex as rx
-
 from surveychat_app.models import Survey
 from surveychat_app.state import AppState
+from surveychat_app.components.design_system import Button, Input, Alert, Badge, Avatar
+import logging
+logger = logging.getLogger(__name__)
 
 
 def sidebar() -> rx.Component:
     """Get retractable sidebar with surveys accordion."""
+    logger.info("Rendering sidebar")
     return rx.box(
         # Sidebar content
         rx.vstack(
@@ -17,12 +20,12 @@ def sidebar() -> rx.Component:
                     rx.icon("menu", size=20, color=rx.color("blue", 11)),
                 ),
                 rx.spacer(),
-                rx.button(
-                    rx.icon(
+                Button(
+                    left_icon=rx.icon(
                         rx.cond(~AppState.sidebar_collapsed, "chevron-left", "chevron-right"),
                         size=16,
                     ),
-                    on_click=AppState.toggle_sidebar,
+                    on_click=lambda _: (logger.info("Toggle sidebar clicked"), AppState.toggle_sidebar()),
                     variant="ghost",
                     size="1",
                     color_scheme="gray",
@@ -61,7 +64,7 @@ def sidebar() -> rx.Component:
                             margin_bottom="0.5rem",
                         ),
                         rx.cond(
-                            AppState.saved_surveys.length() > 0,
+                            len(AppState.saved_surveys) > 0,
                             rx.vstack(
                                 rx.foreach(
                                     AppState.saved_surveys,
@@ -85,45 +88,45 @@ def sidebar() -> rx.Component:
                 ),
                 # Collapsed view - essential navigation icons
                 rx.vstack(
-                    rx.button(
-                        rx.icon("file-text", size=18),
-                        on_click=lambda: AppState.navigate_to("surveys"),
+                    Button(
+                        left_icon=rx.icon("file-text", size=18),
+                        on_click=lambda _: (logger.info("Navigate to surveys"), AppState.navigate_to("surveys")),
                         variant=rx.cond(AppState.current_page == "surveys", "soft", "ghost"),
                         color_scheme=rx.cond(AppState.current_page == "surveys", "blue", "gray"),
                         size="2",
                         width="100%",
                         padding="0.5rem",
                     ),
-                    rx.button(
-                        rx.icon("message-square", size=18),
-                        on_click=lambda: AppState.navigate_to("responses"),
+                    Button(
+                        left_icon=rx.icon("message-square", size=18),
+                        on_click=lambda _: (logger.info("Navigate to responses"), AppState.navigate_to("responses")),
                         variant=rx.cond(AppState.current_page == "responses", "soft", "ghost"),
                         color_scheme=rx.cond(AppState.current_page == "responses", "blue", "gray"),
                         size="2",
                         width="100%",
                         padding="0.5rem",
                     ),
-                    rx.button(
-                        rx.icon("bar-chart-3", size=18),
-                        on_click=lambda: AppState.navigate_to("analysis"),
+                    Button(
+                        left_icon=rx.icon("bar-chart-3", size=18),
+                        on_click=lambda _: (logger.info("Navigate to analysis"), AppState.navigate_to("analysis")),
                         variant=rx.cond(AppState.current_page == "analysis", "soft", "ghost"),
                         color_scheme=rx.cond(AppState.current_page == "analysis", "blue", "gray"),
                         size="2",
                         width="100%",
                         padding="0.5rem",
                     ),
-                    rx.button(
-                        rx.icon("settings", size=18),
-                        on_click=lambda: AppState.navigate_to("settings"),
+                    Button(
+                        left_icon=rx.icon("settings", size=18),
+                        on_click=lambda _: (logger.info("Navigate to settings"), AppState.navigate_to("settings")),
                         variant=rx.cond(AppState.current_page == "settings", "soft", "ghost"),
                         color_scheme=rx.cond(AppState.current_page == "settings", "blue", "gray"),
                         size="2",
                         width="100%",
                         padding="0.5rem",
                     ),
-                    rx.button(
-                        rx.icon("user", size=18),
-                        on_click=lambda: AppState.navigate_to("profile"),
+                    Button(
+                        left_icon=rx.icon("user", size=18),
+                        on_click=lambda _: (logger.info("Navigate to profile"), AppState.navigate_to("profile")),
                         variant=rx.cond(AppState.current_page == "profile", "soft", "ghost"),
                         color_scheme=rx.cond(AppState.current_page == "profile", "blue", "gray"),
                         size="2",
@@ -141,15 +144,15 @@ def sidebar() -> rx.Component:
                 rx.vstack(
                     rx.divider(color=rx.color("gray", 6)),
                     rx.hstack(
-                        rx.avatar(src="", fallback=AppState.user_email[:2].upper(), size="1"),
+                        Avatar(src="", name=AppState.user_email[:2].upper(), size="sm"),
                         rx.text(AppState.user_email, size="2", color=rx.color("gray", 11)),
                         width="100%",
                         align_items="center",
                         spacing="2",
                     ),
-                    rx.button(
+                    Button(
                         "Logout",
-                        on_click=AppState.logout,
+                        on_click=lambda _: (logger.info("Logout clicked"), AppState.logout()),
                         variant="outline",
                         size="1",
                         width="100%",
@@ -159,9 +162,9 @@ def sidebar() -> rx.Component:
                     spacing="2",
                 ),
                 rx.vstack(
-                    rx.button(
-                        rx.icon("log-out", size=16),
-                        on_click=AppState.logout,
+                    Button(
+                        left_icon=rx.icon("log-out", size=16),
+                        on_click=lambda _: (logger.info("Logout clicked"), AppState.logout()),
                         variant="ghost",
                         size="1",
                         color_scheme="red",
@@ -190,9 +193,10 @@ def sidebar() -> rx.Component:
 
 def nav_item(icon: str, label: str, page: str) -> rx.Component:
     """Navigation item component"""
+    logger.info(f"Rendering nav item: {label} ({page})")
     is_active = AppState.current_page == page
 
-    return rx.button(
+    return Button(
         rx.hstack(
             rx.icon(icon, size=16),
             rx.text(label, size="2", weight="medium"),
@@ -200,12 +204,12 @@ def nav_item(icon: str, label: str, page: str) -> rx.Component:
             align_items="center",
             spacing="2",
         ),
-        on_click=lambda: AppState.navigate_to(page),
+        on_click=lambda _: (logger.info(f"Navigation clicked: {page}"), AppState.navigate_to(page)),
         variant=rx.cond(is_active, "soft", "ghost"),
         color_scheme=rx.cond(is_active, "blue", "gray"),
+        size="2",
         width="100%",
         justify="start",
-        size="2",
     )
 
 

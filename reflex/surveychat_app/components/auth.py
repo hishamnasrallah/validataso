@@ -1,8 +1,12 @@
 import reflex as rx
 from ..state import AppState
+from surveychat_app.components.design_system import Button, Input, Alert, Badge
+import logging
+logger = logging.getLogger(__name__)
 
 def auth_page() -> rx.Component:
     """Authentication page with login and register forms"""
+    logger.info("Rendering auth page")
     return rx.center(
         rx.vstack(
             rx.heading("📝 surveychat", size="9", margin_bottom="2rem"),
@@ -11,11 +15,9 @@ def auth_page() -> rx.Component:
             
             rx.cond(
                 AppState.auth_error != "",
-                rx.callout(
+                Alert(
                     AppState.auth_error,
-                    icon="triangle_alert",
-                    color_scheme="red",
-                    margin_bottom="1rem"
+                    variant="error"
                 )
             ),
             
@@ -38,9 +40,9 @@ def auth_page() -> rx.Component:
             
             rx.divider(margin="2rem 0"),
             
-            rx.button(
+            Button(
                 "Continue with Google",
-                on_click=AppState.google_login,
+                on_click=lambda _: (logger.info("Google login clicked"), AppState.google_login()),
                 variant="outline",
                 size="3",
                 width="100%",
@@ -65,25 +67,36 @@ def auth_page() -> rx.Component:
         background=rx.color("gray", 1),
     )
 
+def handle_login_submit(form_data):
+    """Handle login form submission"""
+    logger.info(f"Login form submitted: {form_data}")
+    return AppState.login(form_data)
+
+def handle_register_submit(form_data):
+    """Handle register form submission"""
+    logger.info(f"Register form submitted: {form_data}")
+    return AppState.register(form_data)
+
 def login_form() -> rx.Component:
     """Login form component"""
+    logger.info("Rendering login form")
     return rx.form(
         rx.vstack(
-            rx.input(
+            Input(
                 placeholder="Email",
                 name="email",
                 type="email",
                 required=True,
                 size="3",
             ),
-            rx.input(
+            Input(
                 placeholder="Password",
                 name="password",
                 type="password",
                 required=True,
                 size="3",
             ),
-            rx.button(
+            Button(
                 "Login",
                 type="submit",
                 size="3",
@@ -91,36 +104,37 @@ def login_form() -> rx.Component:
             ),
             spacing="3",
         ),
-        on_submit=AppState.login,
+        on_submit=handle_login_submit,
         reset_on_submit=True,
     )
 
 def register_form() -> rx.Component:
     """Register form component"""
+    logger.info("Rendering register form")
     return rx.form(
         rx.vstack(
-            rx.input(
+            Input(
                 placeholder="Email",
                 name="email",
                 type="email",
                 required=True,
                 size="3",
             ),
-            rx.input(
+            Input(
                 placeholder="Password",
                 name="password",
                 type="password",
                 required=True,
                 size="3",
             ),
-            rx.input(
+            Input(
                 placeholder="Confirm Password",
                 name="confirm_password",
                 type="password",
                 required=True,
                 size="3",
             ),
-            rx.button(
+            Button(
                 "Register",
                 type="submit",
                 size="3",
@@ -128,6 +142,6 @@ def register_form() -> rx.Component:
             ),
             spacing="3",
         ),
-        on_submit=AppState.register,
+        on_submit=handle_register_submit,
         reset_on_submit=True,
     ) 

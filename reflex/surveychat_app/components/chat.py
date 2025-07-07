@@ -1,13 +1,16 @@
 """Components for the LLM chat in reflex."""
 
 import reflex as rx
-
 from surveychat_app.models import ChatMessage
 from surveychat_app.state import ChatState, QuestionGenerationState
+from surveychat_app.components.design_system import Button, Input, Alert, Badge, Loading
+import logging
+logger = logging.getLogger(__name__)
 
 
 def get_chat_message(message: ChatMessage) -> rx.Component:
     """Get individual chat message component."""
+    logger.info(f"Rendering chat message: {message.role} - {message.message_type}")
     return rx.cond(
         # User message (right aligned)
         getattr(message, "role", None) == "user",
@@ -99,6 +102,7 @@ def get_chat_message(message: ChatMessage) -> rx.Component:
 
 def chat_interface() -> rx.Component:
     """Get component for chat interface with message history and input."""
+    logger.info("Rendering chat interface")
     return rx.vstack(
         rx.box(
             rx.scroll_area(
@@ -148,11 +152,11 @@ def chat_interface() -> rx.Component:
         ),
         # Chat input - fixed at bottom
         rx.vstack(
-            rx.input(
+            Input(
                 placeholder="Type your message here... (Press Enter to send)",
                 value=ChatState.current_message,
-                on_change=ChatState.set_current_message,
-                on_key_up=lambda key: ChatState.handle_keyup(key),
+                on_change=lambda value: (logger.info(f"Chat message changed: {value}"), ChatState.set_current_message(value)),
+                on_key_up=ChatState.handle_keyup,
                 size="3",
                 width="100%",
                 max_width="100%",
@@ -167,10 +171,10 @@ def chat_interface() -> rx.Component:
             ),
             rx.hstack(
                 rx.hstack(
-                    rx.badge(
+                    Badge(
                         rx.cond(ChatState.processing, "Thinking...", "Ready"),
-                        color_scheme=rx.cond(ChatState.processing, "orange", "green"),
-                        variant="soft",
+                        color=rx.cond(ChatState.processing, "orange", "green"),
+                        variant="flat",
                     ),
                     rx.text(
                         f"{ChatState.chat_history.length()} messages",
@@ -183,58 +187,40 @@ def chat_interface() -> rx.Component:
                 ),
                 rx.spacer(),
                 rx.hstack(
-                    rx.button(
-                        rx.icon("copy", size=14),
+                    Button(
                         "Copy Last",
+                        left_icon=rx.icon("copy", size=14),
                         variant="outline",
                         size="2",
                         disabled=ChatState.chat_history.length() == 0,
+                        on_click=lambda _: (logger.info("Copy last message clicked"), ChatState.copy_last_message()),
                     ),
-                    rx.button(
-                        rx.icon("trash-2", size=14),
+                    Button(
                         "Clear Chat",
+                        left_icon=rx.icon("trash-2", size=14),
                         variant="outline",
                         size="2",
                         color_scheme="red",
-                        on_click=ChatState.clear_chat_history,
+                        on_click=lambda _: (logger.info("Clear chat clicked"), ChatState.clear_chat_history()),
                         disabled=ChatState.chat_history.length() == 0,
                     ),
-                    rx.button(
-                        rx.cond(
-                            ChatState.processing,
-                            rx.icon("square", size=16),
-                            rx.icon("send", size=16),
-                        ),
-                        rx.cond(ChatState.processing, "Stop", "Send"),
-                        on_click=ChatState.handle_chat_submit,
-                        loading=ChatState.processing,
-                        disabled=rx.cond(
-                            ChatState.current_message.strip().length() == 0,
-                            True,
-                            ChatState.processing,
-                        ),
-                        size="2",
-                        color_scheme="blue",
-                    ),
                     spacing="2",
-                    flex_shrink="0",
                 ),
                 width="100%",
-                max_width="100%",
                 align_items="center",
+                padding="0.5rem",
             ),
             spacing="2",
             width="100%",
             max_width="100%",
+            padding="1rem",
+            border_top=f"1px solid {rx.color('gray', 6)}",
+            background=rx.color("gray", 1),
         ),
-        # Model selector at bottom
-        model_selector(),
         spacing="0",
-        height="100%",
         width="100%",
+        height="100%",
         max_width="100%",
-        flex="1",
-        overflow="hidden",
     )
 
 

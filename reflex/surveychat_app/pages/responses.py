@@ -2,6 +2,9 @@ import reflex as rx
 from typing import List, Dict, Any
 from ..state import AppState
 from ..components.analytics import AnalyticsState, analytics_main
+from surveychat_app.components.design_system import Button, Input, Alert, Badge, Loading, Avatar
+import logging
+logger = logging.getLogger(__name__)
 
 class ResponsesState(AppState):
     # Response management
@@ -11,7 +14,9 @@ class ResponsesState(AppState):
     
     def load_responses(self):
         """Load responses for current survey"""
+        logger.info(f"Loading responses for survey: {self.current_survey_id}")
         if not self.current_survey_id:
+            logger.warning("No current survey ID")
             return
         
         try:
@@ -38,7 +43,7 @@ class ResponsesState(AppState):
                     }
                     for r in responses
                 ]
-                self.log_debug(f"Loaded {len(self.current_responses)} responses via direct calls")
+                logger.info(f"Loaded {len(self.current_responses)} responses")
                 
                 # Also load analytics data
                 from surveychat_app.components.analytics import AnalyticsState
@@ -48,24 +53,24 @@ class ResponsesState(AppState):
                 db.close()
                 
         except Exception as e:
-            self.log_debug(f"Error loading responses via direct calls: {str(e)}")
+            logger.error(f"Error loading responses: {str(e)}")
         finally:
             self.responses_loading = False
     
     def view_response_details(self, response_id: str):
         """View detailed response"""
+        logger.info(f"Viewing response details: {response_id}")
         for response in self.current_responses:
             if response["id"] == response_id:
                 self.selected_response = response
                 break
-        self.log_debug(f"Viewing response: {response_id}")
     
     def export_responses_csv(self):
         """Export responses to CSV format"""
+        logger.info("Exporting responses to CSV")
         try:
-            self.log_info("CSV export initiated for responses")
-            
             if not self.current_responses:
+                logger.warning("No responses to export")
                 self.set_status_message("No responses to export")
                 return False
             
@@ -104,18 +109,19 @@ class ResponsesState(AppState):
             # Trigger download (using state method to handle file download)
             self.download_data(csv_data, filename)
             self.set_status_message(f"CSV export completed: {len(csv_data)} responses exported")
-            self.log_info(f"CSV export completed successfully: {filename}")
+            logger.info(f"CSV export completed successfully: {filename}")
             
             return True
             
         except Exception as e:
             error_msg = f"Error exporting CSV: {str(e)}"
-            self.log_error(error_msg)
+            logger.error(error_msg)
             self.set_status_message(error_msg)
             return False
 
 def responses_header() -> rx.Component:
     """Responses page header"""
+    logger.info("Rendering responses header")
     return rx.vstack(
         rx.hstack(
             rx.vstack(
@@ -126,18 +132,18 @@ def responses_header() -> rx.Component:
             ),
             rx.spacer(),
             rx.hstack(
-                rx.button(
-                    rx.icon("refresh-cw", size=16),
+                Button(
                     "Refresh",
-                    on_click=ResponsesState.load_responses,
+                    left_icon=rx.icon("refresh-cw", size=16),
+                    on_click=lambda _: (logger.info("Refresh responses clicked"), ResponsesState.load_responses()),
                     variant="outline"
                 ),
-                rx.button(
-                    rx.icon("download", size=16),
+                Button(
                     "Export CSV",
-                    on_click=lambda: ResponsesState.export_responses_csv(),
-                    color_scheme="green",
-                    variant="outline"
+                    left_icon=rx.icon("download", size=16),
+                    on_click=lambda _: (logger.info("Export CSV clicked"), ResponsesState.export_responses_csv()),
+                    variant="outline",
+                    color_scheme="green"
                 ),
                 spacing="3"
             ),
@@ -151,6 +157,7 @@ def responses_header() -> rx.Component:
 
 def response_summary_cards() -> rx.Component:
     """Summary cards showing key metrics"""
+    logger.info("Rendering response summary cards")
     return rx.grid(
         rx.box(
             rx.vstack(
@@ -161,7 +168,7 @@ def response_summary_cards() -> rx.Component:
                     justify="between"
                 ),
                 rx.text(
-                    ResponsesState.current_responses.length(),
+                    len(ResponsesState.current_responses),
                     font_size="2xl",
                     font_weight="700",
                     color="blue.600"
@@ -188,8 +195,8 @@ def response_summary_cards() -> rx.Component:
                 ),
                 rx.text(
                     rx.cond(
-                        ResponsesState.current_responses.length() > 0,
-                        ResponsesState.current_responses[0]["submitted_at"].to(str)[:16].replace("T", " "),
+                        len(ResponsesState.current_responses) > 0,
+                        ResponsesState.current_responses[0]["submitted_at"][:16].replace("T", " "),
                         "No responses"
                     ),
                     font_size="lg",
@@ -211,7 +218,7 @@ def response_summary_cards() -> rx.Component:
         rx.box(
             rx.vstack(
                 rx.hstack(
-                    rx.icon("trending-up", size=20, color="purple.500"),
+                    rx.icon("check-circle", size=20, color="purple.500"),
                     rx.text("Completion Rate", font_weight="600"),
                     width="100%",
                     justify="between"
@@ -240,83 +247,92 @@ def response_summary_cards() -> rx.Component:
     )
 
 def responses_table() -> rx.Component:
-    """Table showing all responses"""
+    """Responses data table"""
+    logger.info("Rendering responses table")
     return rx.box(
         rx.vstack(
-            rx.heading("Response Details", size="5"),
-            
+            rx.hstack(
+                rx.text("Response Details", font_weight="600", font_size="lg"),
+                rx.spacer(),
+                rx.cond(
+                    ResponsesState.responses_loading,
+                    Loading(),
+                    rx.fragment()
+                ),
+                width="100%"
+            ),
             rx.cond(
-                ResponsesState.responses_loading,
+                len(ResponsesState.current_responses) == 0,
                 rx.center(
                     rx.vstack(
-                        rx.spinner(size="3"),
-                        rx.text("Loading responses...", color="gray.600"),
+                        rx.icon("inbox", size=48, color="gray.400"),
+                        rx.text("No responses yet", font_size="lg", color="gray.600"),
+                        rx.text("Responses will appear here once people start taking your survey", color="gray.500"),
                         spacing="3"
                     ),
-                    height="200px"
+                    padding="8"
                 ),
-                
-                rx.cond(
-                    ResponsesState.current_responses.length() > 0,
-                    rx.scroll_area(
-                        rx.table.root(
-                            rx.table.header(
-                                rx.table.row(
-                                    rx.table.column_header_cell("Respondent"),
-                                    rx.table.column_header_cell("Email"),
-                                    rx.table.column_header_cell("Submitted"),
-                                    rx.table.column_header_cell("Actions"),
-                                )
-                            ),
-                            rx.table.body(
-                                rx.foreach(
-                                    ResponsesState.current_responses,
-                                    lambda response: rx.table.row(
-                                        rx.table.cell(
-                                            rx.cond(response["respondent_name"], response["respondent_name"], "Anonymous"),
-                                            font_weight="500"
-                                        ),
-                                        rx.table.cell(
-                                            rx.cond(response["respondent_email"], response["respondent_email"], "—"),
-                                            color="gray.600"
-                                        ),
-                                        rx.table.cell(
-                                            response["submitted_at"].to(str)[:16].replace("T", " "),
-                                            color="gray.600"
-                                        ),
-                                        rx.table.cell(
-                                            rx.button(
-                                                rx.icon("eye", size=14),
-                                                "View",
-                                                on_click=lambda r=response: ResponsesState.view_response_details(r["id"]),
-                                                size="1",
-                                                variant="ghost"
+                rx.table_container(
+                    rx.table(
+                        rx.thead(
+                            rx.tr(
+                                rx.th("Respondent"),
+                                rx.th("Submitted"),
+                                rx.th("Status"),
+                                rx.th("Actions")
+                            )
+                        ),
+                        rx.tbody(
+                            *[
+                                rx.tr(
+                                    rx.td(
+                                        rx.hstack(
+                                            Avatar(
+                                                name=response.get("respondent_name", "Anonymous")[:2].upper(),
+                                                size="sm"
+                                            ),
+                                            rx.vstack(
+                                                rx.text(response.get("respondent_name", "Anonymous"), font_weight="600"),
+                                                rx.text(response.get("respondent_email", ""), font_size="sm", color="gray.600"),
+                                                spacing="1",
+                                                align="start"
+                                            ),
+                                            spacing="3"
+                                        )
+                                    ),
+                                    rx.td(
+                                        rx.text(
+                                            response["submitted_at"][:16].replace("T", " ") if response.get("submitted_at") else "N/A",
+                                            font_size="sm"
+                                        )
+                                    ),
+                                    rx.td(
+                                        Badge(
+                                            response.get("status", "completed"),
+                                            color="green",
+                                            variant="flat"
+                                        )
+                                    ),
+                                    rx.td(
+                                        Button(
+                                            "View",
+                                            size="sm",
+                                            variant="outline",
+                                            on_click=lambda rid=response["id"]: (
+                                                logger.info(f"View response clicked: {rid}"),
+                                                ResponsesState.view_response_details(rid)
                                             )
                                         )
                                     )
                                 )
-                            ),
-                            width="100%"
+                                for response in ResponsesState.current_responses
+                            ]
                         ),
-                        height="400px",
-                        scrollbars="vertical"
-                    ),
-                    
-                    rx.center(
-                        rx.vstack(
-                            rx.icon("inbox", size=64, color="gray.300"),
-                            rx.text("No responses yet", font_size="lg", color="gray.500"),
-                            rx.text("Share your survey to start collecting responses", color="gray.400"),
-                            spacing="3",
-                            align="center"
-                        ),
-                        height="200px"
+                        variant="striped"
                     )
                 )
             ),
-            
             spacing="4",
-            align="start",
             width="100%"
         ),
         bg="white",
@@ -329,46 +345,18 @@ def responses_table() -> rx.Component:
 
 @rx.page(route="/responses", on_load=ResponsesState.load_responses)
 def responses() -> rx.Component:
-    """Survey responses page with analytics"""
-    return rx.vstack(
-        responses_header(),
-        response_summary_cards(),
-        
-        rx.tabs.root(
-            rx.tabs.list(
-                rx.tabs.trigger("Response Data", value="data"),
-                rx.tabs.trigger("Analytics", value="analytics"),
-                rx.tabs.trigger("AI Insights", value="insights"),
-            ),
-            
-            rx.tabs.content(
-                responses_table(),
-                value="data"
-            ),
-            
-            rx.tabs.content(
-                analytics_main(),
-                value="analytics"
-            ),
-            
-            rx.tabs.content(
-                rx.center(
-                    rx.vstack(
-                        rx.icon("brain", size=64, color="purple.300"),
-                        rx.text("AI Insights Coming Soon", font_size="lg", color="gray.500"),
-                        rx.text("Advanced AI analysis of your survey responses", color="gray.400"),
-                        spacing="3",
-                        align="center"
-                    ),
-                    height="400px"
-                ),
-                value="insights"
-            ),
-            
-            default_value="data",
+    """Responses page"""
+    logger.info("Rendering responses page")
+    return rx.container(
+        rx.vstack(
+            responses_header(),
+            response_summary_cards(),
+            responses_table(),
+            spacing="6",
             width="100%"
         ),
-        
-        spacing="6",
-        width="100%"
-    ) 
+        max_width="1200px",
+        padding="6"
+    )
+
+responses_page = responses 

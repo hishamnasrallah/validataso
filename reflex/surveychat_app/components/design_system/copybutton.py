@@ -22,17 +22,16 @@ def CopyButton(
     **kwargs
 ) -> rx.Component:
     state = CopyButtonState
-    label = rx.cond(state.copied, "Copied!", children if children is not None else "Copy")
     base_classes = "copy-button inline-flex items-center gap-2 px-3 py-2 rounded-lg"
     copied_classes = rx.cond(state.copied, "copied", "")
     all_classes = f"{base_classes} {copied_classes} {class_name}".strip()
-    
     button_kwargs = {k: v for k, v in kwargs.items() if k != 'size'}
-    
+    # Render children/label if provided, else default to 'Copy'
+    label = rx.cond(state.copied, "Copied!", children if children is not None else "Copy")
     return rx.button(
         rx.box(
             rx.text(
-                "Copy",
+                label,
                 class_name="copy-button-text-copy",
                 style={"opacity": rx.cond(state.copied, "0", "1"), "position": rx.cond(state.copied, "absolute", "static")}
             ),

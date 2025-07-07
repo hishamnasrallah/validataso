@@ -12,6 +12,7 @@ def Loading(size: Optional[str] = "md", class_name: str = "", **kwargs) -> rx.Co
     spinner_size = size_map.get(size, "2")
     return rx.box(
         rx.spinner(size=spinner_size, color=rx.color("blue", 8)),
-        class_name=f"loading flex items-center justify-center {class_name}".strip(),
+        class_name=f"loading loading-{size} flex items-center justify-center {class_name}".strip(),
+        data_size=size,
         **kwargs
     ) 
