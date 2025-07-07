@@ -1,0 +1,105 @@
+
+
+.tooltip{
+    width: auto;
+    &-item{
+        opacity: 0;
+        transition: .3s;
+        position: absolute;
+        background-color: rgba(18, 18, 23, 0.70);
+        font-size: 12px;
+        font-style: normal;
+        font-weight: 500;
+        line-height: 20px;
+        letter-spacing: -0.24px;
+        backdrop-filter: blur(4px);
+        display: inline-flex;
+        &::before{
+            content: '';
+            position: absolute;
+            top: 50%;
+            fill: rgba(18, 18, 23, 0.70);
+        }
+        &-arrow{
+            position: absolute;
+            fill: rgba(18, 18, 23, 0.70);
+            width: 5px;
+            height: 10px;
+        }
+    }
+    &:hover{
+        .tooltip-item{
+            opacity: 1;
+            display: block;
+            font-family: 'Inter', sans-serif;
+        }
+    }
+    &-top{
+        .tooltip-item{
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            &-arrow{
+                left: 50%;
+                bottom: -7px;
+                transform: translateX(-50%) rotate(90deg);
+            }
+        }
+        &:hover{
+            .tooltip-item{
+                bottom: calc(100% + 10px);
+            }
+        }
+    }
+    &-bottom{
+        .tooltip-item{
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            &-arrow{
+                top: -7px;
+                left: 50%;
+                transform: translateX(-50%) rotate(-90deg);
+            }
+        }
+        &:hover{
+            .tooltip-item{
+                top: calc(100% + 10px);
+            }
+        }
+    }
+    &-left{
+        .tooltip-item{
+            right: 100%;
+            top: 50%;
+            transform: translateY(-50%);
+            &-arrow{
+                left: -7px;
+                top: 50%;
+                transform: translateY(-50%) rotate(0deg);
+            }
+        }
+        &:hover{
+            .tooltip-item{
+                right: calc(100% + 10px);
+            }
+        }
+    }
+    &-right{
+        .tooltip-item{
+            left: 100%;
+            top: 50%;
+            transform: translateY(-50%);
+            &-arrow{
+                right: -7px;
+                top: 50%;
+                transform: translateY(-50%) rotate(180deg);
+            }
+        }
+        &:hover{
+            .tooltip-item{
+                left: calc(100% + 10px);
+            }
+        }
+    }
+}
