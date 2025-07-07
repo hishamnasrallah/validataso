@@ -21,6 +21,7 @@ from .components.sidebar import sidebar
 from .core.config import settings
 from .db.session import check_db_health, get_db, init_db
 from .state import AppState
+from . import design_system_demo_page
 
 # Configure logging to stdout
 logging.basicConfig(
@@ -539,6 +540,11 @@ def responses_view() -> rx.Component:
         width="100%",
         spacing="4",
     )
+
+
+@fastapi_app.get("/design-system-demo")
+def design_system_demo_route():
+    return design_system_demo_page()
 
 
 # Create the Reflex app with FastAPI integration

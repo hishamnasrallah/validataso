@@ -1,11 +1,21 @@
 import reflex as rx
 from typing import Dict, Any, List
-from ..state import AppState, Survey, Question
+from ..state import AppState
+from ..schemas.survey import Survey, SurveyQuestion
+import uuid
+import datetime
 
 class PublicSurveyState(AppState):
     # Public survey state
-    current_public_survey: Survey = Survey()
-    current_public_questions: List[Question] = []
+    current_public_survey: Survey = Survey(
+        id=uuid.uuid4(),
+        user_id=uuid.uuid4(),
+        created_at=datetime.datetime.now(),
+        status="draft",
+        questions=[],
+        meta_prompt=""
+    )
+    current_public_questions: List[SurveyQuestion] = []
     survey_responses: Dict[str, Any] = {}
     public_question_index: int = -1
     public_survey_completed: bool = False
@@ -71,7 +81,7 @@ class PublicSurveyState(AppState):
                 questions = survey_service.get_survey_questions(db, public_survey_id)
                 
                 self.current_public_questions = [
-                    Question(
+                    SurveyQuestion(
                         id=str(q.id),
                         question_text=q.question_text,
                         question_type=q.question_type,
@@ -169,7 +179,7 @@ class PublicSurveyState(AppState):
         except Exception as e:
             self.log_debug(f"Error submitting response via direct calls: {str(e)}")
 
-def render_question(state: PublicSurveyState, question: Question) -> rx.Component:
+def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Component:
     """Render a single question based on its type"""
     
     return rx.cond(
@@ -205,7 +215,7 @@ def render_question(state: PublicSurveyState, question: Question) -> rx.Componen
                     value=state.survey_responses.get(question.id, ""),
                     on_change=lambda value: state.set_response(question.id, value),
                     width="100%",
-                    height="120px"
+                    min_height="100px"
                 ),
                 spacing="3",
                 align="start",
@@ -449,4 +459,6 @@ def public_survey() -> rx.Component:
         width="100%",
         max_width="none",
         padding="0"
-    ) 
+    )
+
+survey_public_page = public_survey 

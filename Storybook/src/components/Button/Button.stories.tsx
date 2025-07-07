@@ -259,6 +259,33 @@ export const Playground: Story = {
   },
 };
 
+export const AllSizes: Story = {
+  render: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', alignItems: 'flex-start' }}>
+      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <span style={{ minWidth: '60px', fontSize: '14px', color: '#666' }}>XS:</span>
+        <Button size="xs" variant="primary" leftIcon={<PlusIcon/>} rightIcon={<PlusIcon/>}>Extra Small</Button>
+      </div>
+      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <span style={{ minWidth: '60px', fontSize: '14px', color: '#666' }}>S:</span>
+        <Button size="s" variant="primary" leftIcon={<PlusIcon/>} rightIcon={<PlusIcon/>}>Small</Button>
+      </div>
+      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <span style={{ minWidth: '60px', fontSize: '14px', color: '#666' }}>SM:</span>
+        <Button size="sm" variant="primary" leftIcon={<PlusIcon/>} rightIcon={<PlusIcon/>}>Small Medium</Button>
+      </div>
+      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <span style={{ minWidth: '60px', fontSize: '14px', color: '#666' }}>MD:</span>
+        <Button size="md" variant="primary" leftIcon={<PlusIcon/>} rightIcon={<PlusIcon/>}>Medium</Button>
+      </div>
+      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <span style={{ minWidth: '60px', fontSize: '14px', color: '#666' }}>XL:</span>
+        <Button size="xl" variant="primary" leftIcon={<PlusIcon/>} rightIcon={<PlusIcon/>}>Extra Large</Button>
+      </div>
+    </div>
+  ),
+};
+
 export const Primary: Story = {
   args: {
     children: "Click Me",
@@ -338,3 +365,4 @@ export const LinkColor: Story = {
     variant: "link-color",
   },
 };
+

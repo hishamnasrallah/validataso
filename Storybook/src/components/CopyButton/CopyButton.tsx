@@ -6,7 +6,7 @@ import { useState } from 'react';
 interface CopyButtonProps {
     text: string;
     className?: string;
-    onClick: () => void;
+    onClick?: () => void;
 }
 
 const CopyButton: React.FC<CopyButtonProps> = ({
@@ -24,7 +24,7 @@ const CopyButton: React.FC<CopyButtonProps> = ({
 
     const handleClick = () => {
         handleCopy();
-        onClick();
+        onClick && onClick();
     }
 
     return (

@@ -1,11 +1,11 @@
 import React from "react";
-import { Avatar } from "./Avatar";
+import { Avatar as AvatarComponent } from "./Avatar";
 import { Meta, StoryObj } from "@storybook/react";
 
 
-const meta: Meta<typeof Avatar> = {
+const meta: Meta<typeof AvatarComponent> = {
   title: "Components/Avatar",
-  component: Avatar,
+  component: AvatarComponent,
   tags: ["autodocs"],
   argTypes: {
     color: {
@@ -24,12 +24,12 @@ const meta: Meta<typeof Avatar> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof Avatar>;
+type Story = StoryObj<typeof AvatarComponent>;
 
-export const Playground: Story = {
+export const Avatar: Story = {
   args: {
     letter: "M",
-    size: "12",
+    size: "72",
     color: "green",
     type: "rounded",
   },

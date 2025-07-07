@@ -17,8 +17,8 @@ const colorClasses: Record<AvatarColor, string> = {
 };
 
 const sizeClasses: Record<AvatarSize, string> = {
-  '12': 'w-3 h-3 text-xs',
-  '16': 'w-4 h-4 text-xs',
+  '12': 'w-3 h-3 text-[6px]',
+  '16': 'w-4 h-4 text-[8px]',
   '24': 'w-6 h-6 text-sm',
   '32': 'w-8 h-8 text-sm',
   '40': 'w-10 h-10 text-base',
@@ -32,7 +32,7 @@ export const Avatar: React.FC<AvatarProps> = ({
     letter = "M",
     color = "green"
   }) => {  
-    const baseClasses = "flex items-center justify-center font-medium";
+    const baseClasses = "avatar flex items-center justify-center font-medium";
     const shapeClasses = type === "rounded" ? "rounded-full" : "rounded-md";
     const colorClass = colorClasses[color];
     const sizeClass = sizeClasses[size];

@@ -115,6 +115,7 @@ import { TriangleErrorDefaultIcon } from './TriangleErrorDefaultIcon';
 import { TriangleErrorOutlineIcon } from './TriangleErrorOutlineIcon';
 import { WarningFillIcon } from './WarningFillIcon';
 import { WarningOutlineIcon } from './WarningOutlineIcon';
+import { MinusIcon } from './MinusIcon';
 
 export default {
   title: 'Foundations/Icons',
@@ -256,10 +257,11 @@ const iconMap = {
   TriangleErrorDefaultIcon: TriangleErrorDefaultIcon,
   TriangleErrorOutlineIcon: TriangleErrorOutlineIcon,
   WarningFillIcon: WarningFillIcon,
-  WarningOutlineIcon: WarningOutlineIcon
+  WarningOutlineIcon: WarningOutlineIcon,
+  MinusIcon: MinusIcon
 } as const;
 
-export const AllIcons = ({ color = '#000000', size = 32 }: { color?: string; size?: number }) => (
+export const Icons = ({ color = '#000000', size = 32 }: { color?: string; size?: number }) => (
   <div style={{ 
     display: 'grid', 
     gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', 
@@ -307,65 +309,7 @@ export const AllIcons = ({ color = '#000000', size = 32 }: { color?: string; siz
 );
 
 // Set default args for the AllIcons story
-AllIcons.args = {
+Icons.args = {
   color: '#000000',
   size: 32,
 };
-
-// Individual icon stories for testing
-export const DevIconStory = ({ color = '#000000', size = 32 }: { color?: string; size?: number }) => (
-  <div style={{ padding: '20px' }}>
-    <h3>DevIcon with Color Control</h3>
-    <div style={{ display: 'flex', gap: '16px', alignItems: 'center', marginTop: '16px' }}>
-      <DevIcon width={16} height={16} color={color} />
-      <DevIcon width={24} height={24} color={color} />
-      <DevIcon width={size} height={size} color={color} />
-      <DevIcon width={48} height={48} color={color} />
-    </div>
-  </div>
-);
-
-export const ConnectionIconStory = ({ color = '#000000', size = 32 }: { color?: string; size?: number }) => (
-  <div style={{ padding: '20px' }}>
-    <h3>ConnectionIcon with Color Control</h3>
-    <div style={{ display: 'flex', gap: '16px', alignItems: 'center', marginTop: '16px' }}>
-      <ConnectionIcon width={16} height={16} color={color} />
-      <ConnectionIcon width={24} height={24} color={color} />
-      <ConnectionIcon width={size} height={size} color={color} />
-      <ConnectionIcon width={48} height={48} color={color} />
-    </div>
-  </div>
-);
-
-export const EmojiIconStory = ({ color = '#000000', size = 32 }: { color?: string; size?: number }) => (
-  <div style={{ padding: '20px' }}>
-    <h3>EmojiIcon with Color Control</h3>
-    <div style={{ display: 'flex', gap: '16px', alignItems: 'center', marginTop: '16px' }}>
-      <EmojiIcon width={16} height={16} color={color} />
-      <EmojiIcon width={24} height={24} color={color} />
-      <EmojiIcon width={size} height={size} color={color} />
-      <EmojiIcon width={48} height={48} color={color} />
-    </div>
-  </div>
-);
-
-// Set default args for individual stories
-DevIconStory.args = {
-  color: '#000000',
-  size: 32,
-};
-
-ConnectionIconStory.args = {
-  color: '#3b82f6',
-  size: 32,
-};
-
-EmojiIconStory.args = {
-  color: '#f59e0b',
-  size: 32,
-};
-
-// Story names for better display
-DevIconStory.storyName = 'Dev Icon';
-ConnectionIconStory.storyName = 'Connection Icon';
-EmojiIconStory.storyName = 'Emoji Icon';

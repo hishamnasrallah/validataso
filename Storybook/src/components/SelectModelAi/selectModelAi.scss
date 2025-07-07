@@ -1,0 +1,37 @@
+
+
+.select-model-ai {
+    &-selected{
+        box-shadow: 0px 1px 2px 0px rgba(6, 5, 16, 0.04);
+        border-radius: 10px;
+        border: 1px solid var(--Gray-200, #DFE1E6);
+        background: var(--White, #FFF);
+        width: 200px;
+    }
+    &-name{
+        color: var(--Gray-950, #060510);
+        font-family: Inter;
+        font-size: 14px;
+        font-style: normal;
+        font-weight: 500;
+        line-height: 20px; /* 142.857% */
+        letter-spacing: -0.28px;
+    }
+    &-tag{
+        color: var(--Gray-500, #9999AD);
+        font-family: Inter;
+        font-size: 14px;
+        font-style: normal;
+        font-weight: 500;
+        line-height: 20px;
+        letter-spacing: -0.28px;
+    }
+    &-options{
+        top: calc(100% + 6px);
+        border-radius: 14px;
+        border: 1px solid var(--Gray-200, #DFE1E6);
+        background: var(--White, #FFF);
+        box-shadow: 0px 0px 32px 4px rgba(6, 5, 16, 0.08);
+        width: 300px;
+    }
+}

@@ -41,7 +41,7 @@
             transform: translateX(-50%);
             &-arrow{
                 left: 50%;
-                bottom: -7px;
+                bottom: -7.5px;
                 transform: translateX(-50%) rotate(90deg);
             }
         }
@@ -101,5 +101,9 @@
                 left: calc(100% + 10px);
             }
         }
+    }
+    &-variation{
+        backdrop-filter: blur(4px);
+
     }
 }

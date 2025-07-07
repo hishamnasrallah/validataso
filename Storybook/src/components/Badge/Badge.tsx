@@ -64,7 +64,6 @@ export const Badge: React.FC<BadgeProps> = ({
     
     const className = `${baseClasses} ${sizeClass} ${colorClass}`;
     
-    // Auto-generate icons for confidence category
     let finalLeftIcon = leftIcon;
     if (category === 'confidence' && !leftIcon) {
       const iconSymbol = confidenceIcons[children];

@@ -28,11 +28,11 @@ interface ButtonProps {
 }
 
 const sizeClasses: Record<Size, string> = {
-  xs: 'h-[22px] rounded-lg px-1.5 text-xs btn-xs',
-  s: 'h-[28px] rounded-lg px-1.5 text-sm btn-s',
-  sm: 'h-[32px] rounded-[10px] px-2 text-sm btn-sm',
-  md: 'h-[36px] rounded-xl px-[12px] text-sm btn-md',
-  xl: 'h-[44px] rounded-xl px-[16px] text-base btn-xl',
+  xs: 'h-[22px] rounded-lg px-1.5 text-xs btn-xs gap-1',
+  s: 'h-[28px] rounded-lg px-1.5 text-sm btn-s gap-1.5',
+  sm: 'h-[32px] rounded-[10px] px-2 text-sm btn-sm gap-2',
+  md: 'h-[36px] rounded-xl px-[12px] text-sm btn-md gap-2',
+  xl: 'h-[44px] rounded-xl px-[16px] text-base btn-xl gap-2.5',
 };
 
 const variantClasses: Record<Variant, string> = {
@@ -41,7 +41,7 @@ const variantClasses: Record<Variant, string> = {
   'primary-blue': 'bg-[#155DFC] btn-primary-blue',
   'secondary-blue': 'bg-[#eff6ff] text-[#1447E6] btn-secondary-blue',
   'secondary-outline': 'bg-[#ffffff] border-color-[#DFE1E6] text-[#060510] btn-secondary-outline',
-  'secondary-gray': 'bg-[rgba(6, 5, 16, 0.03)] text-[#060510] btn-secondary-gray',
+  'secondary-gray': 'text-[#060510] btn-secondary-gray',
   tertiary: 'bg-[#ffffff] text-[#060510] btn-tertiary',
   'tertiary-outline': 'text-[#060510] btn-tertiary-outline',
   'tertiary-blue': 'text-[#1447E6] btn-tertiary-blue',
@@ -86,7 +86,7 @@ export const Button: React.FC<ButtonProps> = ({
   disabled = false,
   destructive = false
 }) => {
-  const classNames = `btn ${variantClasses[variant]} ${sizeClasses[size]} inline-flex items-center gap-1 ${className} ${destructive ? 'btn-destructive' : ''}`;
+  const classNames = `btn ${variantClasses[variant]} ${sizeClasses[size]} inline-flex items-center ${className} ${destructive ? 'btn-destructive' : ''}`;
   const iconColor = destructive ? '#ffffff' : iconColorDict[variant as keyof typeof iconColorDict] || textColor[variant];
 
   return (

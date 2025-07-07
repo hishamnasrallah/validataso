@@ -16,6 +16,10 @@ const meta: Meta<typeof Tooltip> = {
     text: {
       control: 'text',
     },
+    variation: {
+      control: 'select',
+      options: ['default', 'blur'],
+    },
   },
 };
 

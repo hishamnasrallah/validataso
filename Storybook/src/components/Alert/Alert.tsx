@@ -22,7 +22,7 @@ const Alert: React.FC<AlertProps> = ({
             case 'error':
                 return `${baseClasses} bg-[#fff2f2]`;
             case 'warning':
-                return `${baseClasses} bg-[#ece2dd]`;
+                return `${baseClasses} bg-[#FEF4EB]`;
             case 'info':
                 return `${baseClasses} bg-[#f7f7f8]`;
             default:

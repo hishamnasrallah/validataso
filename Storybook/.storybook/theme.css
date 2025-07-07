@@ -1,0 +1,32 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+.storybook-theme-light {
+  --sb-color-bg: #fafafa;
+  --sb-color-bg-secondary: #ffffff;
+  --sb-color-text: #000000;
+  --sb-color-text-secondary: #666666;
+  --sb-color-border: #eaeaea;
+  --sb-color-primary: #0070f3;
+}
+
+.storybook-theme-dark {
+  --sb-color-bg: #000000;
+  --sb-color-bg-secondary: #111111;
+  --sb-color-text: #ffffff;
+  --sb-color-text-secondary: #888888;
+  --sb-color-border: #333333;
+  --sb-color-primary: #0070f3;
+}
+
+/* Geist-inspired boxed container layout */
+.storybook-theme-light,
+.storybook-theme-dark {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+}
+
+/* Container for stories */
+.sb-main-padded {
+  width: 100% !important;
+  max-width: 1200px !important;
+  margin: 0 auto !important;
+}

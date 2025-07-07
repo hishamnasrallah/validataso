@@ -4,6 +4,7 @@ from .chat import chat_interface
 from .debug import debug_panel
 from .sidebar import sidebar
 from .pages import surveys_page, responses_page, analysis_page, settings_page, profile_page
+from .design_system import Button, ButtonSize, ButtonVariant
 
 __all__ = [
     "auth_page", 
@@ -15,5 +16,8 @@ __all__ = [
     "responses_page", 
     "analysis_page",
     "settings_page",
-    "profile_page"
+    "profile_page",
+    "Button",
+    "ButtonSize", 
+    "ButtonVariant"
 ] 
