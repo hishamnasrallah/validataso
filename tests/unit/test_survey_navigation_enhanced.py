@@ -1,6 +1,12 @@
 import logging
+import sys
+from pathlib import Path
 
 import pytest
+
+# Add the reflex directory to the path so we can import from Validata_app
+sys.path.insert(0, str(Path(__file__).parent.parent.parent / "reflex"))
+
 from Validata_app.models import SurveyQuestion
 from Validata_app.state import AppState
 

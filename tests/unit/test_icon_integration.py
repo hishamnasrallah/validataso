@@ -1,5 +1,9 @@
 import pytest
 import reflex as rx
+import sys
+import os
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'reflex'))
+
 from Validata_app.components.design_system.icons import (
     CheckIcon, UserIcon, PlusIcon, CloseIcon, SearchIcon, SettingsIcon,
     LockIcon, EyeIcon, EyeHiddenIcon, CopyIcon, DownloadIcon, AlertIcon,
