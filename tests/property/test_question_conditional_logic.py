@@ -586,10 +586,26 @@ class TestQuestionConditionalLogicProperties:
         except AttributeError:
             # Fallback for older Pydantic versions
             json_data = original_question.dict()
-        json_str = json.dumps(json_data)
+        
+        # Handle UUID serialization
+        def json_serializer(obj):
+            if hasattr(obj, '__uuid__') or str(type(obj)) == "<class 'uuid.UUID'>":
+                return str(obj)
+            raise TypeError(f"Object of type {type(obj)} is not JSON serializable")
+        
+        json_str = json.dumps(json_data, default=json_serializer)
 
         # Deserialize from JSON
         parsed_data = json.loads(json_str)
+        
+        # Handle UUID deserialization - convert string IDs back to UUID if needed
+        if 'id' in parsed_data and isinstance(parsed_data['id'], str):
+            try:
+                parsed_data['id'] = uuid.UUID(parsed_data['id'])
+            except (ValueError, AttributeError):
+                # Keep as string if not a valid UUID
+                pass
+        
         reconstructed_question = SurveyQuestion(**parsed_data)
 
         # Verify conditions preservation

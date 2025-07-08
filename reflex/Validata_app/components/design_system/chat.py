@@ -1,15 +1,20 @@
+"""Design system chat component matching Storybook implementation."""
+
 import reflex as rx
-import logging
+from Validata_app.models import ChatMessage
+from Validata_app.state import AppState
+from Validata_app.components.design_system.button import Button
+from Validata_app.components.design_system.chatinput import ChatInput
+from Validata_app.components.design_system.icons import ValidataIcon, SidebarMaxIcon
 from functools import wraps
-from typing import Optional, Any, List
-from ...models import ChatMessage
-from ...state import ChatState
-from .icons import AttachmentIcon, AiIcon, ValidataIcon
+import logging
+
+logger = logging.getLogger(__name__)
 
 def log_call(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
-        logging.info(f"{fn.__name__} called args={args} kwargs={kwargs}")
+        logger.info(f"Calling {fn.__name__} with args: {args}, kwargs: {kwargs}")
         return fn(*args, **kwargs)
     return wrapper
 
@@ -37,11 +42,17 @@ def get_chat_message(message: ChatMessage) -> rx.Component:
             margin_bottom="12px",
             word_break="break-word",
             overflow_wrap="break-word",
+            class_name="chat-message-user",
         ),
         # Assistant message (left aligned)
         rx.box(
             rx.vstack(
-                rx.text("Assistant", size="1", color="#6A6A7E", weight="medium"),
+                rx.hstack(
+                    ValidataIcon.create(width=16, height=16, color="#6A6A7E"),
+                    rx.text("Assistant", size="1", color="#6A6A7E", weight="medium"),
+                    spacing="1",
+                    align_items="center",
+                ),
                 rx.markdown(
                     message.content,
                     color="#060510",
@@ -49,7 +60,7 @@ def get_chat_message(message: ChatMessage) -> rx.Component:
                 spacing="1",
                 align_items="start",
             ),
-            background="#f7f7f8",
+            background="#F7F7F8",
             color="#060510",
             padding="12px 16px",
             border_radius="16px 16px 16px 4px",
@@ -58,6 +69,7 @@ def get_chat_message(message: ChatMessage) -> rx.Component:
             margin_bottom="12px",
             word_break="break-word",
             overflow_wrap="break-word",
+            class_name="chat-message-assistant",
         ),
     )
 
@@ -101,176 +113,89 @@ def ChatHello(chat_type: str = "chat") -> rx.Component:
                 max_width="400px",
                 margin_bottom="24px",
             ),
-            # Analysis examples
+            # Quick actions (optional)
             rx.cond(
-                chat_type == "analysis",
+                chat_type == "chat",
                 rx.vstack(
-                    rx.box(
-                        height="1px",
-                        background="#edeef2",
-                        width="100%",
-                        margin="24px 0",
-                    ),
-                    rx.text(
-                        "For example:",
-                        size="2",
-                        color="#060510",
-                        weight="medium",
-                        margin_bottom="8px",
-                    ),
+                    rx.text("Try asking:", size="1", color="#9999AD", weight="medium"),
                     rx.vstack(
-                        rx.button(
-                            "Add a breakdown of responses by age group",
-                            variant="outline",
-                            size="1",
-                            color_scheme="gray",
-                            margin_bottom="8px",
-                        ),
-                        rx.button(
-                            "Filter results to show only remote workers",
-                            variant="outline",
-                            size="1",
-                            color_scheme="gray",
-                            margin_bottom="8px",
-                        ),
-                        rx.button(
-                            "Show correlation between job satisfaction and tenure",
-                            variant="outline",
-                            size="1",
-                            color_scheme="gray",
-                            margin_bottom="8px",
-                        ),
-                        spacing="2",
+                        rx.text("• Create a customer satisfaction survey", size="1", color="#9999AD"),
+                        rx.text("• Build an employee feedback form", size="1", color="#9999AD"),
+                        rx.text("• Generate product feedback questions", size="1", color="#9999AD"),
+                        spacing="1",
+                        align_items="start",
                     ),
                     spacing="2",
+                    align_items="center",
                 ),
-                rx.box(),
-            ),
-            spacing="2",
-            align_items="center",
-        ),
-        display="flex",
-        flex_direction="column",
-        align_items="center",
-        justify_content="center",
-        flex="1",
-        padding="32px",
-    )
-
-def ChatInput() -> rx.Component:
-    """Chat input component with storybook features."""
-    return rx.box(
-        rx.vstack(
-            # Textarea
-            rx.text_area(
-                placeholder="Type your message here...",
-                value=ChatState.current_message,
-                on_change=ChatState.set_current_message,
-                on_key_up=ChatState.handle_keyup,
-                width="100%",
-                min_height="60px",
-                border_radius="12px",
-                border="1px solid #EDEEEF",
-                padding="12px",
-                background="white",
-                resize="none",
-                disabled=ChatState.processing,
-                style={"outline": "none", "box-shadow": "none"},
-            ),
-            # Actions row
-            rx.hstack(
-                # Left side actions
-                rx.hstack(
-                    # File attachment button
-                    rx.button(
-                        AttachmentIcon.create(color="#6A6A7E", width=16, height=16),
-                        variant="outline",
-                        size="1",
-                        color_scheme="gray",
-                        on_click=lambda: rx.noop(),  # File upload functionality
-                    ),
-                    # Model selection
-                    rx.select(
-                        ["GPT-4", "GPT-3.5", "Claude", "Ollama"],
-                        value="GPT-4",
-                        size="1",
-                        disabled=ChatState.processing,
-                    ),
-                    # Thinking button
-                    rx.button(
-                        rx.hstack(
-                            AiIcon.create(color="#6A6A7E", width=16, height=16),
-                            rx.text("Thinking", size="1"),
-                            spacing="1",
-                            align_items="center",
-                        ),
-                        variant="outline",
-                        size="1",
-                        color_scheme="gray",
-                        on_click=lambda: rx.noop(),  # Thinking functionality
-                    ),
-                    spacing="2",
-                ),
-                # Send button
-                rx.button(
-                    "Send ➤",
-                    variant="solid",
-                    size="1",
-                    color_scheme="blue",
-                    disabled=ChatState.processing | (ChatState.current_message == ""),
-                    on_click=ChatState.handle_chat_submit,
-                ),
-                justify="between",
-                width="100%",
+                rx.fragment(),
             ),
             spacing="3",
+            align_items="center",
+            justify="center",
+            width="100%",
+            height="100%",
+            padding="40px 20px",
         ),
-        padding="12px",
-        background="white",
-        border_radius="12px",
-        border="1px solid #EDEEEF",
-        margin="8px",
+        display="flex",
+        align_items="center",
+        justify_content="center",
+        width="100%",
+        height="100%",
+        min_height="400px",
     )
 
 @log_call
 def Chat(messages=None, chat_type: str = "chat", **kwargs):
-    """Storybook-style Chat component with proper styling and features."""
-    logging.info(f"Rendering storybook Chat component type={chat_type}")
+    """Main chat component with storybook design system styling."""
+    
+    # Get chat history from state
+    from Validata_app.state.chat_state import ChatState
     
     return rx.box(
-        # Chat border wrapper
+        # Chat border/container
         rx.box(
-            # Chat container
+            # Chat inner container
             rx.box(
                 # Chat header
                 rx.box(
                     rx.hstack(
-                        rx.heading(
-                            "Validata Chat" if chat_type == "chat" else "Analysis Chat",
+                        rx.text(
+                            "Analysis Chat" if chat_type == "analysis" else "Validata Chat",
                             size="3",
-                            color="#060510",
                             weight="medium",
+                            color="#060510",
+                            class_name="chat-header-title",
                         ),
                         rx.hstack(
                             rx.cond(
                                 chat_type == "analysis",
-                                rx.button(
+                                Button(
                                     "Suggested Insights",
+                                    size="2",
                                     variant="outline",
-                                    size="1",
-                                    color_scheme="gray",
+                                    on_click=lambda: rx.noop(),
                                 ),
-                                rx.box(),
+                                rx.fragment(),
                             ),
-                            rx.text("🔍", size="4"),
+                            rx.box(
+                                SidebarMaxIcon.create(color="#9999AD", width=16, height=16),
+                                cursor="pointer",
+                                on_click=lambda: rx.noop(),  # TODO: Implement chat collapse
+                                _hover={"color": "#060510"},
+                            ),
                             spacing="3",
+                            align_items="center",
                         ),
-                        justify="between",
                         width="100%",
+                        align_items="center",
+                        justify="between",
                     ),
                     padding="16px",
                     border_bottom="1px solid #EDEEEF",
+                    class_name="chat-header",
                 ),
+                
                 # Chat body
                 rx.box(
                     # Messages or empty state
@@ -285,6 +210,7 @@ def Chat(messages=None, chat_type: str = "chat", **kwargs):
                             padding="16px",
                             flex="1",
                             overflow_y="auto",
+                            class_name="chat-messages",
                         ),
                         # Empty state
                         ChatHello(chat_type=chat_type),
@@ -293,20 +219,25 @@ def Chat(messages=None, chat_type: str = "chat", **kwargs):
                     display="flex",
                     flex_direction="column",
                     overflow_y="auto",
+                    class_name="chat-body",
                 ),
+                
                 # Chat input
                 ChatInput(),
+                
                 width="100%",
                 height="100%",
                 display="flex",
                 flex_direction="column",
                 background="white",
                 border_radius="28px",
+                class_name="chat",
             ),
             padding="4px",
-            background="#ebebef",
+            background="#EBEBEF",
             border_radius="32px",
             height="100%",
+            class_name="chat-border",
         ),
         width="100%",
         height="100%",

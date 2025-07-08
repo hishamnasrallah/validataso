@@ -11,6 +11,7 @@ class ButtonSize(str, Enum):
     S = "1"   # Small -> 1
     SM = "2"  # Small Medium -> 2
     MD = "3"  # Medium -> 3
+    LG = "3"  # Large -> 3 (same as MD)
     XL = "4"  # Extra Large -> 4
 
 
@@ -82,6 +83,11 @@ def Button(
             "large": ButtonSize.XL.value,
             "extra-small": ButtonSize.XS.value,
             "extra-large": ButtonSize.XL.value,
+            "sm": ButtonSize.SM.value,
+            "md": ButtonSize.MD.value,
+            "lg": ButtonSize.LG.value,
+            "xl": ButtonSize.XL.value,
+            "xs": ButtonSize.XS.value,
         }
         size_value = legacy_size_mapping.get(size, size)
     else:

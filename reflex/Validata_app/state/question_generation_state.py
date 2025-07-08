@@ -7,7 +7,7 @@ import os
 import re
 import sys
 import uuid
-from typing import ClassVar
+from typing import ClassVar, Any, Dict, List, Optional, Union
 
 import reflex as rx
 import requests
@@ -26,7 +26,7 @@ class QuestionGenerationState(AppState):
 
     current_survey: Survey = Survey()
     survey_topic: str = ""
-    survey_questions: list[SurveyQuestion] = [SurveyQuestion()]  # Typed list with dummy item
+    survey_questions: list[SurveyQuestion] = [SurveyQuestion()]  # Start with dummy question for proper typing
     current_question_index: int = 0
     question_approvals: ClassVar[dict[str, bool]] = {}
     current_question_batch_id: str = ""
@@ -42,7 +42,7 @@ class QuestionGenerationState(AppState):
     ]
     current_generation_strategy: str = ""
     generation_status: str = "idle"  # idle, creating_meta, generating, retrying, failed, completed
-    pending_questions_batch: ClassVar[list[dict]] = []
+    pending_questions_batch: list[Dict[str, Any]] = []
     approved_questions_count: int = 0
     rejected_questions_count: int = 0
 

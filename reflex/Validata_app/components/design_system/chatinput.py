@@ -1,126 +1,175 @@
+"""Design system chat input component matching Storybook implementation."""
+
 import reflex as rx
-from typing import Optional, List
+from Validata_app.state import AppState
+from Validata_app.components.design_system.button import Button
+from Validata_app.components.design_system.buttonicon import ButtonIcon
+from Validata_app.components.design_system.tooltip import Tooltip
+from Validata_app.components.design_system.icons import (
+    AttachmentIcon, EnterIcon, Thinking1Icon, PlusIcon
+)
+from functools import wraps
 import logging
 
 logger = logging.getLogger(__name__)
 
-class ChatInputState(rx.State):
+def log_call(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        logger.info(f"Calling {fn.__name__} with args: {args}, kwargs: {kwargs}")
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+class ChatInputState(AppState):
+    """State management for chat input component."""
+    
     message: str = ""
-    attachments: List[str] = []
+    attachments: list[str] = []
     is_thinking: bool = False
     selected_model: str = "default"
     
-    @rx.event
-    def set_message(self, value: str):
-        logger.info(f"Setting message: {value}")
-        self.message = value
-    
-    @rx.event
-    def add_attachment(self, file_name: str):
-        logger.info(f"Adding attachment: {file_name}")
-        self.attachments.append(file_name)
-    
-    @rx.event
-    def remove_attachment(self, file_name: str):
-        logger.info(f"Removing attachment: {file_name}")
-        if file_name in self.attachments:
-            self.attachments.remove(file_name)
-    
-    @rx.event
-    def toggle_thinking(self):
-        logger.info("Toggling thinking mode")
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        logger.info("ChatInputState initialized")
+        
+    def set_message(self, message: str) -> None:
+        """Set the current message."""
+        logger.info(f"Setting message: {message}")
+        self.message = message
+        
+    def add_attachment(self, filename: str) -> None:
+        """Add a file attachment."""
+        logger.info(f"Adding attachment: {filename}")
+        if filename not in self.attachments:
+            self.attachments.append(filename)
+        
+    def remove_attachment(self, filename: str) -> None:
+        """Remove a file attachment."""
+        logger.info(f"Removing attachment: {filename}")
+        if filename in self.attachments:
+            self.attachments.remove(filename)
+            
+    def toggle_thinking(self) -> None:
+        """Toggle thinking mode."""
+        logger.info(f"Toggling thinking mode: {not self.is_thinking}")
         self.is_thinking = not self.is_thinking
-    
-    @rx.event
-    def set_model(self, model: str):
+        
+    def set_model(self, model: str) -> None:
+        """Set the selected model."""
         logger.info(f"Setting model: {model}")
         self.selected_model = model
-    
-    @rx.event
-    def send_message(self):
+        
+    def send_message(self) -> None:
+        """Send the current message and clear input."""
         logger.info(f"Sending message: {self.message}")
         if self.message.strip():
-            # Here you would typically send the message to the chat system
-            logger.info("Message sent successfully")
+            # Clear the input after sending
             self.message = ""
             self.attachments = []
+            
 
-def ChatInput(
-    placeholder: str = "Type your message here...",
-    on_send: Optional[any] = None,
-    on_attachment: Optional[any] = None,
-    on_thinking_toggle: Optional[any] = None,
-    on_model_change: Optional[any] = None,
-    disabled: bool = False,
-    **kwargs
-) -> rx.Component:
-    """ChatInput component for chat functionality."""
-    state = ChatInputState
+@log_call
+def ChatInput(**kwargs) -> rx.Component:
+    """Chat input component with storybook design and functionality."""
+    
+    # Get chat state
+    from Validata_app.state.chat_state import ChatState
     
     return rx.box(
-        rx.text_area(
-            placeholder=placeholder,
-            value=state.message,
-            on_change=state.set_message,
-            disabled=disabled,
-            border="none",
-            padding="0",
-            color="#6A6A7E",
-            font_family="Inter",
-            font_size="14px",
-            font_weight="500",
-            line_height="20px",
-            letter_spacing="-0.28px",
-            resize="none",
-            min_height="52px",
-            max_height="110px",
-            height="auto",
-            overflow_y="auto",
-            width="100%",
-            white_space="nowrap",
-            _focus={"outline": "none", "border": "none"},
-            _placeholder={"color": "#9999AD"},
-            **kwargs
-        ),
-        rx.hstack(
+        rx.vstack(
+            # Textarea
+            rx.text_area(
+                placeholder="Type your message here...",
+                value=ChatState.current_message,
+                on_change=ChatState.set_current_message,
+                on_key_up=ChatState.handle_keyup,
+                width="100%",
+                min_height="60px",
+                border_radius="12px",
+                border="1px solid #EDEEEF",
+                padding="12px",
+                background="white",
+                resize="none",
+                disabled=ChatState.processing,
+                _placeholder={"color": "#9999AD"},
+                class_name="chat-input-textarea",
+            ),
+            
+            # Actions row
             rx.hstack(
-                rx.button(
-                    "📎",
+                # Left side actions
+                rx.hstack(
+                    # File attachment button
+                    Tooltip(
+                        "Attach files",
+                        ButtonIcon(
+                            icon=AttachmentIcon.create(color="#6A6A7E", width=16, height=16),
+                            size="2",
+                            variant="secondary",
+                            on_click=lambda: rx.noop(),  # TODO: Implement file attachment
+                        ),
+                    ),
+                    
+                    # Model selection
+                    rx.select(
+                        items=rx.cond(
+                            AppState.current_ai_provider == "openai",
+                            AppState.openai_models,
+                            rx.cond(
+                                AppState.current_ai_provider == "anthropic",
+                                AppState.anthropic_models,
+                                rx.cond(
+                                    AppState.current_ai_provider == "custom",
+                                    AppState.custom_models,
+                                    AppState.ollama_models,
+                                ),
+                            ),
+                        ),
+                        value=AppState.current_model,
+                        on_change=AppState.set_ai_model,
+                        size="1",
+                        disabled=ChatState.processing,
+                        width="120px",
+                    ),
+                    
+                    # Thinking button
+                    Tooltip(
+                        "Think before responding",
+                        Button(
+                            "Thinking",
+                            left_icon=Thinking1Icon.create(color="#6A6A7E", width=16, height=16),
+                            variant="secondary-outline",
+                            size="2",
+                            on_click=lambda: rx.noop(),  # TODO: Implement thinking functionality
+                        ),
+                    ),
+                    
+                    spacing="2",
+                ),
+                
+                # Send button
+                Button(
+                    "Send",
+                    right_icon=EnterIcon.create(color="#FFFFFF", width=16, height=16),
+                    variant="primary",
                     size="2",
-                    on_click=lambda _: state.add_attachment("file.txt") if on_attachment is None else on_attachment(),
-                    variant="ghost"
+                    disabled=ChatState.current_message.strip() == "",
+                    on_click=ChatState.handle_chat_submit,
                 ),
-                rx.select(
-                    ["default", "gpt-4", "claude-3", "gemini"],
-                    value=state.selected_model,
-                    on_change=state.set_model if on_model_change is None else on_model_change,
-                    size="2"
-                ),
-                rx.button(
-                    "🤔 Thinking",
-                    variant="outline",
-                    size="2",
-                    on_click=lambda _: state.toggle_thinking() if on_thinking_toggle is None else on_thinking_toggle(),
-                    bg=rx.cond(state.is_thinking, "blue.100", "transparent")
-                ),
-                spacing="2"
+                
+                justify="between",
+                width="100%",
             ),
-            rx.button(
-                "Send ↵",
-                variant="solid",
-                size="2",
-                disabled=rx.cond(state.message.strip() == "", True, False),
-                on_click=lambda _: state.send_message() if on_send is None else on_send(),
-            ),
-            justify="between",
-            padding_top="12px",
-            spacing="3"
+            
+            spacing="3",
         ),
-        box_shadow="0px 1px 2px 0px rgba(6, 5, 16, 0.04)",
+        padding="12px",
+        background="white",
         border_radius="16px",
         border="1px solid #DFE1E6",
+        margin="8px",
+        box_shadow="0px 1px 2px rgba(6, 5, 16, 0.04)",
         width="calc(100% - 16px)",
-        background="white",
-        padding="12px",
-        class_name="chat-input"
+        class_name="chat-input",
     ) 

@@ -14,7 +14,9 @@ mock
 openai>=1.35.0
 passlib[argon2]
 psycopg2-binary
-pydantic-settings
+pydantic>=2.6.0,<2.10.0
+pydantic-core>=2.16.0,<2.27.0
+pydantic-settings>=2.1.0,<2.6.0
 pytest
 pytest-asyncio
 pytest-cov

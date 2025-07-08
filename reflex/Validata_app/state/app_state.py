@@ -252,15 +252,25 @@ class AppState(_StateBase):
     google_user_data: dict | None = None
     oauth_state: str = ""
     company_size: str = ""
+    company_size_options: list[str] = [
+        "1-10 employees",
+        "11-50 employees", 
+        "51-200 employees",
+        "201-500 employees",
+        "501-1000 employees",
+        "1000+ employees"
+    ]
     workspace_created: bool = False
     signup_page_heading: str = "Create your free account"
     
     # --- Add missing state variables for tests ---
     signup_email_error_state: bool = False
+    signup_password_error_state: bool = False
     verification_success: bool = False
     signup_password_masked: bool = True
     workspace_name_placeholder: str = "Enter your workspace name"
     reset_email: str = ""
+    reset_email_sent: bool = False
     password_reset_token: str = ""
     password_reset_valid: bool = False
     new_password: str = ""
@@ -268,7 +278,7 @@ class AppState(_StateBase):
     password_reset_error: str = ""
     password_reset_success: bool = False
     current_question_batch_id: str = ""
-    validate_signup_email: bool = False
+    signup_email_validation_passed: bool = False
     set_signup_password: str = ""
     
     # --- Add missing chat state variables ---
@@ -1113,7 +1123,7 @@ We appreciate your time and participation.
 
         if not email or not password or not email.strip() or not password.strip():
             self.auth_error = "Email and password are required"
-            return False
+            return  # Return None instead of False
 
         self.log_debug(f"Login method called with form_data: {form_data}")
         self.log_debug(f"Extracted email: {email}, password length: {len(password)}")
@@ -1157,18 +1167,15 @@ We appreciate your time and participation.
                         self.user_email = email
                         self.auth_error = ""
                         self.log_debug("Direct login successful")
-                        return True
                     else:
                         self.auth_error = "Invalid credentials"
                         self.log_warning("Direct login failed: Invalid credentials")
-                        return False
                 finally:
                     db.close()
 
             except Exception as e:
                 self.auth_error = f"Login failed: {str(e)}"
                 self.log_error(f"Direct login failed: {e}")
-                return False
 
         else:
             try:
@@ -1186,7 +1193,7 @@ We appreciate your time and participation.
                     if not access_token or not refresh_token:
                         self.auth_error = "Login failed: Missing required tokens in response"
                         self.log_error("HTTP login failed: Missing tokens")
-                        return False
+                        return  # Return None instead of False
 
                     self.is_authenticated = True
                     self.access_token = access_token
@@ -1194,7 +1201,6 @@ We appreciate your time and participation.
                     self.user_email = email
                     self.auth_error = ""
                     self.log_debug("HTTP login successful")
-                    return True
                 else:
                     response.raise_for_status()
 
@@ -1203,11 +1209,11 @@ We appreciate your time and participation.
                 if "HTTPError" in str(type(e)) or "HTTPError" in str(e):
                     self.auth_error = f"Login failed: {str(e)}"
                     self.log_error(f"HTTP login failed: {e}")
-                    return False
                 else:
                     self.auth_error = f"Login failed: {e}"
                     self.log_error(f"HTTP login failed: {e}")
-                    return False
+
+        return  # Always return None for Reflex event handlers
 
     def register(self, form_data: dict):
         """Handle new user registration."""
@@ -1217,7 +1223,7 @@ We appreciate your time and participation.
 
         if not email or not password or not email.strip() or not password.strip():
             self.auth_error = "Email and password are required"
-            return False
+            return  # Return None instead of False
 
         self.log_debug(f"Register method called with form_data: {form_data}")
         self.log_debug(f"Extracted email: {email}, password length: {len(password)}")
@@ -1255,7 +1261,7 @@ We appreciate your time and participation.
                     if existing_user:
                         self.auth_error = "Email already registered"
                         self.log_warning("Direct auth registration failed: Email already exists")
-                        return False
+                        return  # Return None instead of False
 
                     # Create new user
                     user_data = UserCreate(email=email, password=password)
@@ -1266,17 +1272,15 @@ We appreciate your time and participation.
                         # Optionally auto-login the user after successful registration
                         self.is_authenticated = True
                         self.user_email = email
-                        return True
                     else:
                         self.auth_error = "Registration failed"
-                        return False
                 finally:
                     db.close()
 
             except Exception as e:
                 self.auth_error = f"Registration failed: {e}"
                 self.log_error(f"Direct auth registration failed: {e}")
-                return False
+                return  # Return None instead of False
         else:
             try:
                 # Use HTTP requests for testing mode
@@ -1293,7 +1297,6 @@ We appreciate your time and participation.
                 if response.status_code in [200, 201]:  # Accept both 200 and 201 as success
                     self.log_debug("HTTP registration successful")
                     self.auth_error = ""
-                    return True
                 else:
                     response.raise_for_status()
 
@@ -1302,11 +1305,11 @@ We appreciate your time and participation.
                 if "HTTPError" in str(type(e)) or "HTTPError" in str(e):
                     self.auth_error = f"Registration failed: {str(e)}"
                     self.log_error(f"HTTP registration failed: {e}")
-                    return False
                 else:
                     self.auth_error = f"Registration failed: {e}"
                     self.log_error(f"HTTP registration failed: {e}")
-                    return False
+        
+        return  # Always return None for Reflex event handlers
 
     def logout(self):
         """Logout user and reset state"""
@@ -2752,6 +2755,46 @@ We appreciate your time and participation.
             self.log_error(f"OpenAI API error: {str(e)}")
             return f"Error calling OpenAI: {str(e)}"
     
+    def _call_anthropic(self, message: str) -> str:
+        """Call Anthropic API with streaming support"""
+        if not self.anthropic_api_key:
+            raise Exception("Anthropic API key not configured")
+        
+        try:
+            import anthropic
+            
+            # Initialize client
+            client = anthropic.Anthropic(api_key=self.anthropic_api_key)
+            
+            # Start streaming
+            self.start_streaming()
+            
+            # Create streaming completion
+            stream = client.messages.create(
+                model=self.current_model,
+                max_tokens=1024,
+                messages=[{"role": "user", "content": message}],
+                stream=True
+            )
+            
+            # Collect streaming response
+            full_response = ""
+            for event in stream:
+                if event.type == "content_block_delta":
+                    content = event.delta.text
+                    full_response += content
+                    self.append_stream_content(content)
+            
+            # End streaming
+            self.end_streaming()
+            
+            return full_response
+            
+        except Exception as e:
+            self.end_streaming()
+            self.log_error(f"Anthropic API error: {str(e)}")
+            return f"Error calling Anthropic: {str(e)}"
+    
     def _is_survey_generation_request(self, message: str) -> bool:
         """Detect if message is requesting survey generation"""
         survey_keywords = [
@@ -3843,6 +3886,26 @@ Focus on practical, actionable questions that provide valuable insights about {t
         # Mock implementation
         pass
 
+    def start_streaming(self):
+        """Start streaming."""
+        self.streaming_active = True
+        self.current_stream_content = ""
+        self.stream_start_time = time.time()
+        self.stream_token_count = 0
+        self.stream_error_count = 0
+
+    def append_stream_content(self, content: str):
+        """Append content to the current stream."""
+        self.current_stream_content += content
+        self.stream_token_count += 1
+
+    def end_streaming(self):
+        """End streaming and finalize the content."""
+        self.streaming_active = False
+        self.stream_end_time = time.time()
+        if self.stream_start_time > 0:
+            self.stream_duration = self.stream_end_time - self.stream_start_time
+
     def stop_streaming(self):
         """Stop streaming."""
         self.streaming_active = False
@@ -4308,6 +4371,12 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
         """Complete workspace creation"""
         self.workspace_created = True
         return rx.noop()
+    
+    def get_verification_message(self) -> str:
+        """Get the verification message for the current user."""
+        if self.signup_email:
+            return f"We've sent a verification code to {self.signup_email}. Please check your email and enter the code below."
+        return "Please enter the verification code sent to your email."
     
 
     

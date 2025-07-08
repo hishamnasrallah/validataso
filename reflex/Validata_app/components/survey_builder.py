@@ -215,7 +215,8 @@ def questions_tab() -> rx.Component:
             ),
         # Questions list or empty state
         rx.cond(
-            QuestionGenerationState.survey_questions.length() > 0 if hasattr(QuestionGenerationState.survey_questions, 'length') else len(QuestionGenerationState.survey_questions) > 0,
+            (len(QuestionGenerationState.survey_questions) > 0) & 
+            (QuestionGenerationState.survey_questions[0].question_text != "") if len(QuestionGenerationState.survey_questions) > 0 else False,
             rx.vstack(
                 # Action buttons at the top
                 rx.hstack(
@@ -223,19 +224,12 @@ def questions_tab() -> rx.Component:
                         "Add Question",
                         left_icon=rx.icon("plus", size=16),
                         on_click=QuestionGenerationState.add_question_click_handler,
-                        color_scheme="blue",
+                        variant="primary",
                         size="2",
                     ),
                     Button(
-                        "Export",
-                        left_icon=rx.icon("download", size=16),
-                        on_click=export_survey,
-                        variant="outline",
-                        size="2",
-                    ),
-                    Button(
-                        "Reset",
-                        left_icon=rx.icon("trash-2", size=16),
+                        "Clear All",
+                        left_icon=rx.icon("trash", size=16),
                         on_click=QuestionGenerationState.reset_survey,
                         variant="outline",
                         color_scheme="red",
@@ -246,7 +240,7 @@ def questions_tab() -> rx.Component:
                 ),
                 # Questions
                 rx.foreach(
-                    QuestionGenerationState.survey_questions.to(list[SurveyQuestion]) if hasattr(QuestionGenerationState.survey_questions, 'to') else QuestionGenerationState.survey_questions,
+                    QuestionGenerationState.survey_questions,
                     question_editor,
                 ),
                 spacing="2",
@@ -634,7 +628,7 @@ def preview_tab() -> rx.Component:
                     # Questions preview
                     rx.vstack(
                         rx.foreach(
-                            QuestionGenerationState.survey_questions.to(list[SurveyQuestion]) if hasattr(QuestionGenerationState.survey_questions, 'to') else QuestionGenerationState.survey_questions,
+                            QuestionGenerationState.survey_questions,
                             lambda question, idx: preview_question(question, idx + 1),
                         ),
                         spacing="3",
@@ -891,7 +885,7 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                             question.options.length() > 0,
                             rx.vstack(
                                 rx.foreach(
-                                    question.options.to(list[str]) if hasattr(question.options, 'to') else question.options,
+                                    question.options,
                                     lambda option, idx=question_index: option_editor(
                                         option,
                                         idx,
@@ -978,7 +972,7 @@ def question_editor(question: SurveyQuestion) -> rx.Component:
                             rx.foreach(
                                 iterable=rx.cond(
                                     question.conditions is not None,
-                                    question.conditions.to(list[dict]),
+                                    question.conditions,
                                     [],
                                 ),
                                 render_fn=lambda condition, idx: routing_condition_display(

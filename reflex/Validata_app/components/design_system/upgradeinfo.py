@@ -1,8 +1,11 @@
+"""Design system upgrade info component matching Storybook implementation."""
+
 import reflex as rx
 from typing import Any, Callable, Optional
 import logging
 from functools import wraps
 from .button import Button
+from .icons import UpgradeIcon
 
 def log_call(fn):
     @wraps(fn)
@@ -13,21 +16,41 @@ def log_call(fn):
 
 UPGRADE_ICON_SVG = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2Z" stroke="black" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
-@log_call
-def UpgradeInfo(on_click: Optional[Callable[[], Any]] = None, class_name: str = "", **kwargs) -> rx.Component:
-    def handle_click():
-        if on_click:
-            on_click()
-        return rx.noop()
+logger = logging.getLogger(__name__)
+
+@rx.memo
+def UpgradeInfo(**kwargs) -> rx.Component:
+    """Upgrade info component matching Storybook design."""
     return rx.box(
-        rx.box(
-            rx.text("Upgrade to Validata+", class_name="upgradeInfo-text"),
-            rx.text("and get", class_name="upgradeInfo-text-gray"),
-            rx.text("Unlimited Reports", class_name="upgradeInfo-text-gradient"),
-            class_name="mb-[60px] text-xs text-[#9999AD] upgradeInfo-text"
+        rx.vstack(
+            rx.hstack(
+                UpgradeIcon.create(width=16, height=16, color="#9999AD"),
+                rx.text("Upgrade", size="2", color="#6A6A7E", flex="1"),
+                spacing="2",
+                align_items="center",
+                width="100%",
+            ),
+            rx.text(
+                "Get access to advanced features and unlimited surveys",
+                size="1",
+                color="#9999AD",
+                text_align="left",
+                line_height="1.4",
+            ),
+            Button(
+                "Upgrade",
+                variant="primary",
+                size="2",
+                width="100%",
+            ),
+            spacing="2",
+            width="100%",
         ),
-        Button(size="1", left_icon=rx.box(dangerously_set_inner_html=UPGRADE_ICON_SVG), children="Upgrade"),
-        class_name=f"p-4 rounded-xl overflow-hidden cursor-pointer upgradeInfo {class_name}".strip(),
-        on_click=handle_click,
+        padding="12px",
+        background="#F7F7F8",
+        border="1px solid #EDEEEF",
+        border_radius="12px",
+        margin_bottom="12px",
+        class_name="upgradeInfo",
         **kwargs
     ) 

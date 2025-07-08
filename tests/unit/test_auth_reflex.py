@@ -125,7 +125,7 @@ class TestReflexAuthentication:
             "http://localhost:8000/api/auth/users/",
             json={"email": "test@example.com", "password": "testpassword", "role": "user"},
         )
-        assert result == True
+        assert result is None  # Reflex event handlers return None
         assert app_state.auth_error == ""
         logger.info("✅ Registration success test passed")
 
@@ -141,7 +141,7 @@ class TestReflexAuthentication:
         mock_requests.post.return_value = mock_response
         form_data = {"email": "existing@example.com", "password": "testpassword"}
         result = app_state.register(form_data)
-        assert result == False
+        assert result is None  # Reflex event handlers return None
         assert app_state.auth_error.startswith("Registration failed:")
         logger.info("✅ Registration failure test passed")
 

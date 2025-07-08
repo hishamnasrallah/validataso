@@ -18,6 +18,7 @@ from .components.pages import (
     settings_page,
 )
 from .components.design_system import Button, Badge, BadgeVariant, Chat, Sidebar
+from .components.design_system.topnavigation import TopNavigation
 from .core.config import settings
 from .db.session import check_db_health, get_db, init_db
 from .state import AppState
@@ -254,38 +255,97 @@ def index() -> rx.Component:
 def main_app() -> rx.Component:
     """Display main application layout with storybook preview design."""
     return rx.box(
-        # Use the storybook preview layout structure
+        # Sidebar
+        Sidebar(),
+        
+        # Main content container
         rx.box(
-            Sidebar(),
+            # Add TopNavigation at the top
             rx.box(
-                # Add TopNavigation at the top
-                rx.box(
-                    # Top navigation area
-                    rx.box(
-                        rx.hstack(
-                            rx.box(
-                                rx.text("Page name"),
-                                rx.text("One Question Per Page"),
-                                class_name="flex justify-between items-center"
-                            ),
-                            class_name="p-4 rounded-xl bg-[#f7f7f8]",
-                            style={"flex": 1}
+                # Top navigation area
+                rx.hstack(
+                    rx.text("Add Question Manually", size="2", weight="medium"),
+                    rx.text("Invite", size="2", weight="medium"), 
+                    rx.text("Publish", size="2", weight="medium"),
+                    spacing="4",
+                    align_items="center",
+                ),
+                class_name="top-navigation-container",
+                padding="16px",
+                background="#FFFFFF",
+                border_bottom="1px solid #E5E5E5",
+                height="64px",
+                display="flex",
+                align_items="center",
+            ),
+            
+            # Main content area
+            rx.box(
+                # Content area based on current page
+                rx.cond(
+                    AppState.current_page == "surveys",
+                    rx.hstack(
+                        # Survey builder area
+                        rx.box(
+                            survey_builder(),
+                            flex="1",
+                            min_width="400px",
+                            max_width="60%",
+                            height="calc(100vh - 64px)",
+                            overflow_y="auto",
+                            padding="1rem",
+                            border_right=f"1px solid {rx.color('gray', 6)}",
                         ),
-                        class_name="p-4"
+                        # Chat area
+                        rx.box(
+                            Chat(),
+                            flex="1",
+                            min_width="350px",
+                            height="calc(100vh - 64px)",
+                            overflow_y="auto",
+                            padding="1rem",
+                        ),
+                        width="100%",
+                        height="calc(100vh - 64px)",
+                        spacing="0",
                     ),
-                    # Main content area with chat
-                    rx.box(
-                        # Content area based on current page
+                    rx.cond(
+                        AppState.current_page == "responses",
+                        rx.hstack(
+                            # Responses view area
+                            rx.box(
+                                responses_view(),
+                                flex="1",
+                                min_width="400px",
+                                max_width="60%",
+                                height="calc(100vh - 64px)",
+                                overflow_y="auto",
+                                padding="1rem",
+                                border_right=f"1px solid {rx.color('gray', 6)}",
+                            ),
+                            # Chat area
+                            rx.box(
+                                Chat(),
+                                flex="1",
+                                min_width="350px",
+                                height="calc(100vh - 64px)",
+                                overflow_y="auto",
+                                padding="1rem",
+                            ),
+                            width="100%",
+                            height="calc(100vh - 64px)",
+                            spacing="0",
+                        ),
                         rx.cond(
-                            AppState.current_page == "surveys",
+                            AppState.current_page == "analysis",
                             rx.hstack(
-                                # Survey builder area
+                                # Analysis content area
                                 rx.box(
-                                    survey_builder(),
+                                    analysis_page(),
                                     flex="1",
                                     min_width="400px",
                                     max_width="60%",
-                                    height="calc(100vh - 100px)",
+                                    height="calc(100vh - 64px)",
                                     overflow_y="auto",
                                     padding="1rem",
                                     border_right=f"1px solid {rx.color('gray', 6)}",
@@ -295,24 +355,24 @@ def main_app() -> rx.Component:
                                     Chat(),
                                     flex="1",
                                     min_width="350px",
-                                    height="calc(100vh - 100px)",
+                                    height="calc(100vh - 64px)",
                                     overflow_y="auto",
                                     padding="1rem",
                                 ),
                                 width="100%",
-                                height="calc(100vh - 100px)",
+                                height="calc(100vh - 64px)",
                                 spacing="0",
                             ),
                             rx.cond(
-                                AppState.current_page == "responses",
+                                AppState.current_page == "settings",
                                 rx.hstack(
-                                    # Responses view area
+                                    # Settings content area
                                     rx.box(
-                                        responses_view(),
+                                        settings_page(),
                                         flex="1",
                                         min_width="400px",
                                         max_width="60%",
-                                        height="calc(100vh - 100px)",
+                                        height="calc(100vh - 64px)",
                                         overflow_y="auto",
                                         padding="1rem",
                                         border_right=f"1px solid {rx.color('gray', 6)}",
@@ -322,24 +382,24 @@ def main_app() -> rx.Component:
                                         Chat(),
                                         flex="1",
                                         min_width="350px",
-                                        height="calc(100vh - 100px)",
+                                        height="calc(100vh - 64px)",
                                         overflow_y="auto",
                                         padding="1rem",
                                     ),
                                     width="100%",
-                                    height="calc(100vh - 100px)",
+                                    height="calc(100vh - 64px)",
                                     spacing="0",
                                 ),
                                 rx.cond(
-                                    AppState.current_page == "analysis",
+                                    AppState.current_page == "profile",
                                     rx.hstack(
-                                        # Analysis content area
+                                        # Profile content area
                                         rx.box(
-                                            analysis_page(),
+                                            profile_page(),
                                             flex="1",
                                             min_width="400px",
                                             max_width="60%",
-                                            height="calc(100vh - 100px)",
+                                            height="calc(100vh - 64px)",
                                             overflow_y="auto",
                                             padding="1rem",
                                             border_right=f"1px solid {rx.color('gray', 6)}",
@@ -349,116 +409,60 @@ def main_app() -> rx.Component:
                                             Chat(),
                                             flex="1",
                                             min_width="350px",
-                                            height="calc(100vh - 100px)",
+                                            height="calc(100vh - 64px)",
                                             overflow_y="auto",
                                             padding="1rem",
                                         ),
                                         width="100%",
-                                        height="calc(100vh - 100px)",
+                                        height="calc(100vh - 64px)",
                                         spacing="0",
                                     ),
-                                    rx.cond(
-                                        AppState.current_page == "settings",
-                                        rx.hstack(
-                                            # Settings content area
-                                            rx.box(
-                                                settings_page(),
-                                                flex="1",
-                                                min_width="400px",
-                                                max_width="60%",
-                                                height="calc(100vh - 100px)",
-                                                overflow_y="auto",
-                                                padding="1rem",
-                                                border_right=f"1px solid {rx.color('gray', 6)}",
-                                            ),
-                                            # Chat area
-                                            rx.box(
-                                                Chat(),
-                                                flex="1",
-                                                min_width="350px",
-                                                height="calc(100vh - 100px)",
-                                                overflow_y="auto",
-                                                padding="1rem",
-                                            ),
-                                            width="100%",
-                                            height="calc(100vh - 100px)",
-                                            spacing="0",
+                                    # Default fallback to surveys with chat
+                                    rx.hstack(
+                                        rx.box(
+                                            survey_builder(),
+                                            flex="1",
+                                            min_width="400px",
+                                            max_width="60%",
+                                            height="calc(100vh - 64px)",
+                                            overflow_y="auto",
+                                            padding="1rem",
+                                            border_right=f"1px solid {rx.color('gray', 6)}",
                                         ),
-                                        rx.cond(
-                                            AppState.current_page == "profile",
-                                            rx.hstack(
-                                                # Profile content area
-                                                rx.box(
-                                                    profile_page(),
-                                                    flex="1",
-                                                    min_width="400px",
-                                                    max_width="60%",
-                                                    height="calc(100vh - 100px)",
-                                                    overflow_y="auto",
-                                                    padding="1rem",
-                                                    border_right=f"1px solid {rx.color('gray', 6)}",
-                                                ),
-                                                # Chat area
-                                                rx.box(
-                                                    Chat(),
-                                                    flex="1",
-                                                    min_width="350px",
-                                                    height="calc(100vh - 100px)",
-                                                    overflow_y="auto",
-                                                    padding="1rem",
-                                                ),
-                                                width="100%",
-                                                height="calc(100vh - 100px)",
-                                                spacing="0",
-                                            ),
-                                            # Default fallback to surveys with chat
-                                            rx.hstack(
-                                                rx.box(
-                                                    survey_builder(),
-                                                    flex="1",
-                                                    min_width="400px",
-                                                    max_width="60%",
-                                                    height="calc(100vh - 100px)",
-                                                    overflow_y="auto",
-                                                    padding="1rem",
-                                                    border_right=f"1px solid {rx.color('gray', 6)}",
-                                                ),
-                                                # Chat area
-                                                rx.box(
-                                                    Chat(),
-                                                    flex="1",
-                                                    min_width="350px",
-                                                    height="calc(100vh - 100px)",
-                                                    overflow_y="auto",
-                                                    padding="1rem",
-                                                ),
-                                                width="100%",
-                                                height="calc(100vh - 100px)",
-                                                spacing="0",
-                                            ),
+                                        # Chat area
+                                        rx.box(
+                                            Chat(),
+                                            flex="1",
+                                            min_width="350px",
+                                            height="calc(100vh - 64px)",
+                                            overflow_y="auto",
+                                            padding="1rem",
                                         ),
+                                        width="100%",
+                                        height="calc(100vh - 64px)",
+                                        spacing="0",
                                     ),
                                 ),
                             ),
                         ),
-                        height="calc(100vh - 100px)",
                     ),
                 ),
-                # Responsive margin for sidebar
-                margin_left=rx.cond(AppState.sidebar_collapsed, "60px", "280px"),
-                transition="margin-left 0.3s ease",
-                width=rx.cond(
-                    AppState.sidebar_collapsed, "calc(100vw - 60px)", "calc(100vw - 280px)"
-                ),
-                height="100vh",
+                height="calc(100vh - 64px)",
             ),
-            class_name="preview",
-            width="100vw",
+            
+            # Main content positioning with responsive margin for sidebar
+            margin_left=rx.cond(AppState.sidebar_collapsed, "64px", "276px"),
+            transition="margin-left 0.3s ease",
+            width=rx.cond(
+                AppState.sidebar_collapsed, "calc(100vw - 64px)", "calc(100vw - 276px)"
+            ),
             height="100vh",
-            spacing="0",
         ),
+        
+        class_name="preview",
         width="100vw",
         height="100vh",
+        spacing="0",
         overflow="hidden",
         on_mount=AppState.load_saved_surveys,
     )
