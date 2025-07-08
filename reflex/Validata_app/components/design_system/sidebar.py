@@ -71,12 +71,34 @@ def get_survey_icon_color(status: str) -> tuple[str, str]:
 
 def survey_item(survey: Survey, index: int) -> rx.Component:
     """Create a survey item component"""
-    # Get first letter of survey title for icon
-    first_letter = survey.title[0].upper() if survey.title else "S"
-    color, bg_color = get_survey_icon_color(survey.status)
+    # Get first letter of survey title for icon - use rx.cond for Reflex Vars
+    first_letter = rx.cond(survey.title, survey.title[0].upper(), "S")
+    # Use rx.cond for status-based color selection
+    color = rx.cond(
+        survey.status == "published", "#008235",
+        rx.cond(survey.status == "draft", "#CB3500", "#1447E6")
+    )
+    bg_color = rx.cond(
+        survey.status == "published", "#F0FDF4",
+        rx.cond(survey.status == "draft", "#FFF6ED", "rgba(21, 94, 252, 0.1)")
+    )
     
     return rx.hstack(
-        project_icon(first_letter, color, bg_color),
+        rx.box(
+            rx.text(
+                first_letter,
+                font_size="12px",
+                font_weight="600",
+                color=color,
+            ),
+            width="20px",
+            height="20px",
+            border_radius="6px",
+            background_color=bg_color,
+            display="flex",
+            align_items="center",
+            justify_content="center",
+        ),
         rx.box(
             rx.text(
                 survey.title,
