@@ -70,8 +70,11 @@ def Button(
     if right_icon:
         button_content.append(right_icon)
     
-    # Map size to valid Reflex button sizes
-    if isinstance(size, str):
+    # Map size to valid Reflex button sizes - handle ButtonSize enums first
+    if isinstance(size, ButtonSize):
+        # Direct enum access
+        size_value = size.value
+    elif isinstance(size, str):
         # Handle legacy string values from tests
         legacy_size_mapping = {
             "small": ButtonSize.SM.value,
@@ -82,7 +85,8 @@ def Button(
         }
         size_value = legacy_size_mapping.get(size, size)
     else:
-        size_value = size.value if hasattr(size, 'value') else size
+        # Fallback
+        size_value = str(size)
     
     # Handle variant mapping for both static and reactive variants
     if hasattr(variant, '_var_type'):

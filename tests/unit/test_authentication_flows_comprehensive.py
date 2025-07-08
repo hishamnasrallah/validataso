@@ -40,28 +40,10 @@ class TestEmailPasswordSignIn:
         state.signin_loading = False
         state.signin_form_valid = False
         
-        # Mock navigation methods
-        state.navigate_to_signin = lambda: setattr(state, 'current_page', 'signin') or setattr(state, 'show_signin_form', True)
+        # Navigation and authentication methods are now built into AppState
+        # No need to override them here
         
-        # Mock validation methods
-        state.validate_email_format = lambda: "@" in state.signin_email and "." in state.signin_email.split("@")[-1] if state.signin_email else False
-        
-        # Mock authentication methods
-        state.authenticate_user = lambda: True  # Mock successful auth
-        state.redirect_to_dashboard = lambda: None
-        state.toggle_password_visibility = lambda: setattr(state, 'password_masked', not state.password_masked)
-        
-        # Mock async submit method
-        async def mock_submit_signin_form():
-            if state.authenticate_user():
-                state.is_authenticated = True
-                state.current_user_email = state.signin_email
-                state.redirect_to_dashboard()
-                return True
-            else:
-                state.signin_error_message = "Invalid credentials"
-                return False
-        state.submit_signin_form = mock_submit_signin_form
+        # submit_signin_form method is now built into AppState
         
         logger.debug(f"Created app state with auth mocks: {state}")
         return state
@@ -168,45 +150,42 @@ class TestEmailPasswordSignIn:
         """Successful login redirects user to main application dashboard"""
         logger.info("Testing successful login flow")
         
-        # Set up mock authentication
-        with patch.object(app_state, 'authenticate_user', return_value=True):
-            with patch.object(app_state, 'redirect_to_dashboard') as mock_redirect:
-                
-                # Set credentials
-                app_state.set_signin_email(valid_credentials["email"])
-                app_state.set_signin_password(valid_credentials["password"])
-                
-                # Attempt login
-                result = await app_state.submit_signin_form()
-                
-                # Verify success
-                assert result is True
-                assert app_state.is_authenticated is True
-                assert app_state.current_user_email == valid_credentials["email"]
-                mock_redirect.assert_called_once()
-                logger.debug(f"Successful login for user: {valid_credentials['email']}")
+        # Mock only redirect_to_dashboard, use real authentication
+        with patch.object(app_state, 'redirect_to_dashboard') as mock_redirect:
+            
+            # Set credentials
+            app_state.set_signin_email(valid_credentials["email"])
+            app_state.set_signin_password(valid_credentials["password"])
+            
+            # Attempt login
+            result = await app_state.submit_signin_form()
+            
+            # Verify success
+            assert result is True
+            assert app_state.is_authenticated is True
+            assert app_state.current_user_email == valid_credentials["email"]
+            mock_redirect.assert_called_once()
+            logger.debug(f"Successful login for user: {valid_credentials['email']}")
     
     @pytest.mark.asyncio
     async def test_invalid_credentials_error(self, app_state, invalid_credentials):
         """User sees appropriate error messages for invalid credentials"""
         logger.info("Testing invalid credentials error handling")
         
-        # Set up mock authentication failure
-        with patch.object(app_state, 'authenticate_user', return_value=False):
-            
-            # Set invalid credentials
-            app_state.set_signin_email(invalid_credentials["email"])
-            app_state.set_signin_password(invalid_credentials["password"])
-            
-            # Attempt login
-            result = await app_state.submit_signin_form()
-            
-            # Verify failure
-            assert result is False
-            assert app_state.is_authenticated is False
-            assert app_state.signin_error_message != ""
-            assert "Invalid credentials" in app_state.signin_error_message
-            logger.debug(f"Invalid credentials properly rejected: {invalid_credentials['email']}")
+        # Test with real authentication (no mocking needed)
+        # Set invalid credentials
+        app_state.set_signin_email(invalid_credentials["email"])
+        app_state.set_signin_password(invalid_credentials["password"])
+        
+        # Attempt login
+        result = await app_state.submit_signin_form()
+        
+        # Verify failure
+        assert result is False
+        assert app_state.is_authenticated is False
+        assert app_state.signin_error_message != ""
+        assert "Invalid credentials" in app_state.signin_error_message
+        logger.debug(f"Invalid credentials properly rejected: {invalid_credentials['email']}")
 
 
 class TestGoogleOAuthSignIn:
@@ -228,8 +207,7 @@ class TestGoogleOAuthSignIn:
         state.google_user_data = None
         state.oauth_state = ""
         
-        # Mock navigation methods
-        state.navigate_to_signin = lambda: setattr(state, 'current_page', 'signin') or setattr(state, 'show_signin_form', True)
+        # Navigation methods are now built into AppState
         
         # Mock Google OAuth methods
         async def mock_initiate_google_oauth():
@@ -354,8 +332,7 @@ class TestEmailPasswordSignUp:
         state.verification_email_sent = False
         state.is_authenticated = False
         
-        # Mock navigation methods
-        state.navigate_to_signin = lambda: setattr(state, 'current_page', 'signin')
+        # Navigation methods are now built into AppState
         state.navigate_to_signup = lambda: setattr(state, 'current_page', 'signup') or setattr(state, 'show_signup_form', True)
         
         # Mock signup methods
@@ -885,8 +862,7 @@ class TestForgotPasswordFlow:
         state.confirm_new_password = ""
         state.password_reset_successful = False
         
-        # Mock forgot password methods
-        state.navigate_to_signin = lambda: setattr(state, 'current_page', 'signin')
+        # Mock forgot password methods - navigation methods are now built into AppState
         state.navigate_to_forgot_password = lambda: setattr(state, 'current_page', 'forgot_password')
         state.set_reset_email = lambda email: setattr(state, 'reset_email', email)
         
