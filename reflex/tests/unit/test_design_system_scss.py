@@ -405,9 +405,11 @@ class TestDesignSystemSCSS:
 
     def test_modal_open(self):
         modal = Modal(open=True, title="Test Modal", children=rx.text("Content"))
-        assert "modal" in modal.class_name
-        assert "Test Modal" in str(modal)
-        assert "Content" in str(modal)
+        # Check string representation instead of class_name since Modal returns rx.cond
+        modal_str = str(modal)
+        assert "modal" in modal_str
+        assert "Test Modal" in modal_str
+        assert "Content" in modal_str
 
     def test_modal_right_item(self):
         modal = Modal(open=True, right_item=rx.text("Right"))

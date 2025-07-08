@@ -87,6 +87,18 @@ if os.getenv("TESTING") == "true":
         }
         return _surveys[survey_id]
 
+    @test_router.get("/surveys/public")
+    def get_public_surveys(search: Optional[str] = None, category: Optional[str] = None):
+        public_surveys = [s for s in _surveys.values() if s.get("is_public")]
+
+        if search:
+            public_surveys = [s for s in public_surveys if search.lower() in s["title"].lower()]
+
+        if category:
+            public_surveys = [s for s in public_surveys if s.get("category") == category]
+
+        return public_surveys
+
     @test_router.get("/surveys/{survey_id}")
     def get_survey(survey_id: str, token: str = Depends(_get_token)):
         if survey_id not in _surveys:
@@ -109,8 +121,6 @@ if os.getenv("TESTING") == "true":
         if _users[email].get("role") != "admin":
             raise HTTPException(status_code=403, detail="Forbidden")
         return list(_users.values())
-
-    api.include_router(test_router, tags=["test-stub"])
 
     # --- Static HTML root served at '/'. Used by Playwright tests expecting Reflex frontend ---
     from fastapi.responses import HTMLResponse
@@ -285,17 +295,7 @@ if os.getenv("TESTING") == "true":
             ],
         }
 
-    @test_router.get("/surveys/public")
-    def get_public_surveys(search: Optional[str] = None, category: Optional[str] = None):
-        public_surveys = [s for s in _surveys.values() if s.get("is_public")]
 
-        if search:
-            public_surveys = [s for s in public_surveys if search.lower() in s["title"].lower()]
-
-        if category:
-            public_surveys = [s for s in public_surveys if s.get("category") == category]
-
-        return public_surveys
 
     @test_router.post("/surveys/bulk/publish")
     def bulk_publish(data: Dict[str, List[str]], token: str = Depends(_get_token)):
@@ -407,3 +407,6 @@ if os.getenv("TESTING") == "true":
         ],
     }
     _surveys["sample-survey-1"] = sample_survey
+
+    # Include the test router after all routes are defined
+    api.include_router(test_router, tags=["test-stub"])

@@ -72,6 +72,11 @@ class AppState(_StateBase):
     sidebar_collapsed: bool = False
     current_view_mode: str = "builder"  # builder, responses
     mobile_view: str = "builder"  # builder, chat (for mobile layout)
+    
+    # Sidebar expansion states for new design
+    surveys_expanded: bool = True
+    reports_expanded: bool = True
+    show_notifications: bool = False
 
     # Survey Builder UI state
     share_section_expanded: bool = False
@@ -285,7 +290,7 @@ class AppState(_StateBase):
         self.add_message("user", message)
 
     def is_ready_to_send(self):
-        return True
+        return self.current_message and self.current_message.strip() != ""
 
     def log_error(self, message: str, data: dict | None = None) -> None:
         """Log error message."""
@@ -1664,6 +1669,27 @@ We appreciate your time and participation.
 
         current_state = self.thinking_sections_expanded.get(thinking_id, False)
         self.thinking_sections_expanded[thinking_id] = not current_state
+
+    def toggle_surveys_expanded(self):
+        """Toggle the surveys section expansion in sidebar"""
+        self.surveys_expanded = not self.surveys_expanded
+
+    def toggle_reports_expanded(self):
+        """Toggle the reports section expansion in sidebar"""
+        self.reports_expanded = not self.reports_expanded
+
+    def toggle_notifications(self):
+        """Toggle the notifications modal visibility"""
+        self.show_notifications = not self.show_notifications
+
+    def create_new_survey(self):
+        """Create a new survey and navigate to it"""
+        self.current_survey = Survey()
+        self.current_survey_id = ""
+        self.survey_questions = []
+        self.current_page = "surveys"
+        self.current_view_mode = "builder"
+        self.log_debug("Created new survey")
 
     def update_user_settings(self, **kwargs):
         """Update user settings"""

@@ -15,9 +15,10 @@ def Modal(
         if on_close:
             on_close()
         return rx.noop()
-    if not open:
-        return rx.fragment()
-    return rx.box(
+    
+    return rx.cond(
+        open,
+        rx.box(
         rx.box(
             rx.text(title, class_name="modal-header-title"),
             rx.box(
@@ -30,4 +31,6 @@ def Modal(
         rx.box(children, class_name="modal-content"),
         class_name=f"modal {class_name}",
         **props
+        ),
+        rx.fragment()  # else condition when modal is closed
     ) 
