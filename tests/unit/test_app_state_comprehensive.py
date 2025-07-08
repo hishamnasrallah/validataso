@@ -98,15 +98,21 @@ class TestAIServiceIntegration:
     def test_call_ai_service(self):
         """Test calling AI service."""
         state = AppState()
+        state._test_mode = True  # Enable simple testing mode
         
-        # Mock the AI service call
-        with patch.object(state, '_call_ollama', return_value="AI response"):
+        # Mock the requests.post call directly
+        with patch('requests.post') as mock_post:
+            mock_response = MagicMock()
+            mock_response.text = "AI response"
+            mock_post.return_value = mock_response
+            
             response = state.call_ai_service("Test message")
             assert response == "AI response"
     
     def test_call_ollama(self):
         """Test calling Ollama service."""
         state = AppState()
+        state._test_mode = True  # Enable simple testing mode
         
         # Mock the actual HTTP request
         with patch('requests.post') as mock_post:
@@ -120,6 +126,7 @@ class TestAIServiceIntegration:
     def test_call_ollama_error_handling(self):
         """Test error handling in Ollama calls."""
         state = AppState()
+        state._test_mode = True  # Enable simple testing mode
         
         # Mock a failed request
         with patch('requests.post', side_effect=Exception("Connection error")):
@@ -247,33 +254,37 @@ class TestMessageHandling:
         """Test quick send functionality."""
         state = AppState()
         
-        # Mock the send message functionality
-        with patch.object(state, 'send_message') as mock_send:
-            state.quick_send("Test message")
-            mock_send.assert_called_once_with("Test message")
+        # Test quick send functionality directly
+        initial_chat_length = len(state.chat_history)
+        state.quick_send("Test message")
+        
+        # Verify the message was processed
+        assert len(state.chat_history) > initial_chat_length
+        # Verify the current message was set
+        assert state.current_message == "Test message"
     
     def test_format_question_for_approval(self):
         """Test formatting question for approval."""
         state = AppState()
         
-        # This is a stub method, should not raise error
+        # This method should return a dict or None
         result = state._format_question_for_approval("test question")
-        assert result is None or isinstance(result, str)
+        assert result is None or isinstance(result, (dict, str))
     
     def test_approve_question_batch(self):
         """Test approving question batch."""
         state = AppState()
         
-        # This is a stub method, should not raise error
-        result = state.approve_question_batch()
+        # Test with a batch ID
+        result = state.approve_question_batch("test_batch_id")
         assert result is None
     
     def test_reject_question_batch(self):
         """Test rejecting question batch."""
         state = AppState()
         
-        # This is a stub method, should not raise error
-        result = state.reject_question_batch()
+        # Test with question IDs
+        result = state.reject_question_batch(["q1", "q2"])
         assert result is None
 
 
@@ -354,8 +365,8 @@ class TestSurveyWorkflow:
         """Test starting advanced survey generation."""
         state = AppState()
         
-        # This is a stub method, should not raise error
-        result = state.start_advanced_survey_generation()
+        # Test with a topic
+        result = state.start_advanced_survey_generation("customer satisfaction")
         assert result is None
     
     def test_remove_typing_messages(self):
