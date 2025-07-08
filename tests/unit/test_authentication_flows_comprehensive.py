@@ -145,30 +145,24 @@ class TestEmailPasswordSignIn:
             assert app_state.email_validation_error != ""
             logger.debug(f"Invalid email rejected: {invalid_email}")
     
-    @pytest.mark.asyncio
-    async def test_successful_login_flow(self, app_state, valid_credentials):
+    def test_successful_login_flow(self, app_state, valid_credentials):
         """Successful login redirects user to main application dashboard"""
         logger.info("Testing successful login flow")
         
-        # Mock only redirect_to_dashboard, use real authentication
-        with patch.object(app_state, 'redirect_to_dashboard') as mock_redirect:
-            
-            # Set credentials
-            app_state.set_signin_email(valid_credentials["email"])
-            app_state.set_signin_password(valid_credentials["password"])
-            
-            # Attempt login
-            result = await app_state.submit_signin_form()
-            
-            # Verify success
-            assert result is True
-            assert app_state.is_authenticated is True
-            assert app_state.current_user_email == valid_credentials["email"]
-            mock_redirect.assert_called_once()
-            logger.debug(f"Successful login for user: {valid_credentials['email']}")
+        # Set credentials
+        app_state.set_signin_email(valid_credentials["email"])
+        app_state.set_signin_password(valid_credentials["password"])
+        
+        # Attempt login
+        result = app_state.submit_signin_form()
+        
+        # Verify success - result is now an EventSpec, check the state instead
+        assert app_state.is_authenticated is True
+        assert app_state.current_user_email == valid_credentials["email"]
+        assert app_state.current_page == "surveys"  # Check redirect happened
+        logger.debug(f"Successful login for user: {valid_credentials['email']}")
     
-    @pytest.mark.asyncio
-    async def test_invalid_credentials_error(self, app_state, invalid_credentials):
+    def test_invalid_credentials_error(self, app_state, invalid_credentials):
         """User sees appropriate error messages for invalid credentials"""
         logger.info("Testing invalid credentials error handling")
         
@@ -178,10 +172,9 @@ class TestEmailPasswordSignIn:
         app_state.set_signin_password(invalid_credentials["password"])
         
         # Attempt login
-        result = await app_state.submit_signin_form()
+        result = app_state.submit_signin_form()
         
-        # Verify failure
-        assert result is False
+        # Verify failure - result is now an EventSpec, check the state instead
         assert app_state.is_authenticated is False
         assert app_state.signin_error_message != ""
         assert "Invalid credentials" in app_state.signin_error_message

@@ -4251,11 +4251,10 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
             self.signin_error_message = ""
             self.redirect_to_dashboard()
             self.signin_loading = False
-            return True
         else:
             # Authentication failed - error message set by authenticate_user
             self.signin_loading = False
-            return False
+        return rx.noop()
     
     @rx.event
     def initiate_google_oauth(self):
@@ -4372,13 +4371,14 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
     def authenticate_user(self) -> bool:
         """Mock authentication method for tests"""
         # For testing purposes, check if valid credentials are provided
-        if not self.signin_email or not self.signin_password:
+        # Extract actual string values from Reflex Vars
+        email = getattr(self.signin_email, '_var_value', str(self.signin_email)) if hasattr(self.signin_email, '_var_value') else str(self.signin_email)
+        password = getattr(self.signin_password, '_var_value', str(self.signin_password)) if hasattr(self.signin_password, '_var_value') else str(self.signin_password)
+        
+        if not email or not password:
             return False
         
         # Simple mock authentication logic for tests
-        email = str(self.signin_email)
-        password = str(self.signin_password)
-        
         if email == "test@validata.com" and password == "SecurePass123!":
             self.is_authenticated = True
             self.current_user_email = email
@@ -4409,7 +4409,7 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
     def complete_workspace_creation(self):
         """Complete workspace creation"""
         self.workspace_created = True
-        return True
+        return rx.noop()
     
 
     
