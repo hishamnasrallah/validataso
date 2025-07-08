@@ -159,7 +159,7 @@ def Sidebar(class_name: str = "", **kwargs) -> rx.Component:
                                 size="2",
                                 width="100%",
                                 border_radius="8px",
-                                on_click=AppState.reset_survey,
+                                on_click=AppState.create_new_survey,
                             ),
                             height="32px",
                             class_name="sidebar-create",
@@ -194,50 +194,51 @@ def Sidebar(class_name: str = "", **kwargs) -> rx.Component:
                             rx.cond(
                                 AppState.surveys_expanded,
                                 rx.vstack(
-                                    rx.box(
-                                        rx.hstack(
-                                            project_icon("D", "#1447E6", "rgba(21, 94, 252, 0.1)"),
-                                            rx.text("Demo Project", size="2", color="#060510", weight="medium", flex="1"),
-                                            spacing="2",
-                                            align_items="center",
-                                            width="100%",
+                                    # Dynamic surveys from saved_surveys
+                                    rx.cond(
+                                        AppState.saved_surveys.length() > 0,
+                                        rx.foreach(
+                                            AppState.saved_surveys,
+                                            lambda survey: rx.box(
+                                                rx.hstack(
+                                                    project_icon(
+                                                        rx.cond(
+                                                            survey.title,
+                                                            survey.title[0].upper(),
+                                                            "S"
+                                                        ),
+                                                        "#1447E6", 
+                                                        "rgba(21, 94, 252, 0.1)"
+                                                    ),
+                                                    rx.text(
+                                                        rx.cond(
+                                                            survey.title,
+                                                            survey.title,
+                                                            "Untitled Survey"
+                                                        ), 
+                                                        size="2", 
+                                                        color="#060510", 
+                                                        weight="medium", 
+                                                        flex="1"
+                                                    ),
+                                                    spacing="2",
+                                                    align_items="center",
+                                                    width="100%",
+                                                ),
+                                                on_click=lambda: AppState.edit_survey(survey.id),
+                                                padding="8px",
+                                                cursor="pointer",
+                                                _hover={"background": "#F7F7F8"},
+                                                border_radius="10px",
+                                                width="100%",
+                                            )
                                         ),
-                                        on_click=lambda: AppState.navigate_to("surveys"),
-                                        padding="8px",
-                                        cursor="pointer",
-                                        _hover={"background": "#F7F7F8"},
-                                        border_radius="10px",
-                                        width="100%",
-                                    ),
-                                    rx.box(
-                                        rx.hstack(
-                                            project_icon("R", "#008235", "#F0FDF4"),
-                                            rx.text("Remote survey", size="2", color="#060510", weight="medium", flex="1"),
-                                            spacing="2",
-                                            align_items="center",
+                                        # Fallback when no surveys exist
+                                        rx.box(
+                                            rx.text("No surveys yet", size="2", color="#9999AD", style={"font-style": "italic"}),
+                                            padding="8px",
                                             width="100%",
-                                        ),
-                                        on_click=lambda: AppState.navigate_to("surveys"),
-                                        padding="8px",
-                                        cursor="pointer",
-                                        _hover={"background": "#F7F7F8"},
-                                        border_radius="10px",
-                                        width="100%",
-                                    ),
-                                    rx.box(
-                                        rx.hstack(
-                                            project_icon("O", "#CB3500", "#FFF6ED"),
-                                            rx.text("On-site survey", size="2", color="#060510", weight="medium", flex="1"),
-                                            spacing="2",
-                                            align_items="center",
-                                            width="100%",
-                                        ),
-                                        on_click=lambda: AppState.navigate_to("surveys"),
-                                        padding="8px",
-                                        cursor="pointer",
-                                        _hover={"background": "#F7F7F8"},
-                                        border_radius="10px",
-                                        width="100%",
+                                        )
                                     ),
                                     spacing="1",
                                     width="100%",
@@ -247,198 +248,201 @@ def Sidebar(class_name: str = "", **kwargs) -> rx.Component:
                             spacing="1",
                             width="100%",
                         ),
-                        spacing="4",
-                        width="100%",
-                    ),
-                    padding="16px",
-                ),
-                
-                # Reports Section
-                rx.box(
-                    rx.vstack(
-                        rx.button(
-                            rx.hstack(
-                                ChevronBottomIcon.create(
-                                    width=14,
-                                    height=14,
-                                    color="#9999AD",
-                                    class_name=rx.cond(AppState.reports_expanded, "", "transform rotate-[-90deg]"),
-                                    transition="transform 0.2s",
-                                ),
-                                rx.text("Recent Analysis", size="1", color="#9999AD", flex="1", text_align="left"),
-                                spacing="1",
-                                align_items="center",
-                                width="100%",
-                            ),
-                            on_click=AppState.toggle_reports_expanded,
-                            background="transparent",
-                            border="none",
-                            padding="4px",
-                            cursor="pointer",
-                            _hover={"background": "#F7F7F8"},
-                            border_radius="4px",
-                            width="100%",
-                        ),
                         
-                        rx.cond(
-                            AppState.reports_expanded,
-                            rx.vstack(
-                                rx.box(
-                                    rx.hstack(
-                                        report_color_dot("#2B7FFF", "#DAE7FF"),
-                                        rx.text("Custom report", size="2", color="#6A6A7E", flex="1"),
-                                        spacing="2",
-                                        align_items="center",
-                                        width="100%",
-                                    ),
-                                    on_click=lambda: AppState.navigate_to("analysis"),
-                                    padding="8px",
-                                    cursor="pointer",
-                                    _hover={"background": "#F7F7F8"},
-                                    border_radius="10px",
-                                    width="100%",
-                                ),
-                                rx.box(
-                                    rx.hstack(
-                                        report_color_dot("#FF6900", "#FFEDD5"),
-                                        rx.text("Custom report", size="2", color="#6A6A7E", flex="1"),
-                                        spacing="2",
-                                        align_items="center",
-                                        width="100%",
-                                    ),
-                                    on_click=lambda: AppState.navigate_to("analysis"),
-                                    padding="8px",
-                                    cursor="pointer",
-                                    _hover={"background": "#F7F7F8"},
-                                    border_radius="10px",
-                                    width="100%",
-                                ),
-                                rx.box(
-                                    rx.hstack(
-                                        report_color_dot("#B9BDCE", "#EDEEEF"),
-                                        rx.text("Custom report", size="2", color="#6A6A7E", flex="1"),
-                                        spacing="2",
-                                        align_items="center",
-                                        width="100%",
-                                    ),
-                                    on_click=lambda: AppState.navigate_to("analysis"),
-                                    padding="8px",
-                                    cursor="pointer",
-                                    _hover={"background": "#F7F7F8"},
-                                    border_radius="10px",
-                                    width="100%",
-                                ),
-                                spacing="1",
-                                width="100%",
-                            ),
-                            rx.fragment(),
-                        ),
-                        spacing="1",
-                        width="100%",
-                    ),
-                    padding="0 16px",
-                    flex="1",
-                ),
-                
-                # Bottom Section
-                rx.box(
-                    rx.vstack(
-                        # Bottom Menu Items
-                        rx.vstack(
-                            # Notifications
-                            rx.box(
-                                rx.hstack(
-                                    AlertIcon.create(width=16, height=16, color="#9999AD"),
-                                    rx.text("Notifications", size="2", color="#6A6A7E", flex="1"),
-                                    rx.box(
-                                        rx.text("3", size="1", color="#6A6A7E"),
-                                        padding="2px 6px",
-                                        background="white",
-                                        border="1px solid #DFE1E6",
-                                        border_radius="4px",
-                                        box_shadow="0px 1px 2px rgba(0,0,0,0.05)",
-                                    ),
-                                    spacing="2",
-                                    align_items="center",
-                                    width="100%",
-                                ),
-                                on_click=AppState.toggle_notifications,
-                                padding="8px",
-                                cursor="pointer",
-                                _hover={"background": "#F7F7F8"},
-                                border_radius="10px",
-                                width="100%",
-                            ),
-                            
-                            # Support
-                            rx.box(
-                                rx.hstack(
-                                    HelpIcon.create(width=16, height=16, color="#9999AD"),
-                                    rx.text("Support", size="2", color="#6A6A7E", flex="1"),
-                                    spacing="2",
-                                    align_items="center",
-                                    width="100%",
-                                ),
-                                on_click=lambda: AppState.navigate_to("help"),
-                                padding="8px",
-                                cursor="pointer",
-                                _hover={"background": "#F7F7F8"},
-                                border_radius="10px",
-                                width="100%",
-                            ),
-                            
-                            # Settings
-                            rx.box(
-                                rx.hstack(
-                                    SettingsIcon.create(width=16, height=16, color="#9999AD"),
-                                    rx.text("Settings", size="2", color="#6A6A7E", flex="1"),
-                                    spacing="2",
-                                    align_items="center",
-                                    width="100%",
-                                ),
-                                on_click=lambda: AppState.navigate_to("settings"),
-                                padding="8px",
-                                cursor="pointer",
-                                _hover={"background": "#F7F7F8"},
-                                border_radius="10px",
-                                width="100%",
-                            ),
-                            spacing="1",
-                            width="100%",
-                        ),
-                        
-                        # Upgrade Info
-                        UpgradeInfo(),
-                        
-                        # User Profile
+                        # Reports Section
                         rx.box(
-                            rx.hstack(
-                                Avatar(size="32", name="M", color="green", variant="square"),
-                                rx.vstack(
-                                    rx.text("Maher Jilani", size="2", weight="medium", color="#060510", white_space="nowrap", overflow="hidden", text_overflow="ellipsis"),
-                                    rx.text("maher@validata.so", size="1", color="#6A6A7E", white_space="nowrap", overflow="hidden", text_overflow="ellipsis"),
-                                    spacing="0",
-                                    align_items="start",
-                                    flex="1",
-                                    min_width="0",
+                            rx.vstack(
+                                rx.button(
+                                    rx.hstack(
+                                        ChevronBottomIcon.create(
+                                            width=14,
+                                            height=14,
+                                            color="#9999AD",
+                                            class_name=rx.cond(AppState.reports_expanded, "", "transform rotate-[-90deg]"),
+                                            transition="transform 0.2s",
+                                        ),
+                                        rx.text("Recent Analysis", size="1", color="#9999AD", flex="1", text_align="left"),
+                                        spacing="1",
+                                        align_items="center",
+                                        width="100%",
+                                    ),
+                                    on_click=AppState.toggle_reports_expanded,
+                                    background="transparent",
+                                    border="none",
+                                    padding="4px",
+                                    cursor="pointer",
+                                    _hover={"background": "#F7F7F8"},
+                                    border_radius="4px",
+                                    width="100%",
                                 ),
-                                ChevronSelectorVerticalIcon.create(width=16, height=16, color="#9999AD"),
-                                spacing="2",
-                                align_items="center",
+                                
+                                rx.cond(
+                                    AppState.reports_expanded,
+                                    rx.vstack(
+                                        rx.box(
+                                            rx.hstack(
+                                                report_color_dot("#2B7FFF", "#DAE7FF"),
+                                                rx.text("Custom report", size="2", color="#6A6A7E", flex="1"),
+                                                spacing="2",
+                                                align_items="center",
+                                                width="100%",
+                                            ),
+                                            on_click=lambda: AppState.navigate_to("analysis"),
+                                            padding="8px",
+                                            cursor="pointer",
+                                            _hover={"background": "#F7F7F8"},
+                                            border_radius="10px",
+                                            width="100%",
+                                        ),
+                                        rx.box(
+                                            rx.hstack(
+                                                report_color_dot("#FF6900", "#FFEDD5"),
+                                                rx.text("Custom report", size="2", color="#6A6A7E", flex="1"),
+                                                spacing="2",
+                                                align_items="center",
+                                                width="100%",
+                                            ),
+                                            on_click=lambda: AppState.navigate_to("analysis"),
+                                            padding="8px",
+                                            cursor="pointer",
+                                            _hover={"background": "#F7F7F8"},
+                                            border_radius="10px",
+                                            width="100%",
+                                        ),
+                                        rx.box(
+                                            rx.hstack(
+                                                report_color_dot("#B9BDCE", "#EDEEEF"),
+                                                rx.text("Custom report", size="2", color="#6A6A7E", flex="1"),
+                                                spacing="2",
+                                                align_items="center",
+                                                width="100%",
+                                            ),
+                                            on_click=lambda: AppState.navigate_to("analysis"),
+                                            padding="8px",
+                                            cursor="pointer",
+                                            _hover={"background": "#F7F7F8"},
+                                            border_radius="10px",
+                                            width="100%",
+                                        ),
+                                        spacing="1",
+                                        width="100%",
+                                    ),
+                                    rx.fragment(),
+                                ),
+                                spacing="1",
                                 width="100%",
                             ),
-                            on_click=lambda: AppState.navigate_to("profile"),
-                            padding="8px",
-                            cursor="pointer",
-                            _hover={"background": "#F7F7F8"},
-                            border_radius="12px",
-                            width="100%",
+                            padding="0 16px",
+                            flex="1",
                         ),
-                        spacing="3",
-                        width="100%",
+                        
+                        # Bottom Section
+                        rx.box(
+                            rx.vstack(
+                                # Bottom Menu Items
+                                rx.vstack(
+                                    # Notifications
+                                    rx.box(
+                                        rx.hstack(
+                                            AlertIcon.create(width=16, height=16, color="#9999AD"),
+                                            rx.text("Notifications", size="2", color="#6A6A7E", flex="1"),
+                                            rx.box(
+                                                rx.text("3", size="1", color="#6A6A7E"),
+                                                padding="2px 6px",
+                                                background="white",
+                                                border="1px solid #DFE1E6",
+                                                border_radius="4px",
+                                                box_shadow="0px 1px 2px rgba(0,0,0,0.05)",
+                                            ),
+                                            spacing="2",
+                                            align_items="center",
+                                            width="100%",
+                                        ),
+                                        on_click=AppState.toggle_notifications,
+                                        padding="8px",
+                                        cursor="pointer",
+                                        _hover={"background": "#F7F7F8"},
+                                        border_radius="10px",
+                                        width="100%",
+                                    ),
+                                    
+                                    # Support
+                                    rx.box(
+                                        rx.hstack(
+                                            HelpIcon.create(width=16, height=16, color="#9999AD"),
+                                            rx.text("Support", size="2", color="#6A6A7E", flex="1"),
+                                            spacing="2",
+                                            align_items="center",
+                                            width="100%",
+                                        ),
+                                        on_click=lambda: AppState.navigate_to("help"),
+                                        padding="8px",
+                                        cursor="pointer",
+                                        _hover={"background": "#F7F7F8"},
+                                        border_radius="10px",
+                                        width="100%",
+                                    ),
+                                    
+                                    # Settings
+                                    rx.box(
+                                        rx.hstack(
+                                            SettingsIcon.create(width=16, height=16, color="#9999AD"),
+                                            rx.text("Settings", size="2", color="#6A6A7E", flex="1"),
+                                            spacing="2",
+                                            align_items="center",
+                                            width="100%",
+                                        ),
+                                        on_click=lambda: AppState.navigate_to("settings"),
+                                        padding="8px",
+                                        cursor="pointer",
+                                        _hover={"background": "#F7F7F8"},
+                                        border_radius="10px",
+                                        width="100%",
+                                    ),
+                                    spacing="1",
+                                    width="100%",
+                                ),
+                                
+                                # Upgrade Info
+                                UpgradeInfo(),
+                                
+                                # User Profile
+                                rx.box(
+                                    rx.hstack(
+                                        Avatar(size="32", name="M", color="green", variant="square"),
+                                        rx.vstack(
+                                            rx.text("Maher Jilani", size="2", weight="medium", color="#060510", white_space="nowrap", overflow="hidden", text_overflow="ellipsis"),
+                                            rx.text("maher@validata.so", size="1", color="#6A6A7E", white_space="nowrap", overflow="hidden", text_overflow="ellipsis"),
+                                            spacing="0",
+                                            align_items="start",
+                                            flex="1",
+                                            min_width="0",
+                                        ),
+                                        ChevronSelectorVerticalIcon.create(width=16, height=16, color="#9999AD"),
+                                        spacing="2",
+                                        align_items="center",
+                                        width="100%",
+                                    ),
+                                    on_click=lambda: AppState.navigate_to("profile"),
+                                    padding="8px",
+                                    cursor="pointer",
+                                    _hover={"background": "#F7F7F8"},
+                                    border_radius="12px",
+                                    width="100%",
+                                ),
+                                spacing="3",
+                                width="100%",
+                            ),
+                            padding="16px",
+                            flex_shrink="0",
+                        ),
+                        
+                        display="flex",
+                        flex_direction="column",
+                        height="calc(100vh - 64px)",
+                        overflow_y="auto",
                     ),
                     padding="16px",
-                    flex_shrink="0",
                 ),
                 
                 display="flex",

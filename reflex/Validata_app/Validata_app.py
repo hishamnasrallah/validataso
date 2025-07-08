@@ -264,9 +264,24 @@ def main_app() -> rx.Component:
             rx.box(
                 # Top navigation area
                 rx.hstack(
-                    rx.text("Add Question Manually", size="2", weight="medium"),
-                    rx.text("Invite", size="2", weight="medium"), 
-                    rx.text("Publish", size="2", weight="medium"),
+                    Button(
+                        "Add Question Manually", 
+                        variant="secondary-outline",
+                        size="2",
+                        on_click=lambda: AppState.add_question("New question..."),
+                    ),
+                    Button(
+                        "Invite", 
+                        variant="secondary-outline",
+                        size="2",
+                        on_click=lambda: rx.noop(),  # TODO: Implement invite functionality
+                    ),
+                    Button(
+                        "Publish", 
+                        variant="primary",
+                        size="2",
+                        on_click=AppState.publish_survey,
+                    ),
                     spacing="4",
                     align_items="center",
                 ),

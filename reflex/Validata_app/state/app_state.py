@@ -279,7 +279,6 @@ class AppState(_StateBase):
     password_reset_success: bool = False
     current_question_batch_id: str = ""
     signup_email_validation_passed: bool = False
-    set_signup_password: str = ""
     
     # --- Add missing chat state variables ---
     stream_message_id: str = ""
@@ -3581,6 +3580,10 @@ Focus on practical, actionable questions that provide valuable insights about {t
                 self._trigger_ui_refresh()
         except Exception as e:
             self.log_error(f"Error adding message: {e!s}")
+
+    def set_current_message(self, message: str):
+        """Set the current message being typed."""
+        self.current_message = message
 
     def clear_chat_history(self):
         self.chat_history = []

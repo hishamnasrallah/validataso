@@ -149,9 +149,6 @@ def ChatHello(chat_type: str = "chat") -> rx.Component:
 def Chat(messages=None, chat_type: str = "chat", **kwargs):
     """Main chat component with storybook design system styling."""
     
-    # Get chat history from state
-    from Validata_app.state.chat_state import ChatState
-    
     return rx.box(
         # Chat border/container
         rx.box(
@@ -200,12 +197,12 @@ def Chat(messages=None, chat_type: str = "chat", **kwargs):
                 rx.box(
                     # Messages or empty state
                     rx.cond(
-                        # Check if we have messages (either list or reflex variable)
-                        ChatState.chat_history,
+                        # Check if we have messages from AppState
+                        AppState.chat_history.length() > 0,
                         rx.box(
                             rx.foreach(
-                                ChatState.chat_history,
-                                lambda message: get_chat_message(message.to(ChatMessage)),
+                                AppState.chat_history,
+                                lambda message: get_chat_message(message),
                             ),
                             padding="16px",
                             flex="1",

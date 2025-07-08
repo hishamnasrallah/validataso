@@ -163,9 +163,12 @@ def Button(
         if destructive:
             css_classes.append("btn-destructive")
         
-        # Add disabled styling
-        if disabled:
-            css_classes.append("opacity-30")
+        # Add disabled styling (only for static disabled values)
+        # Check if disabled is a static value (not a Reflex Var)
+        if not hasattr(disabled, '_var_type'):
+            # Only evaluate disabled as boolean if it's not a Reflex Var
+            if disabled:
+                css_classes.append("opacity-30")
     
     # Combine with any custom classes
     combined_class_name = " ".join(css_classes)

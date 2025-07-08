@@ -73,17 +73,18 @@ class ChatInputState(AppState):
 def ChatInput(**kwargs) -> rx.Component:
     """Chat input component with storybook design and functionality."""
     
-    # Get chat state
-    from Validata_app.state.chat_state import ChatState
-    
     return rx.box(
         rx.vstack(
             # Textarea
             rx.text_area(
                 placeholder="Type your message here...",
-                value=ChatState.current_message,
-                on_change=ChatState.set_current_message,
-                on_key_up=ChatState.handle_keyup,
+                value=AppState.current_message,
+                on_change=AppState.set_current_message,
+                on_key_up=lambda key: rx.cond(
+                    key == "Enter",
+                    AppState.handle_chat_submit,
+                    rx.noop()
+                ),
                 width="100%",
                 min_height="60px",
                 border_radius="12px",
@@ -91,7 +92,7 @@ def ChatInput(**kwargs) -> rx.Component:
                 padding="12px",
                 background="white",
                 resize="none",
-                disabled=ChatState.processing,
+                disabled=AppState.processing,
                 _placeholder={"color": "#9999AD"},
                 class_name="chat-input-textarea",
             ),
@@ -129,8 +130,18 @@ def ChatInput(**kwargs) -> rx.Component:
                         value=AppState.current_model,
                         on_change=AppState.set_ai_model,
                         size="1",
-                        disabled=ChatState.processing,
+                        disabled=AppState.processing,
                         width="120px",
+                    ),
+                    
+                    # AI Provider selection  
+                    rx.select(
+                        items=AppState.available_providers,
+                        value=AppState.current_ai_provider,
+                        on_change=AppState.set_ai_provider,
+                        size="1",
+                        disabled=AppState.processing,
+                        width="100px",
                     ),
                     
                     # Thinking button
@@ -154,8 +165,12 @@ def ChatInput(**kwargs) -> rx.Component:
                     right_icon=EnterIcon.create(color="#FFFFFF", width=16, height=16),
                     variant="primary",
                     size="2",
-                    disabled=ChatState.current_message.strip() == "",
-                    on_click=ChatState.handle_chat_submit,
+                    disabled=rx.cond(
+                        AppState.current_message.strip() == "",
+                        True,
+                        False
+                    ),
+                    on_click=AppState.handle_chat_submit,
                 ),
                 
                 justify="between",
