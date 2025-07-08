@@ -19,7 +19,7 @@ class TestDeadlockFixes:
     def test_main_state_imports_quickly(self):
         """Test that main state can be imported without deadlock"""
         start_time = time.time()
-        from Validata_app.state import AppState
+        from Validata_app.state.app_state import AppState
         import_time = time.time() - start_time
         
         assert import_time < 5.0, f"State import took too long: {import_time:.2f}s"
@@ -124,7 +124,7 @@ class TestDeadlockFixes:
 
     def test_authentication_methods_exist(self):
         """Test that authentication methods exist and are properly structured"""
-        from Validata_app.state import AppState
+        from Validata_app.state.app_state import AppState
         
         state = AppState()
         
@@ -154,7 +154,7 @@ class TestDeadlockFixes:
 
     def test_survey_methods_use_direct_calls(self):
         """Test that survey methods use direct database calls in production mode"""
-        from Validata_app.state import AppState
+        from Validata_app.state.app_state import AppState
 
         state = AppState()
 
@@ -247,7 +247,7 @@ class TestDeadlockFixes:
 
     def test_external_api_requests_still_allowed(self):
         """Test that external API requests (OpenAI, Anthropic, etc.) are still allowed"""
-        from Validata_app.state import AppState
+        from Validata_app.state.app_state import AppState
         
         state = AppState()
         
@@ -263,7 +263,7 @@ class TestDeadlockFixes:
 
     def test_state_initialization_works(self):
         """Test that all state classes can be initialized"""
-        from Validata_app.state import AppState
+        from Validata_app.state.app_state import AppState
         from Validata_app.pages.survey_public import PublicSurveyState
         from Validata_app.pages.responses import ResponsesState
         from Validata_app.components.analytics import AnalyticsState

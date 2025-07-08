@@ -20,7 +20,7 @@ class TestReflexChatFunctionalityExtreme:
     
     @pytest.fixture
     def app_state(self):
-        from Validata_app.state import AppState
+        from Validata_app.state.app_state import AppState
         state = AppState()
         state.reset_all_state()
         return state
@@ -305,7 +305,7 @@ class TestReflexDebugFunctionalityExtreme:
     
     @pytest.fixture
     def app_state(self):
-        from Validata_app.state import AppState
+        from Validata_app.state.app_state import AppState
         state = AppState()
         state.reset_all_state()
         return state
@@ -487,7 +487,7 @@ class TestReflexApprovalFlowExtreme:
     
     @pytest.fixture
     def app_state(self):
-        from Validata_app.state import AppState
+        from Validata_app.state.app_state import AppState
         state = AppState()
         state.reset_all_state()
         return state

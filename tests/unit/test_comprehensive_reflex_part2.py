@@ -17,7 +17,7 @@ class TestReflexSurveyManagementExtreme:
     
     @pytest.fixture
     def app_state(self):
-        from Validata_app.state import AppState
+        from Validata_app.state.app_state import AppState
         state = AppState()
         state.reset_all_state()
         return state
@@ -410,7 +410,7 @@ class TestReflexStateManagementExtreme:
     
     @pytest.fixture
     def app_state(self):
-        from Validata_app.state import AppState
+        from Validata_app.state.app_state import AppState
         state = AppState()
         state.reset_all_state()
         return state

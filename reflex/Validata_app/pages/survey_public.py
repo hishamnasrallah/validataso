@@ -369,12 +369,12 @@ def survey_question_screen(state: PublicSurveyState) -> rx.Component:
                 rx.hstack(
                     rx.text(f"Question {state.public_question_index + 1} of {state.current_public_questions.length() if hasattr(state.current_public_questions, 'length') else len(state.current_public_questions)}"),
                     rx.spacer(),
-                    rx.text(f"{((state.public_question_index + 1) / (state.current_public_questions.length() if hasattr(state.current_public_questions, 'length') else len(state.current_public_questions)) * 100):.0f}% Complete"),
+                    rx.text(f"{((state.public_question_index + 1) * 100) // (state.current_public_questions.length() if hasattr(state.current_public_questions, 'length') else len(state.current_public_questions))}% Complete"),
                     width="100%",
                     justify="between",
                 ),
                 rx.progress(
-                    value=int((state.public_question_index + 1) / (state.current_public_questions.length() if hasattr(state.current_public_questions, 'length') else len(state.current_public_questions)) * 100),
+                    value=((state.public_question_index + 1) * 100) // (state.current_public_questions.length() if hasattr(state.current_public_questions, 'length') else len(state.current_public_questions)),
                     width="100%",
                     height="8px",
                     color_scheme="blue",

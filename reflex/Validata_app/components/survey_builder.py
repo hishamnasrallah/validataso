@@ -222,7 +222,7 @@ def questions_tab() -> rx.Component:
                     Button(
                         "Add Question",
                         left_icon=rx.icon("plus", size=16),
-                        on_click=QuestionGenerationState.add_question,
+                        on_click=QuestionGenerationState.add_question_click_handler,
                         color_scheme="blue",
                         size="2",
                     ),
@@ -268,7 +268,7 @@ def questions_tab() -> rx.Component:
                         justify="center",
                         cursor="pointer",
                     ),
-                    on_click=QuestionGenerationState.add_question,
+                    on_click=QuestionGenerationState.add_question_click_handler,
                     background=rx.color("gray", 2),
                     border=f"2px dashed {rx.color('gray', 6)}",
                     border_radius="12px",

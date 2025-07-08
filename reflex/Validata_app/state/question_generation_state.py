@@ -550,6 +550,11 @@ Make sure your response includes a valid JSON array that I can parse."""
         logger.info(msg)
 
     @rx.event
+    def add_question_click_handler(self):
+        """Wrapper for add_question that takes no arguments - for Button on_click handlers."""
+        self.add_question()
+
+    @rx.event
     def update_question(self, index: int, text: str, qtype: str) -> None:
         """Update question at index."""
         # Initialize survey_questions if None

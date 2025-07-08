@@ -42,7 +42,7 @@ class TestReflexAuthenticationExtreme:
         os.environ["TESTING"] = "true"
         os.environ["FORCE_HTTP_REQUESTS"] = "true"
         
-        from Validata_app.state import AppState
+        from Validata_app.state.app_state import AppState
         state = AppState()
         
         yield state
@@ -59,7 +59,7 @@ class TestReflexAuthenticationExtreme:
     
     @pytest.fixture
     def mock_requests(self):
-        with patch('Validata_app.state.requests') as mock:
+        with patch('Validata_app.state.app_state.requests') as mock:
             yield mock
     
     def test_login_success_standard(self, app_state, mock_requests):
@@ -358,7 +358,7 @@ class TestReflexRegistrationExtreme:
         os.environ["TESTING"] = "true"
         os.environ["FORCE_HTTP_REQUESTS"] = "true"
         
-        from Validata_app.state import AppState
+        from Validata_app.state.app_state import AppState
         state = AppState()
         
         yield state
@@ -375,7 +375,7 @@ class TestReflexRegistrationExtreme:
     
     @pytest.fixture
     def mock_requests(self):
-        with patch('Validata_app.state.requests') as mock:
+        with patch('Validata_app.state.app_state.requests') as mock:
             yield mock
     
     def test_register_success_standard(self, app_state, mock_requests):
@@ -597,7 +597,7 @@ class TestReflexLogoutExtreme:
     
     @pytest.fixture
     def app_state(self):
-        from Validata_app.state import AppState
+        from Validata_app.state.app_state import AppState
         return AppState()
     
     def test_logout_authenticated_user(self, app_state):
