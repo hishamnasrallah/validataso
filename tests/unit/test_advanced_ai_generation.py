@@ -366,16 +366,23 @@ class TestAdvancedAIGeneration:
         """Test 028: Advanced survey generation process"""
         # Test the current advanced generation workflow
         topic = "customer satisfaction"
-        user_input = "create a detailed survey about customer satisfaction"
+        strategy = "structured_json"
 
         # Start the generation process
-        app_state.start_advanced_survey_generation(topic, user_input)
+        app_state.start_advanced_survey_generation(topic, strategy)
 
-        # Verify initial state
+        # Verify generation results
         assert app_state.generation_retry_count == 0
-        assert len(app_state.pending_questions_batch) == 0
+        assert len(app_state.pending_questions_batch) > 0  # Should have generated questions
         assert len(app_state.chat_history) > 0
         assert "Starting advanced survey generation" in app_state.chat_history[-1].content
+        
+        # Verify the questions are properly formatted for approval
+        for question in app_state.pending_questions_batch:
+            assert isinstance(question, dict)
+            assert "question_text" in question
+            assert "question_type" in question
+        
         logger.info("✅ Test 028 passed")
 
     def test_process_survey_generation_no_keywords(self, app_state: AppState) -> None:

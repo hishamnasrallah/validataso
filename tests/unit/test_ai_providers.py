@@ -1,8 +1,14 @@
 import logging
 import os
+import sys
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
+
+# Add the reflex directory to the path before importing Validata_app modules
+sys.path.insert(0, str(Path(__file__).parent.parent.parent / "reflex"))
+
 from Validata_app.state import AppState
 
 logger = logging.getLogger(__name__)
@@ -353,14 +359,30 @@ class TestAIServiceIntegration:
     @patch("openai.OpenAI")
     def test_call_openai_with_api_key(self, mock_openai_class, app_state):
         """Test 034: Call OpenAI with API key"""
-        # Mock the OpenAI client and response
+        # Mock the OpenAI client and streaming response
         mock_client = Mock()
         mock_openai_class.return_value = mock_client
 
-        mock_response = Mock()
-        mock_response.choices = [Mock()]
-        mock_response.choices[0].message.content = "OpenAI test response"
-        mock_client.chat.completions.create.return_value = mock_response
+        # Create mock streaming chunks
+        chunk1 = Mock()
+        chunk1.choices = [Mock()]
+        chunk1.choices[0].delta.content = "OpenAI "
+        
+        chunk2 = Mock()
+        chunk2.choices = [Mock()]
+        chunk2.choices[0].delta.content = "test "
+        
+        chunk3 = Mock()
+        chunk3.choices = [Mock()]
+        chunk3.choices[0].delta.content = "response"
+        
+        chunk4 = Mock()
+        chunk4.choices = [Mock()]
+        chunk4.choices[0].delta.content = None  # End marker
+        
+        # Mock the streaming response
+        mock_streaming_response = [chunk1, chunk2, chunk3, chunk4]
+        mock_client.chat.completions.create.return_value = iter(mock_streaming_response)
 
         app_state.use_own_api_key = True
         app_state.openai_api_key = "sk-test123"
@@ -380,7 +402,7 @@ class TestAIServiceIntegration:
         with pytest.raises(Exception) as exc_info:
             app_state._call_openai("Test message")
 
-        assert "OpenAI API key not provided" in str(exc_info.value)
+        assert "OpenAI API key not configured" in str(exc_info.value)
         logger.info("✅ Test 035 passed")
 
 
@@ -428,7 +450,7 @@ class TestAIServiceErrorHandling:
         with pytest.raises(Exception) as exc_info:
             app_state._call_anthropic("Test message")
 
-        assert "Anthropic API key not provided" in str(exc_info.value)
+        assert "Anthropic API key not configured" in str(exc_info.value)
         logger.info("✅ Test 038 passed")
 
     def test_call_custom_api_no_endpoint(self, app_state):

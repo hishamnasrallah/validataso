@@ -1,8 +1,14 @@
 import logging
+import sys
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
+
+# Add the reflex directory to the path before importing Validata_app modules
+sys.path.insert(0, str(Path(__file__).parent.parent.parent / "reflex"))
+
 from Validata_app.api.router import api_router
 from Validata_app.models import Survey, SurveyQuestion
 from Validata_app.state import AppState
@@ -597,16 +603,34 @@ class TestQuestionRoutingAPI:
 
     def test_routing_execution_api_618(self, app_state, routing_survey_data):
         """Test 618: API should execute routing logic correctly"""
+        import uuid
+        
         # Setup survey with routing
         survey = Survey(id=routing_survey_data["id"], title=routing_survey_data["title"])
         questions = []
 
+        # Create UUIDs for the questions to ensure proper ID handling
+        question_ids = {
+            "q1": str(uuid.uuid4()),
+            "q2": str(uuid.uuid4()),
+            "q3": str(uuid.uuid4()),
+        }
+
         for q_data in routing_survey_data["questions"]:
+            # Update target_question_id in conditions to use actual UUIDs
+            updated_conditions = []
+            for condition in q_data.get("conditions", []):
+                updated_condition = condition.copy()
+                if "target_question_id" in updated_condition:
+                    original_target = updated_condition["target_question_id"]
+                    updated_condition["target_question_id"] = question_ids[original_target]
+                updated_conditions.append(updated_condition)
+            
             question = SurveyQuestion(
-                id=q_data["id"],
+                id=question_ids[q_data["id"]],
                 question_text=q_data["text"],
                 question_type=q_data["type"],
-                conditions=q_data.get("conditions", []),
+                conditions=updated_conditions,
             )
             questions.append(question)
 
@@ -628,16 +652,34 @@ class TestQuestionRoutingAPI:
 
     def test_routing_analytics_api_619(self, app_state, routing_survey_data):
         """Test 619: API should track routing analytics"""
+        import uuid
+        
         # Setup survey
         survey = Survey(id=routing_survey_data["id"], title=routing_survey_data["title"])
         questions = []
 
+        # Create UUIDs for the questions to ensure proper ID handling
+        question_ids = {
+            "q1": str(uuid.uuid4()),
+            "q2": str(uuid.uuid4()),
+            "q3": str(uuid.uuid4()),
+        }
+
         for q_data in routing_survey_data["questions"]:
+            # Update target_question_id in conditions to use actual UUIDs
+            updated_conditions = []
+            for condition in q_data.get("conditions", []):
+                updated_condition = condition.copy()
+                if "target_question_id" in updated_condition:
+                    original_target = updated_condition["target_question_id"]
+                    updated_condition["target_question_id"] = question_ids[original_target]
+                updated_conditions.append(updated_condition)
+            
             question = SurveyQuestion(
-                id=q_data["id"],
+                id=question_ids[q_data["id"]],
                 question_text=q_data["text"],
                 question_type=q_data["type"],
-                conditions=q_data.get("conditions", []),
+                conditions=updated_conditions,
             )
             questions.append(question)
 
@@ -668,7 +710,7 @@ class TestQuestionRoutingAPI:
         assert len(routing_events) == 1, "Should have captured routing event"
         event = routing_events[0]
         assert event["action"] == "skip_to_question", "Should track skip action"
-        assert event["target"] == "q3", "Should track skip target"
+        assert event["target"] == question_ids["q3"], "Should track skip target"
 
         logger.info("✅ Test 619 passed: API tracks routing analytics")
 
@@ -716,12 +758,13 @@ class TestQuestionRoutingAPI:
     def test_routing_performance_api_621(self, app_state):
         """Test 621: API should handle routing logic efficiently"""
         import time
+        import uuid
 
-        # Create survey with many routing conditions
+        # Create survey with many routing conditions  
         large_question = SurveyQuestion(
-            id="performance_test",
+            id=str(uuid.uuid4()),  # Use proper UUID instead of string
             question_text="Performance test question",
-            question_type="single_choice",
+            question_type="text",  # Use valid question type
             conditions=[],
         )
 
