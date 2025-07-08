@@ -34,7 +34,7 @@ def engine():
 @pytest.fixture(scope="session")
 def tables(engine):
     """Create all tables for testing"""
-    from surveychat_app.models import Base
+    from Validata_app.models import Base
 
     Base.metadata.create_all(bind=engine)
     yield
@@ -59,7 +59,7 @@ def db_session(engine, tables):
 @pytest.fixture
 def test_user(db_session):
     """Create a test user for conditional logic tests"""
-    from surveychat_app.models.user import User
+    from Validata_app.models.user import User
 
     user = User(
         id=uuid.uuid4(),
@@ -75,7 +75,7 @@ def test_user(db_session):
 @pytest.fixture
 def test_survey_with_conditions(db_session, test_user):
     """Create a test survey with conditional logic"""
-    from surveychat_app.models.survey import Survey
+    from Validata_app.models.survey import Survey
 
     survey = Survey(
         id=uuid.uuid4(),
@@ -143,7 +143,7 @@ class TestConditionalLogicDatabaseIntegration:
 
     def test_survey_conditions_persistence(self, db_session, test_user):
         """Test that question conditions are properly stored and retrieved"""
-        from surveychat_app.models.survey import Survey
+        from Validata_app.models.survey import Survey
 
         conditions = [
             {"answer_value": "yes", "action": "skip_to_question", "target_question_id": "q2"},
@@ -182,7 +182,7 @@ class TestConditionalLogicDatabaseIntegration:
 
     def test_complex_conditions_json_storage(self, db_session, test_user):
         """Test complex conditional logic JSON storage"""
-        from surveychat_app.models.survey import Survey
+        from Validata_app.models.survey import Survey
 
         complex_conditions = [
             {
@@ -225,7 +225,7 @@ class TestConditionalLogicDatabaseIntegration:
 
     def test_condition_updates_transaction_safety(self, db_session, test_survey_with_conditions):
         """Test that condition updates are transaction-safe"""
-        from surveychat_app.models.survey import Survey
+        from Validata_app.models.survey import Survey
 
         # Update conditions within transaction
         survey = test_survey_with_conditions
@@ -264,7 +264,7 @@ class TestConditionalLogicAPIIntegration:
         self, db_session, test_survey_with_conditions, auth_headers
     ):
         """Test updating question conditions via API"""
-        from surveychat_app.api.endpoints.surveys import router
+        from Validata_app.api.endpoints.surveys import router
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
 
@@ -317,7 +317,7 @@ class TestConditionalLogicAPIIntegration:
 
     def test_condition_validation_integration(self, db_session):
         """Test condition validation in service layer"""
-        from surveychat_app.services.survey_service import SurveyService
+        from Validata_app.services.survey_service import SurveyService
 
         service = SurveyService(db_session)
 
@@ -344,7 +344,7 @@ class TestConditionalLogicAPIIntegration:
 
     def test_conditional_navigation_state_integration(self, test_survey_with_conditions):
         """Test conditional navigation with state management"""
-        from surveychat_app.state import AppState, Survey, Question
+        from Validata_app.state import AppState, Survey, Question
 
         # Create proper Survey and Question objects
         survey = Survey(
@@ -404,8 +404,8 @@ class TestConditionalLogicWorkflowIntegration:
 
     def test_survey_with_count_based_conditions_workflow(self, db_session, test_user):
         """Test complete workflow with count-based conditions"""
-        from surveychat_app.models.survey import Survey
-        from surveychat_app.state import AppState, Survey as SurveyState, Question
+        from Validata_app.models.survey import Survey
+        from Validata_app.state import AppState, Survey as SurveyState, Question
 
         # Create survey with count-based conditions
         survey = Survey(
@@ -485,8 +485,8 @@ class TestConditionalLogicWorkflowIntegration:
 
     def test_complex_skip_navigation_workflow(self, db_session, test_user):
         """Test complex skip navigation scenarios"""
-        from surveychat_app.models.survey import Survey
-        from surveychat_app.state import AppState, Survey as SurveyState, Question
+        from Validata_app.models.survey import Survey
+        from Validata_app.state import AppState, Survey as SurveyState, Question
 
         # Create survey with complex skip logic
         survey = Survey(
@@ -567,8 +567,8 @@ class TestConditionalLogicWorkflowIntegration:
 
     def test_error_handling_integration(self, db_session, test_user):
         """Test error handling in conditional logic integration"""
-        from surveychat_app.models.survey import Survey
-        from surveychat_app.state import AppState, Survey as SurveyState, Question
+        from Validata_app.models.survey import Survey
+        from Validata_app.state import AppState, Survey as SurveyState, Question
 
         # Create survey with invalid target reference
         survey = Survey(
@@ -635,7 +635,7 @@ class TestAsyncConditionalLogicIntegration:
 
     async def test_concurrent_condition_updates(self, db_session, test_survey_with_conditions):
         """Test concurrent condition updates"""
-        from surveychat_app.models.survey import Survey
+        from Validata_app.models.survey import Survey
         import asyncio
 
         async def update_conditions(survey_id, new_conditions, session):
@@ -664,7 +664,7 @@ class TestAsyncConditionalLogicIntegration:
 
     async def test_async_condition_evaluation_performance(self, test_survey_with_conditions):
         """Test performance of condition evaluation"""
-        from surveychat_app.state import AppState, Survey as SurveyState, Question
+        from Validata_app.state import AppState, Survey as SurveyState, Question
         import time
 
         # Create state objects

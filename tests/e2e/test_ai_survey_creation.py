@@ -14,14 +14,14 @@ async def test_ai_survey_creation_complete_flow(page: Page):
     
     # Create new user account for demo
     await page.click("text=Sign Up")
-    await page.fill("input[name='email']", "demo@surveychat.ai")
+    await page.fill("input[name='email']", "demo@Validata.ai")
     await page.fill("input[name='password']", "DemoPass123!")
     await page.fill("input[name='confirmPassword']", "DemoPass123!")
     await page.click("button[type='submit']")
     
     # Wait for redirect to dashboard
     await expect(page).to_have_url(f"{BASE_URL}/dashboard", timeout=10000)
-    await expect(page.locator("text=Welcome to SurveyChat")).to_be_visible()
+    await expect(page.locator("text=Welcome to Validata")).to_be_visible()
     
     # Navigate to AI survey creation
     await page.click("button:has-text('Create Survey')")

@@ -1,7 +1,7 @@
-# surveychat Developer Instructions
+# Validata Developer Instructions
 
 ## Overview
-surveychat is a full-stack web application that combines AI-powered chat with survey generation capabilities. Users can chat with an AI assistant to create surveys, approve/modify questions in real-time, and export completed surveys.
+Validata is a full-stack web application that combines AI-powered chat with survey generation capabilities. Users can chat with an AI assistant to create surveys, approve/modify questions in real-time, and export completed surveys.
 
 ## Architecture
 
@@ -38,7 +38,7 @@ surveychat is a full-stack web application that combines AI-powered chat with su
 ### Environment Setup
 1. **Clone and navigate to project:**
    ```bash
-   cd /path/to/surveychat
+   cd /path/to/Validata
    ```
 
 2. **Configure environment variables:**
@@ -46,7 +46,7 @@ surveychat is a full-stack web application that combines AI-powered chat with su
    # Database
    POSTGRES_USER=postgres
    POSTGRES_PASSWORD=postgres
-   POSTGRES_DB=surveychat
+   POSTGRES_DB=Validata
    
    # Google OAuth (REQUIRED)
    GOOGLE_CLIENT_ID=your-google-client-id
@@ -142,7 +142,7 @@ docker-compose -f docker-compose.prod.yml down
 ```yaml
 - POSTGRES_USER=${POSTGRES_USER:-postgres}
 - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
-- POSTGRES_DB=${POSTGRES_DB:-surveychat}
+- POSTGRES_DB=${POSTGRES_DB:-Validata}
 - POSTGRES_HOST=db
 - JWT_SECRET=${JWT_SECRET:-your-secret-key}
 - GOOGLE_CLIENT_ID=your-client-id
@@ -171,7 +171,7 @@ Key tables:
 ### Database Migrations
 ```bash
 # Connect to database
-docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d surveychat
+docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d Validata
 
 # Example migration - make refresh_token nullable
 ALTER TABLE oauth_accounts ALTER COLUMN refresh_token DROP NOT NULL;
@@ -183,10 +183,10 @@ ALTER TABLE oauth_accounts ALTER COLUMN refresh_token DROP NOT NULL;
 ### Database Access
 ```bash
 # Execute SQL commands
-docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d surveychat -c "SELECT * FROM users;"
+docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d Validata -c "SELECT * FROM users;"
 
 # Database shell
-docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d surveychat
+docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d Validata
 ```
 
 ## Testing
@@ -304,7 +304,7 @@ localhost:8000 {
    ```bash
    # Update model in app/models/
    # Create migration
-   docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d surveychat -c "ALTER TABLE..."
+   docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d Validata -c "ALTER TABLE..."
    # Restart API
    docker-compose -f docker-compose.prod.yml restart api
    ```
@@ -352,7 +352,7 @@ web-ui/
 **Problem**: Database schema doesn't match model requirements
 **Solution**: Run migration to update schema:
 ```bash
-docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d surveychat -c "ALTER TABLE oauth_accounts ALTER COLUMN refresh_token DROP NOT NULL;"
+docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d Validata -c "ALTER TABLE oauth_accounts ALTER COLUMN refresh_token DROP NOT NULL;"
 ```
 
 #### 5. "Unable to connect" to localhost:8501
@@ -401,10 +401,10 @@ curl -k -v https://localhost:8000/api/v1/auth/google/login 2>&1 | grep location
 #### Database Access
 ```bash
 # Query users
-docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d surveychat -c "SELECT email, role FROM users;"
+docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d Validata -c "SELECT email, role FROM users;"
 
 # Check OAuth accounts
-docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d surveychat -c "SELECT provider, provider_uid, refresh_token IS NULL as no_refresh FROM oauth_accounts;"
+docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d Validata -c "SELECT provider, provider_uid, refresh_token IS NULL as no_refresh FROM oauth_accounts;"
 ```
 
 ### Logs and Monitoring
@@ -485,7 +485,7 @@ docker-compose -f docker-compose.prod.yml logs -f
 curl -k https://localhost:8000/api/v1/health/live
 
 # Database shell
-docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d surveychat
+docker-compose -f docker-compose.prod.yml exec db psql -U postgres -d Validata
 
 # Stop everything
 docker-compose -f docker-compose.prod.yml down
@@ -501,4 +501,4 @@ docker-compose -f docker-compose.prod.yml down
 - **Google OAuth**: Configure your own credentials
 - **JWT Secret**: Change in production
 
-This documentation should enable any developer to understand, deploy, debug, and extend the surveychat application. 
+This documentation should enable any developer to understand, deploy, debug, and extend the Validata application. 

@@ -14,16 +14,16 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Import test dependencies
 # Don't import AppState directly - use the mock from conftest.py
-from surveychat_app.surveychat_app import fastapi_app
-from surveychat_app.api.endpoints.auth import router as auth_router
-from surveychat_app.core import security
-from surveychat_app.services import user_service
-from surveychat_app.models.user import User
-from surveychat_app.models.oauth import OAuthAccount
-from surveychat_app.schemas.user import UserCreate
-from surveychat_app.schemas.auth import Token
-from surveychat_app.core.config import settings
-from surveychat_app.db.session import get_db
+from Validata_app.Validata_app import fastapi_app
+from Validata_app.api.endpoints.auth import router as auth_router
+from Validata_app.core import security
+from Validata_app.services import user_service
+from Validata_app.models.user import User
+from Validata_app.models.oauth import OAuthAccount
+from Validata_app.schemas.user import UserCreate
+from Validata_app.schemas.auth import Token
+from Validata_app.core.config import settings
+from Validata_app.db.session import get_db
 
 import logging
 logging.basicConfig(level=logging.DEBUG)
@@ -95,11 +95,11 @@ class TestAuthenticationState:
     def test_login_with_direct_calls(self, app_state):
         """Test login using direct function calls"""
         with patch.dict(os.environ, {"FRONTEND_ONLY": "true", "TESTING": "false"}):
-            with patch('surveychat_app.core.security.create_access_token') as mock_access_token:
-                with patch('surveychat_app.core.security.create_refresh_token') as mock_refresh_token:
-                    with patch('surveychat_app.db.session.get_db') as mock_get_db:
-                        with patch('surveychat_app.services.user_service.get_user_by_email') as mock_get_user:
-                            with patch('surveychat_app.services.user_service.verify_password') as mock_verify:
+            with patch('Validata_app.core.security.create_access_token') as mock_access_token:
+                with patch('Validata_app.core.security.create_refresh_token') as mock_refresh_token:
+                    with patch('Validata_app.db.session.get_db') as mock_get_db:
+                        with patch('Validata_app.services.user_service.get_user_by_email') as mock_get_user:
+                            with patch('Validata_app.services.user_service.verify_password') as mock_verify:
                                 # Setup mocks for direct call path
                                 mock_access_token.return_value = "direct_access_token"
                                 mock_refresh_token.return_value = "direct_refresh_token"
@@ -200,9 +200,9 @@ class TestAuthenticationState:
     def test_registration_direct_calls(self, app_state):
         """Test registration using direct function calls"""
         with patch.dict(os.environ, {"FRONTEND_ONLY": "true", "TESTING": "false"}):
-            with patch('surveychat_app.db.session.get_db') as mock_get_db:
-                with patch('surveychat_app.services.user_service.get_user_by_email') as mock_get_user:
-                    with patch('surveychat_app.services.user_service.create_user') as mock_create_user:
+            with patch('Validata_app.db.session.get_db') as mock_get_db:
+                with patch('Validata_app.services.user_service.get_user_by_email') as mock_get_user:
+                    with patch('Validata_app.services.user_service.create_user') as mock_create_user:
                         # Setup mocks for direct call path
                         mock_db = Mock()
                         mock_get_db.return_value = iter([mock_db])
@@ -279,7 +279,7 @@ class TestAuthenticationAPI:
     @pytest.fixture
     def mock_db(self):
         """Mock database session"""
-        with patch('surveychat_app.api.endpoints.auth.get_db') as mock:
+        with patch('Validata_app.api.endpoints.auth.get_db') as mock:
             mock_session = Mock(spec=Session)
             mock.return_value.__next__ = Mock(return_value=mock_session)
             yield mock_session
@@ -287,13 +287,13 @@ class TestAuthenticationAPI:
     @pytest.fixture
     def mock_user_service(self):
         """Mock user service"""
-        with patch('surveychat_app.api.endpoints.auth.user_service') as mock:
+        with patch('Validata_app.api.endpoints.auth.user_service') as mock:
             yield mock
     
     @pytest.fixture
     def mock_security(self):
         """Mock security functions"""
-        with patch('surveychat_app.api.endpoints.auth.security') as mock:
+        with patch('Validata_app.api.endpoints.auth.security') as mock:
             yield mock
     
     def test_register_endpoint_success(self, client, mock_db, mock_user_service):
@@ -451,8 +451,8 @@ class TestUserService:
         """Test user creation"""
         user_data = UserCreate(email="test@example.com", password="testpass123")
 
-        with patch('surveychat_app.services.user_service.UserModel') as mock_user_model:
-            with patch('surveychat_app.services.user_service.ph') as mock_ph:
+        with patch('Validata_app.services.user_service.UserModel') as mock_user_model:
+            with patch('Validata_app.services.user_service.ph') as mock_ph:
                 mock_ph.hash.return_value = "hashed_password"
                 mock_user_instance = Mock()
                 mock_user_model.return_value = mock_user_instance
@@ -466,7 +466,7 @@ class TestUserService:
 
     def test_get_user_by_email(self, mock_db):
         """Test getting user by email"""
-        with patch('surveychat_app.services.user_service.UserModel') as mock_user_model:
+        with patch('Validata_app.services.user_service.UserModel') as mock_user_model:
             mock_user = Mock()
             mock_db.query.return_value.filter.return_value.first.return_value = mock_user
             
@@ -500,8 +500,8 @@ class TestGoogleOAuth:
             "GOOGLE_CLIENT_ID": "test_client_id",
             "GOOGLE_CLIENT_SECRET": "test_client_secret"
         }):
-            with patch('surveychat_app.state.webbrowser') as mock_browser:
-                with patch('surveychat_app.state.generate_token') as mock_token:
+            with patch('Validata_app.state.webbrowser') as mock_browser:
+                with patch('Validata_app.state.generate_token') as mock_token:
                     mock_token.return_value = "oauth_state_token"
                     
                     # Execute
@@ -571,11 +571,11 @@ class TestEnvironmentHandling:
     def test_frontend_only_mode(self, app_state):
         """Test FRONTEND_ONLY environment variable"""
         with patch.dict(os.environ, {"FRONTEND_ONLY": "true", "TESTING": "false"}):
-            with patch('surveychat_app.core.security.create_access_token') as mock_access_token:
-                with patch('surveychat_app.core.security.create_refresh_token') as mock_refresh_token:
-                    with patch('surveychat_app.db.session.get_db') as mock_get_db:
-                        with patch('surveychat_app.services.user_service.get_user_by_email') as mock_get_user:
-                            with patch('surveychat_app.services.user_service.verify_password') as mock_verify:
+            with patch('Validata_app.core.security.create_access_token') as mock_access_token:
+                with patch('Validata_app.core.security.create_refresh_token') as mock_refresh_token:
+                    with patch('Validata_app.db.session.get_db') as mock_get_db:
+                        with patch('Validata_app.services.user_service.get_user_by_email') as mock_get_user:
+                            with patch('Validata_app.services.user_service.verify_password') as mock_verify:
                                 # Setup mocks for direct call path
                                 mock_access_token.return_value = "direct_token"
                                 mock_refresh_token.return_value = "direct_refresh_token"
@@ -600,7 +600,7 @@ class TestEnvironmentHandling:
     def test_testing_mode_overrides_frontend_only(self, app_state):
         """Test that FORCE_HTTP_REQUESTS=true forces HTTP requests in testing mode"""
         with patch.dict(os.environ, {"TESTING": "true", "FORCE_HTTP_REQUESTS": "true"}):
-            with patch('surveychat_app.state.requests') as mock_requests:
+            with patch('Validata_app.state.requests') as mock_requests:
                 # Setup mock response
                 mock_response = Mock()
                 mock_response.status_code = 200

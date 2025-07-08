@@ -1,6 +1,6 @@
 import pytest
 import reflex as rx
-from surveychat_app.components.design_system.icons import (
+from Validata_app.components.design_system.icons import (
     CheckIcon, UserIcon, PlusIcon, CloseIcon, SearchIcon, SettingsIcon,
     LockIcon, EyeIcon, EyeHiddenIcon, CopyIcon, DownloadIcon, AlertIcon,
     InfoFillIcon, WarningFillIcon, TriangleErrorDefaultIcon, ChevronLeftIcon,
@@ -27,7 +27,7 @@ from surveychat_app.components.design_system.icons import (
     RequirementIcon, HandEmojiIcon, MetaIcon, ClaudeIcon, GeminiIcon,
     GrokIcon, DeepSeekIcon, MistralIcon
 )
-from surveychat_app.pages.icon_demo import icon_demo_page
+from Validata_app.pages.icon_demo import icon_demo_page
 
 class TestIconIntegration:
     def test_check_icon_exists(self):
@@ -1031,6 +1031,6 @@ class TestIconIntegration:
         assert isinstance(icon, rx.Component)
     
     def test_icon_exported_from_design_system(self):
-        from surveychat_app.components.design_system import CheckIcon as DS_CheckIcon
+        from Validata_app.components.design_system import CheckIcon as DS_CheckIcon
         assert DS_CheckIcon is not None
         assert hasattr(DS_CheckIcon, 'create') 

@@ -23,10 +23,10 @@ import requests
 from authlib.common.security import generate_token
 from pydantic import BaseModel
 
-from surveychat_app.core.config import settings
-from surveychat_app.db.session import init_db
-from surveychat_app.models import ChatMessage, Survey, SurveyQuestion, serialize_chat_message
-from surveychat_app.state.debug_state import DebugLog
+from Validata_app.core.config import settings
+from Validata_app.db.session import init_db
+from Validata_app.models import ChatMessage, Survey, SurveyQuestion, serialize_chat_message
+from Validata_app.state.debug_state import DebugLog
 
 logger = logging.getLogger(__name__)
 
@@ -566,6 +566,7 @@ We appreciate your time and participation.
         if 0 <= index < len(self.survey_questions):
             del self.survey_questions[index]
 
+    @rx.event
     def reset_survey(self):
         """Reset the survey to initial state."""
         self.survey_step = 0
@@ -864,9 +865,9 @@ We appreciate your time and participation.
         if use_direct_call:
             try:
                 # Use direct function calls instead of HTTP requests to avoid deadlocks
-                from surveychat_app.db.session import get_db
-                from surveychat_app.services import user_service
-                from surveychat_app.core.security import create_access_token, create_refresh_token
+                from Validata_app.db.session import get_db
+                from Validata_app.services import user_service
+                from Validata_app.core.security import create_access_token, create_refresh_token
 
                 # Get database session
                 db = next(get_db())
@@ -971,9 +972,9 @@ We appreciate your time and participation.
         if use_direct_call:
             try:
                 # Use direct function calls instead of HTTP requests to avoid deadlocks
-                from surveychat_app.db.session import get_db
-                from surveychat_app.services import user_service
-                from surveychat_app.schemas.user import UserCreate
+                from Validata_app.db.session import get_db
+                from Validata_app.services import user_service
+                from Validata_app.schemas.user import UserCreate
 
                 # Get database session
                 db = next(get_db())
@@ -1203,9 +1204,9 @@ We appreciate your time and participation.
             )
 
             # Import required dependencies directly
-            from surveychat_app.db.session import get_db
-            from surveychat_app.services import user_service
-            from surveychat_app.core import security
+            from Validata_app.db.session import get_db
+            from Validata_app.services import user_service
+            from Validata_app.core import security
 
             try:
                 # Get database session
@@ -1558,8 +1559,8 @@ We appreciate your time and participation.
                     self.saved_surveys = []
             else:
                 # Use direct function calls instead of HTTP requests to avoid deadlocks
-                from surveychat_app.db.session import get_db
-                from surveychat_app.services import survey_service
+                from Validata_app.db.session import get_db
+                from Validata_app.services import survey_service
 
                 # Get database session
                 db = next(get_db())
@@ -2409,7 +2410,7 @@ We appreciate your time and participation.
                 prompt = message
 
             # Use streaming via the API
-            from surveychat_app.api.chat import call_ollama_streaming
+            from Validata_app.api.chat import call_ollama_streaming
 
             # Start streaming
             self.start_streaming()
@@ -2430,7 +2431,7 @@ We appreciate your time and participation.
                 self.log_error(f"Streaming error: {str(e)}")
                 self.end_streaming()
                 # Fallback to non-streaming
-                from surveychat_app.api.chat import call_ollama_directly
+                from Validata_app.api.chat import call_ollama_directly
 
                 return call_ollama_directly(prompt, self.current_model)
 
@@ -2963,7 +2964,7 @@ We appreciate your time and participation.
             # Navigate to landing page
             self.current_page = "surveys"
 
-            self.status_message = "Account successfully deleted. Thank you for using SurveyChat."
+            self.status_message = "Account successfully deleted. Thank you for using Validata."
 
         except Exception as e:
             self.log_error(f"Error deleting account: {str(e)}")
@@ -3193,7 +3194,7 @@ We appreciate your time and participation.
 
             if question_data:
                 # Convert to Question object and add to survey
-                from surveychat_app.models.question import Question
+                from Validata_app.models.question import Question
 
                 new_question = Question(
                     id=question_data.get("id", ""),

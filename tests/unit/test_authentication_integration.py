@@ -10,11 +10,11 @@ from fastapi.testclient import TestClient
 # Add the reflex directory to the path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from surveychat_app.surveychat_app import fastapi_app
-from surveychat_app.db.session import init_db, engine, get_db
-from surveychat_app.models.user import User
-from surveychat_app.models.oauth import OAuthAccount
-from surveychat_app.core.config import settings
+from Validata_app.Validata_app import fastapi_app
+from Validata_app.db.session import init_db, engine, get_db
+from Validata_app.models.user import User
+from Validata_app.models.oauth import OAuthAccount
+from Validata_app.core.config import settings
 
 import logging
 logging.basicConfig(level=logging.INFO)

@@ -1,13 +1,15 @@
 import os
 import sys
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
 import requests
 
-from surveychat_app.state import AppState
+# Add the reflex directory to the path
+sys.path.insert(0, str(Path(__file__).parent.parent.parent / "reflex"))
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from Validata_app.state import AppState
 os.environ["API_URL"] = "http://localhost:8000/api/v1"
 os.environ["POSTGRES_HOST"] = "localhost"
 os.environ["POSTGRES_USER"] = "test"
@@ -35,7 +37,7 @@ class TestReflexAuthentication:
     @pytest.fixture
     def mock_requests(self):
         """Mock requests module for API calls"""
-        with patch("surveychat_app.state.requests") as mock:
+        with patch("Validata_app.state.app_state.requests") as mock:
             yield mock
 
     def test_login_success(self, app_state, mock_requests, monkeypatch):
@@ -45,10 +47,10 @@ class TestReflexAuthentication:
 
         # Mock database dependencies
         with (
-            patch("surveychat_app.services.user_service.get_user_by_email") as mock_get_user,
-            patch("surveychat_app.services.user_service.verify_password") as mock_verify_password,
-            patch("surveychat_app.core.security.create_access_token") as mock_create_access_token,
-            patch("surveychat_app.core.security.create_refresh_token") as mock_create_refresh_token,
+            patch("Validata_app.services.user_service.get_user_by_email") as mock_get_user,
+            patch("Validata_app.services.user_service.verify_password") as mock_verify_password,
+            patch("Validata_app.core.security.create_access_token") as mock_create_access_token,
+            patch("Validata_app.core.security.create_refresh_token") as mock_create_refresh_token,
         ):
             # Setup mock returns
             mock_user = Mock()
@@ -229,7 +231,7 @@ class TestSurveyManagement:
     @pytest.fixture
     def app_state(self):
         """Create AppState instance for testing"""
-        from surveychat_app.state import AppState
+        from Validata_app.state import AppState
 
         state = AppState()
         state.reset_all_state()
@@ -331,7 +333,7 @@ class TestChatFunctionality:
     @pytest.fixture
     def app_state(self):
         """Create AppState instance for testing"""
-        from surveychat_app.state import AppState
+        from Validata_app.state import AppState
 
         state = AppState()
         state.reset_all_state()
@@ -347,7 +349,7 @@ class TestChatFunctionality:
         assert message.content == "Hello, AI!"
         logger.info("✅ Add message test passed")
 
-    @patch("surveychat_app.api.chat.call_ollama_directly")
+    @patch("Validata_app.api.chat.call_ollama_directly")
     def test_send_message(self, mock_ollama, app_state):
         """Test sending message and AI response"""
         mock_ollama.return_value = "AI response"
@@ -375,7 +377,7 @@ class TestDebugFunctionality:
     @pytest.fixture
     def app_state(self):
         """Create AppState instance for testing"""
-        from surveychat_app.state import AppState
+        from Validata_app.state import AppState
 
         state = AppState()
         state.reset_all_state()
@@ -419,7 +421,7 @@ class TestUtilityMethods:
     @pytest.fixture
     def app_state(self):
         """Create AppState instance for testing"""
-        from surveychat_app.state import AppState
+        from Validata_app.state import AppState
 
         state = AppState()
         state.reset_all_state()
@@ -452,7 +454,7 @@ class TestSurveyApprovalFlow:
     @pytest.fixture
     def app_state(self):
         """Create AppState instance for testing"""
-        from surveychat_app.state import AppState
+        from Validata_app.state import AppState
 
         state = AppState()
         state.reset_all_state()
@@ -460,7 +462,7 @@ class TestSurveyApprovalFlow:
 
     def test_approve_question(self, app_state):
         """Test approving individual question"""
-        from surveychat_app.state import Question
+        from Validata_app.state import Question
 
         question = Question(
             id="q1", question_text="Test question?", question_type="text", ordinal=1
@@ -476,7 +478,7 @@ class TestSurveyApprovalFlow:
 
     def test_reject_question(self, app_state):
         """Test rejecting individual question"""
-        from surveychat_app.state import Question
+        from Validata_app.state import Question
 
         question = Question(
             id="q2", question_text="Test question 2?", question_type="text", ordinal=1
@@ -492,7 +494,7 @@ class TestSurveyApprovalFlow:
 
     def test_approve_all_questions(self, app_state):
         """Test approving all questions"""
-        from surveychat_app.state import Question
+        from Validata_app.state import Question
 
         questions = [
             Question(id="q1", question_text="Question 1?", question_type="text", ordinal=1),
@@ -510,7 +512,7 @@ class TestSurveyApprovalFlow:
 
     def test_get_approval_summary(self, app_state):
         """Test getting approval summary"""
-        from surveychat_app.state import Question
+        from Validata_app.state import Question
 
         questions = [
             Question(id="q1", question_text="Question 1?", question_type="text", ordinal=1),
@@ -533,7 +535,7 @@ class TestSurveyApprovalFlow:
 
     def test_remove_rejected_questions(self, app_state):
         """Test removing rejected questions"""
-        from surveychat_app.state import Question
+        from Validata_app.state import Question
 
         questions = [
             Question(id="q1", question_text="Question 1?", question_type="text", ordinal=1),
@@ -569,7 +571,7 @@ class TestEdgeCases:
     @pytest.fixture
     def app_state(self):
         """Create AppState instance for testing"""
-        from surveychat_app.state import AppState
+        from Validata_app.state import AppState
 
         state = AppState()
         state.reset_all_state()

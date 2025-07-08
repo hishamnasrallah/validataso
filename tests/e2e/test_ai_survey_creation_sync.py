@@ -12,7 +12,7 @@ def test_frontend_basic_navigation(page: Page):
     page.goto(BASE_URL, wait_until="networkidle")
     
     # Check title
-    assert "surveychat" in page.title().lower()
+    assert "Validata" in page.title().lower()
     
     # Look for main UI elements
     assert page.locator("body").is_visible()
@@ -114,7 +114,7 @@ def test_ai_survey_creation_visible(page: Page):
     
     # Check page loaded
     print("Checking page title...")
-    expect(page).to_have_title("Surveychat")
+    expect(page).to_have_title("Validata")
     page.wait_for_timeout(2000)
     
     # Look for login button

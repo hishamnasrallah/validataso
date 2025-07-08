@@ -15,7 +15,7 @@ if [ "${TESTING}" = "true" ]; then
     openssl req -x509 -nodes -days 1 -newkey rsa:2048 -keyout "$KEY_FILE" -out "$CERT_FILE" -subj "/CN=localhost" >/dev/null 2>&1
   fi
   echo "Starting FastAPI app with HTTPS..."
-  exec uvicorn surveychat_app.main:api --host 0.0.0.0 --port 8000 --log-level info --ssl-keyfile "$KEY_FILE" --ssl-certfile "$CERT_FILE"
+  exec uvicorn Validata_app.main:api --host 0.0.0.0 --port 8000 --log-level info --ssl-keyfile "$KEY_FILE" --ssl-certfile "$CERT_FILE"
 fi
 
 # Check if reflex is available
@@ -134,7 +134,7 @@ fi
 # For test environment, run FastAPI directly to speed startup
 if [ "${TESTING}" = "true" ]; then
   echo "Running FastAPI app directly for test environment..."
-  exec uvicorn surveychat_app.main:api --host 0.0.0.0 --port 8000 --log-level info
+  exec uvicorn Validata_app.main:api --host 0.0.0.0 --port 8000 --log-level info
 else
   echo "All dependencies verified. Starting Reflex server..."
   exec reflex run --env prod --frontend-port 3000 --backend-port 8000 --backend-host 0.0.0.0 --loglevel info

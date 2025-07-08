@@ -3,8 +3,8 @@ import time
 from unittest.mock import patch
 
 import pytest
-from surveychat_app.models import SurveyQuestion
-from surveychat_app.state import AppState
+from Validata_app.models import SurveyQuestion
+from Validata_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +39,7 @@ class TestChatUIRefreshFixes:
 
         logger.info("✅ Test 001 passed - Model selector refresh trigger works")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_chat_response_shows_after_ui_interaction(self, mock_ai, app_state):
         """Test 002: Chat response appears after UI interaction"""
         test_message = "make a survey about pie"
@@ -70,7 +70,7 @@ class TestChatUIRefreshFixes:
     def test_survey_questions_appear_after_refresh(self, app_state):
         """Test 003: Survey questions appear after UI refresh trigger"""
         # Directly set up survey state to simulate successful generation
-        from surveychat_app.state import Question
+        from Validata_app.state import Question
         import uuid
 
         # Simulate survey generation results
@@ -169,7 +169,7 @@ class TestChatUIRefreshFixes:
 
         logger.info("✅ Test 006 passed - Provider change triggers refresh")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_concurrent_processing_and_ui_sync(self, mock_ai, app_state):
         """Test 007: Concurrent processing with UI sync triggers"""
         messages = ["Message 1", "Message 2", "Message 3"]
@@ -210,7 +210,7 @@ class TestChatUIRefreshFixes:
     def test_error_handling_with_ui_refresh(self, app_state):
         """Test 008: Error handling maintains UI synchronization"""
 
-        @patch("surveychat_app.api.chat.call_ollama_directly")
+        @patch("Validata_app.api.chat.call_ollama_directly")
         def run_error_test(mock_ollama):
             mock_ollama.side_effect = Exception("Simulated AI error")
 
@@ -241,7 +241,7 @@ class TestChatUIRefreshFixes:
     def test_typing_indicator_cleanup_after_refresh(self, app_state):
         """Test 009: Typing indicators cleaned up after UI refresh"""
 
-        @patch("surveychat_app.state.AppState.call_ai_service")
+        @patch("Validata_app.state.AppState.call_ai_service")
         def run_typing_test(mock_ai):
             mock_ai.return_value = "Response after typing cleanup"
 

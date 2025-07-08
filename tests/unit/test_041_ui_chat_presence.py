@@ -4,11 +4,12 @@ import inspect
 import sys
 from pathlib import Path
 
-from surveychat_app.components.chat import chat_interface
-from surveychat_app.components.pages import analysis_page, profile_page, settings_page
-from surveychat_app.surveychat_app import main_app
-
+# Add the reflex directory to the path first
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "reflex"))
+
+from Validata_app.components.design_system import Chat
+from Validata_app.components.pages import analysis_page, profile_page, settings_page
+from Validata_app.Validata_app import main_app
 
 COMPONENTS_RENDER_COUNT = 100
 COMPONENTS_TEST_COUNT = 4
@@ -18,8 +19,8 @@ class TestUIChatPresence:
     """Test that all views correctly show the chat UI in the right panel."""
 
     def test_chat_interface_can_be_rendered(self) -> None:
-        """Test that chat_interface component can be rendered successfully."""
-        chat_component = chat_interface()
+        """Test that Chat component can be rendered successfully."""
+        chat_component = Chat()
         component_str = str(chat_component)
 
         assert "chat" in component_str.lower() or "message" in component_str.lower(), (
@@ -49,7 +50,7 @@ class TestUILayoutStructure:
 
         assert "analysis" in source, "Main app should handle analysis page"
         assert "hstack" in source, "Main app should use hstack layout"
-        assert "chat_interface" in source, "Main app should include chat interface"
+        assert "Chat()" in source, "Main app should include Chat component"
 
     def test_settings_page_has_hstack_layout_in_code(self) -> None:
         """Test that settings page uses hstack layout by checking the source code."""
@@ -57,7 +58,7 @@ class TestUILayoutStructure:
 
         assert "settings" in source, "Main app should handle settings page"
         assert "hstack" in source, "Main app should use hstack layout"
-        assert "chat_interface" in source, "Main app should include chat interface"
+        assert "Chat()" in source, "Main app should include Chat component"
 
     def test_profile_page_has_hstack_layout_in_code(self) -> None:
         """Test that profile page uses hstack layout by checking the source code."""
@@ -65,7 +66,7 @@ class TestUILayoutStructure:
 
         assert "profile" in source, "Main app should handle profile page"
         assert "hstack" in source, "Main app should use hstack layout"
-        assert "chat_interface" in source, "Main app should include chat interface"
+        assert "Chat()" in source, "Main app should include Chat component"
 
 
 class TestUICodeImplementation:
@@ -76,15 +77,15 @@ class TestUICodeImplementation:
         source = inspect.getsource(main_app)
 
         hstack_count = source.count("rx.hstack(")
-        chat_interface_count = source.count("chat_interface()")
+        chat_component_count = source.count("Chat()")
 
         msg = "Should have at least 4 hstack layouts (surveys, responses, "
         msg += f"analysis, settings, profile), found {hstack_count}"
 
         assert hstack_count >= COMPONENTS_TEST_COUNT, msg
 
-        assert chat_interface_count >= COMPONENTS_TEST_COUNT, (
-            f"Should have at least 4 chat interfaces, found {chat_interface_count}"
+        assert chat_component_count >= COMPONENTS_TEST_COUNT, (
+            f"Should have at least 4 Chat components, found {chat_component_count}"
         )
 
     def test_pages_have_consistent_flex_properties_in_code(self) -> None:
@@ -112,7 +113,7 @@ class TestUIIntegration:
 
     def test_imports_are_correct(self) -> None:
         """Test that all necessary imports are available."""
-        assert callable(chat_interface), "chat_interface should be callable"
+        assert callable(Chat), "Chat should be callable"
         assert callable(analysis_page), "analysis_page should be callable"
         assert callable(settings_page), "settings_page should be callable"
         assert callable(profile_page), "profile_page should be callable"

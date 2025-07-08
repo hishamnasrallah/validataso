@@ -2,8 +2,8 @@ import logging
 from unittest.mock import patch
 
 import pytest
-from surveychat_app.models import ChatMessage, SurveyQuestion
-from surveychat_app.state import AppState
+from Validata_app.models import ChatMessage, SurveyQuestion
+from Validata_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -244,7 +244,7 @@ class TestAIProcessingIssues:
     def app_state(self):
         return AppState()
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_ai_processing_without_debug_button(self, mock_ai_service, app_state):
         """Test Issue 9: AI should process automatically without needing debug button"""
         # Mock AI service response
@@ -308,7 +308,7 @@ class TestAPIRateLimitIssues:
     def app_state(self):
         return AppState()
 
-    @patch("surveychat_app.state.AppState._call_openai")
+    @patch("Validata_app.state.AppState._call_openai")
     def test_openai_rate_limit_handling(self, mock_openai, app_state):
         """Test Issue 11: Handle OpenAI rate limit errors gracefully"""
         # Simulate rate limit error

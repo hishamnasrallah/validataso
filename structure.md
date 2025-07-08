@@ -29,7 +29,7 @@ This is the main application directory.
  - `start.sh`: Entrypoint script for launching the app.
  - `Dockerfile`: Docker configuration specific to the Reflex backend.
 
-### App Module: `surveychat_app/`
+### App Module: `Validata_app/`
 The central application logic, organized modularly.
  - `api/`: FastAPI routes, split into logical endpoints (auth, users, surveys, etc.).
  - `components/`: Reflex UI component definitions.
@@ -39,7 +39,7 @@ The central application logic, organized modularly.
  - `pages/`: Reflex page definitions.
  - `schemas/`: Pydantic data validation and serialization schemas.
  - `services/`: Business logic and service layers (e.g., user and survey management).
- - `main.py`, `state.py`, `surveychat_app.py`: Application entrypoint and state management.
+ - `main.py`, `state.py`, `Validata_app.py`: Application entrypoint and state management.
 
 ### Tests (Local to `reflex/`)
  - `tests/`: Additional unit tests related to Reflex and app behavior.

@@ -2,7 +2,7 @@ import pytest
 import reflex as rx
 from unittest.mock import Mock, patch
 import logging
-from surveychat_app.components.design_system.chatinput import ChatInput, ChatInputState
+from Validata_app.components.design_system.chatinput import ChatInput, ChatInputState
 
 logger = logging.getLogger(__name__)
 

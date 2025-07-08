@@ -1,6 +1,6 @@
-# Surveychat Testing Infrastructure
+# Validata Testing Infrastructure
 
-This directory contains a comprehensive containerized testing pipeline for the Surveychat application.
+This directory contains a comprehensive containerized testing pipeline for the Validata application.
 
 ## Overview
 
@@ -141,7 +141,7 @@ Test containers use these environment variables:
 - `POSTGRES_HOST`: Database host (default: postgres-test)
 - `POSTGRES_USER`: Database user (default: postgres)
 - `POSTGRES_PASSWORD`: Database password (default: postgres)
-- `POSTGRES_DB`: Database name (default: surveychat_test)
+- `POSTGRES_DB`: Database name (default: Validata_test)
 - `TESTING`: Set to "true" to enable test mode
 - `BASE_URL`: API base URL for e2e tests
 

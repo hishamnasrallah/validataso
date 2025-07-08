@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 from reflex.testing import AppHarness
 
 # Import the component we're testing
-from surveychat_app.components.design_system.button import (
+from Validata_app.components.design_system.button import (
     Button,
     ButtonSize,
     ButtonVariant,

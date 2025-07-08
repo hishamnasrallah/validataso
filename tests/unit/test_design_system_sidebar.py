@@ -6,8 +6,8 @@ from unittest.mock import Mock, patch
 from reflex.testing import AppHarness
 
 # Import the component we're testing
-from surveychat_app.components.design_system.sidebar import Sidebar
-from surveychat_app.state.app_state import AppState
+from Validata_app.components.design_system.sidebar import Sidebar
+from Validata_app.state.app_state import AppState
 
 
 class TestSidebarComponent:

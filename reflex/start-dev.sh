@@ -15,7 +15,7 @@ if [ "${TESTING}" = "true" ]; then
     openssl req -x509 -nodes -days 1 -newkey rsa:2048 -keyout "$KEY_FILE" -out "$CERT_FILE" -subj "/CN=localhost" >/dev/null 2>&1
   fi
   echo "Starting FastAPI app with HTTPS..."
-  exec uvicorn surveychat_app.main:api --host 0.0.0.0 --port 8000 --log-level info --ssl-keyfile "$KEY_FILE" --ssl-certfile "$CERT_FILE"
+  exec uvicorn Validata_app.main:api --host 0.0.0.0 --port 8000 --log-level info --ssl-keyfile "$KEY_FILE" --ssl-certfile "$CERT_FILE"
 fi
 
 # Ensure Alembic is set up and apply DB migrations

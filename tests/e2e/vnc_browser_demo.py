@@ -18,13 +18,13 @@ with sync_playwright() as p:
     # Create a new page
     page = browser.new_page()
     
-    print("\nBrowser launched! Opening surveychat...")
+    print("\nBrowser launched! Opening Validata...")
     
     # Try different URLs
     urls_to_try = [
-        ("http://host.docker.internal:3000", "Surveychat via host.docker.internal"),
-        ("http://frontend:3000", "Surveychat via Docker network"),
-        ("http://localhost:3000", "Surveychat via localhost"),
+        ("http://host.docker.internal:3000", "Validata via host.docker.internal"),
+        ("http://frontend:3000", "Validata via Docker network"),
+        ("http://localhost:3000", "Validata via localhost"),
         ("https://www.google.com", "Google (fallback)")
     ]
     

@@ -4,7 +4,7 @@ import uuid
 from unittest.mock import patch
 
 import pytest
-from surveychat_app.state import AppState
+from Validata_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +23,7 @@ class TestInstantSendFunctionality:
         app_state.current_message = test_message
 
         # Patch the AI service to prevent actual calls
-        with patch("surveychat_app.state.AppState.call_ai_service") as mock_ai:
+        with patch("Validata_app.state.AppState.call_ai_service") as mock_ai:
             mock_ai.return_value = "Test response"
 
             # Submit the message
@@ -38,7 +38,7 @@ class TestInstantSendFunctionality:
         test_message = "This should appear immediately"
         app_state.current_message = test_message
 
-        with patch("surveychat_app.state.AppState.call_ai_service") as mock_ai:
+        with patch("Validata_app.state.AppState.call_ai_service") as mock_ai:
             mock_ai.return_value = "Test response"
 
             # Submit the message
@@ -50,7 +50,7 @@ class TestInstantSendFunctionality:
             assert app_state.chat_history[0].content == test_message
             logger.info("✅ Test 201 passed")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_debounce_rapid_submissions(self, mock_ai, app_state):
         """Test 202: Rapid submissions are debounced"""
         mock_ai.return_value = "Test response"
@@ -71,7 +71,7 @@ class TestInstantSendFunctionality:
         assert user_messages[0].content == "Message 1"
         logger.info("✅ Test 202 passed")
 
-    @patch("surveychat_app.state.AppState._process_ai_response_async")
+    @patch("Validata_app.state.AppState._process_ai_response_async")
     def test_typing_indicator_immediate(self, mock_async, app_state):
         """Test 203: Typing indicator shows immediately"""
         test_message = "Testing typing indicator"
@@ -91,7 +91,7 @@ class TestInstantSendFunctionality:
 
         logger.info("✅ Test 203 passed")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_quick_send_method(self, mock_ai, app_state):
         """Test 204: Quick send method works correctly"""
         test_message = "Quick send test"
@@ -168,7 +168,7 @@ class TestInstantSendFunctionality:
         assert len(cancel_messages) >= 1
         logger.info("✅ Test 207 passed")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_retry_last_message(self, mock_ai, app_state):
         """Test 208: Retry last message functionality"""
         # Add some chat history
@@ -197,7 +197,7 @@ class TestAsyncProcessingOptimizations:
         """Create a fresh AppState instance for each test"""
         return AppState()
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_async_ai_processing(self, mock_ai, app_state):
         """Test 209: AI processing happens asynchronously"""
         test_message = "Test async processing"
@@ -226,7 +226,7 @@ class TestAsyncProcessingOptimizations:
         assert len(ai_messages) >= 1
         logger.info("✅ Test 209 passed")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_typing_message_cleanup(self, mock_ai, app_state):
         """Test 210: Typing messages are properly cleaned up"""
         test_message = "Test cleanup"
@@ -247,7 +247,7 @@ class TestAsyncProcessingOptimizations:
         logger.info("✅ Test 210 passed")
 
     @patch(
-        "surveychat_app.state.AppState._call_ollama"
+        "Validata_app.state.AppState._call_ollama"
     )  # Mock the actual provider method that gets called
     def test_error_handling_async(self, mock_ollama, app_state):
         """Test 211: Error handling in async processing"""
@@ -296,7 +296,7 @@ class TestAsyncProcessingOptimizations:
         app_state.current_survey.id = str(uuid.uuid4())
 
         # Generate fallback questions to simulate successful generation
-        from surveychat_app.state import Question
+        from Validata_app.state import Question
 
         questions = [
             Question(
@@ -345,7 +345,7 @@ class TestPerformanceOptimizations:
         """Create a fresh AppState instance for each test"""
         return AppState()
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_submit_response_time(self, mock_ai, app_state):
         """Test 213: Submit response time is under threshold"""
         test_message = "Performance test message"
@@ -362,7 +362,7 @@ class TestPerformanceOptimizations:
         assert submit_time < 0.01
         logger.info(f"✅ Test 213 passed - Submit time: {submit_time * 1000:.2f}ms")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_large_chat_history_performance(self, mock_ai, app_state):
         """Test 214: Performance with large chat history"""
         # Add many messages to chat history
@@ -425,7 +425,7 @@ class TestUserExperienceEnhancements:
 
         logger.info("✅ Test 216 passed")
 
-    @patch("surveychat_app.state.AppState._process_ai_response_async")
+    @patch("Validata_app.state.AppState._process_ai_response_async")
     def test_processing_state_consistency(self, mock_async, app_state):
         """Test 217: Processing state remains consistent"""
         app_state.current_message = "Test consistency"
@@ -450,7 +450,7 @@ class TestUserExperienceEnhancements:
         assert app_state.show_typing_indicator == False
         logger.info("✅ Test 217 passed")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_concurrent_send_protection(self, mock_ai, app_state):
         """Test 218: Protection against concurrent sends"""
         app_state.current_message = "First message"

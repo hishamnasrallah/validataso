@@ -2,11 +2,18 @@
 
 import json
 import logging
+import os
+import sys
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from surveychat_app.models import SurveyQuestion
-from surveychat_app.state import AppState
+
+# Add the reflex directory to the path
+sys.path.insert(0, str(Path(__file__).parent.parent.parent / "reflex"))
+
+from Validata_app.models import SurveyQuestion
+from Validata_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -536,7 +543,10 @@ class TestQuestionValidation:
 class TestQuestionGenerationEdgeCases:
     """Test edge cases in question generation"""
 
-    # Use app_state fixture from conftest.py - no need to override
+    @pytest.fixture
+    def app_state(self) -> AppState:
+        """Create AppState instance for testing."""
+        return AppState()
 
     def test_parse_mixed_case_question_types(self, app_state):
         """Test 059: Parse question types with mixed case"""

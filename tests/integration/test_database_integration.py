@@ -20,7 +20,7 @@ def disable_insertmanyvalues(dbapi_connection, connection_record):
 def engine():
     """Create database engine for testing."""
     DATABASE_URL = os.getenv(
-        "DATABASE_URL", "postgresql+psycopg2://postgres:postgres@db:5432/surveychat"
+        "DATABASE_URL", "postgresql+psycopg2://postgres:postgres@db:5432/Validata"
     )
 
     return create_engine(
@@ -35,7 +35,7 @@ def engine():
 def tables(engine):
     """Create all tables for testing."""
     # Import models to ensure they're registered
-    from surveychat_app.models import Base
+    from Validata_app.models import Base
 
     Base.metadata.create_all(bind=engine)
     yield
@@ -62,7 +62,7 @@ class TestUserIntegration:
 
     def test_create_user(self, db_session):
         """Test creating a new user"""
-        from surveychat_app.models.user import User
+        from Validata_app.models.user import User
 
         user = User(
             id=uuid.uuid4(),
@@ -82,7 +82,7 @@ class TestUserIntegration:
 
     def test_unique_email_constraint(self, db_session):
         """Test that email uniqueness is enforced"""
-        from surveychat_app.models.user import User
+        from Validata_app.models.user import User
 
         # Create first user
         user1 = User(
@@ -102,7 +102,7 @@ class TestUserIntegration:
 
     def test_user_timestamps(self, db_session):
         """Test that timestamps are automatically set"""
-        from surveychat_app.models.user import User
+        from Validata_app.models.user import User
 
         user = User(
             id=uuid.uuid4(), email="timestamp@example.com", hashed_password="password", role="user"
@@ -130,7 +130,7 @@ class TestSurveyIntegration:
     @pytest.fixture
     def test_user(self, db_session):
         """Create a test user for survey tests"""
-        from surveychat_app.models.user import User
+        from Validata_app.models.user import User
 
         user = User(
             id=uuid.uuid4(),
@@ -144,7 +144,7 @@ class TestSurveyIntegration:
 
     def test_create_survey(self, db_session, test_user):
         """Test creating a survey with questions"""
-        from surveychat_app.models.survey import Survey
+        from Validata_app.models.survey import Survey
 
         survey = Survey(
             id=uuid.uuid4(),
@@ -177,7 +177,7 @@ class TestSurveyIntegration:
 
     def test_survey_status_transitions(self, db_session, test_user):
         """Test survey status transitions"""
-        from surveychat_app.models.survey import Survey
+        from Validata_app.models.survey import Survey
 
         survey = Survey(
             id=uuid.uuid4(), user_id=test_user.id, title="Status Test Survey", status="draft"
@@ -202,8 +202,8 @@ class TestSurveyIntegration:
 
     def test_survey_response_relationship(self, db_session, test_user):
         """Test survey-response relationships"""
-        from surveychat_app.models.survey import Survey
-        from surveychat_app.models.survey_response import SurveyResponse
+        from Validata_app.models.survey import Survey
+        from Validata_app.models.survey_response import SurveyResponse
 
         # Create survey
         survey = Survey(
@@ -251,7 +251,7 @@ class TestTransactionIntegration:
 
     def test_transaction_rollback(self, db_session):
         """Test that transactions can be rolled back"""
-        from surveychat_app.models.user import User
+        from Validata_app.models.user import User
 
         # Create user in transaction
         user = User(
@@ -268,8 +268,8 @@ class TestTransactionIntegration:
 
     def test_nested_transactions(self, db_session):
         """Test nested transaction behavior"""
-        from surveychat_app.models.user import User
-        from surveychat_app.models.survey import Survey
+        from Validata_app.models.user import User
+        from Validata_app.models.survey import Survey
 
         # Create user
         user = User(
@@ -305,7 +305,7 @@ class TestQueryPerformance:
 
     def test_bulk_insert_performance(self, db_session):
         """Test bulk insert operations"""
-        from surveychat_app.models.user import User
+        from Validata_app.models.user import User
         import time
 
         users = []
@@ -333,9 +333,9 @@ class TestQueryPerformance:
 
     def test_query_with_joins(self, db_session):
         """Test complex queries with joins"""
-        from surveychat_app.models.user import User
-        from surveychat_app.models.survey import Survey
-        from surveychat_app.models.survey_response import SurveyResponse
+        from Validata_app.models.user import User
+        from Validata_app.models.survey import Survey
+        from Validata_app.models.survey_response import SurveyResponse
         from sqlalchemy import func
 
         # Create test data
@@ -379,7 +379,7 @@ class TestAsyncDatabaseOperations:
 
     async def test_concurrent_inserts(self, db_session):
         """Test concurrent insert operations"""
-        from surveychat_app.models.user import User
+        from Validata_app.models.user import User
 
         async def create_user(index):
             user = User(

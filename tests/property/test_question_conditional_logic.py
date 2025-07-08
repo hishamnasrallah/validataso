@@ -12,8 +12,8 @@ from hypothesis.stateful import Bundle, RuleBasedStateMachine, invariant, rule
 # Add the reflex directory to Python path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../reflex"))
 
-from surveychat_app.models import SurveyQuestion
-from surveychat_app.state import AppState
+from Validata_app.models import SurveyQuestion
+from Validata_app.state import AppState
 
 
 @st.composite

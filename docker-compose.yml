@@ -4,7 +4,7 @@ services:
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
-      - POSTGRES_DB=${POSTGRES_DB:-surveychat}
+      - POSTGRES_DB=${POSTGRES_DB:-Validata}
     volumes:
       - pgdata:/var/lib/postgresql/data
     container_name: db
@@ -34,8 +34,8 @@ services:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - POSTGRES_HOST=${POSTGRES_HOST:-db}
       - POSTGRES_PORT=${POSTGRES_PORT:-5432}
-      - POSTGRES_DB=${POSTGRES_DB:-surveychat}
-      - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-surveychat}
+      - POSTGRES_DB=${POSTGRES_DB:-Validata}
+      - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-Validata}
       - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-change-in-production}
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-your-super-secret-jwt-key-change-in-production}
       - JWT_REFRESH_SECRET_KEY=${JWT_REFRESH_SECRET_KEY:-your-super-secret-refresh-key-change-in-production}
@@ -49,7 +49,7 @@ services:
       - ENVIRONMENT=${ENVIRONMENT:-development}
       - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://llmbox.xyc:11434/v1}
       - OLLAMA_MODEL=${OLLAMA_MODEL:-deepseek-r1:latest}
-      - REFLEX_APP_NAME=${REFLEX_APP_NAME:-surveychat_app}
+      - REFLEX_APP_NAME=${REFLEX_APP_NAME:-Validata_app}
       - REFLEX_FRONTEND_PORT=${REFLEX_FRONTEND_PORT:-3000}
       - REFLEX_FRONTEND_PATH=${REFLEX_FRONTEND_PATH:-}
       - REFLEX_BACKEND_PORT=${REFLEX_BACKEND_PORT:-8000}
@@ -131,8 +131,8 @@ services:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - POSTGRES_HOST=${POSTGRES_HOST:-db}
       - POSTGRES_PORT=${POSTGRES_PORT:-5432}
-      - POSTGRES_DB=${POSTGRES_DB:-surveychat}
-      - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-surveychat}
+      - POSTGRES_DB=${POSTGRES_DB:-Validata}
+      - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-Validata}
       - TESTING=true
       - SKIP_DB_INIT=true
       - SKIP_MIGRATIONS=true

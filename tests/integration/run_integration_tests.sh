@@ -20,7 +20,7 @@ timeout 10s python -c "
 import os
 from sqlalchemy import create_engine, text
 try:
-    DATABASE_URL = os.getenv('DATABASE_URL', 'postgresql+psycopg2://postgres:postgres@db:5432/surveychat')
+    DATABASE_URL = os.getenv('DATABASE_URL', 'postgresql+psycopg2://postgres:postgres@db:5432/Validata')
     engine = create_engine(DATABASE_URL, connect_args={'connect_timeout': 5})
     with engine.connect() as conn:
         conn.execute(text('SELECT 1'))

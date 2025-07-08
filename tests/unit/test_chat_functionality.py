@@ -2,7 +2,7 @@ import logging
 from unittest.mock import patch
 
 import pytest
-from surveychat_app.models import ChatMessage, SurveyQuestion
+from Validata_app.models import ChatMessage, SurveyQuestion
 
 logger = logging.getLogger(__name__)
 
@@ -112,7 +112,7 @@ class TestChatSubmission:
         assert app_state.current_message == "Test message"  # Not cleared
         logger.info("✅ Test 072 passed")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_handle_chat_submit_immediate_clearing(self, mock_call_ai_service, app_state):
         """Test 073: Immediate message clearing on submit"""
         mock_call_ai_service.return_value = "AI response"
@@ -124,7 +124,7 @@ class TestChatSubmission:
         assert app_state.current_message == ""
         logger.info("✅ Test 073 passed")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_handle_chat_submit_thinking_message(self, mock_call_ai_service, app_state):
         """Test 074: Thinking message appears during processing"""
         mock_call_ai_service.return_value = "AI response"
@@ -139,7 +139,7 @@ class TestChatSubmission:
         logger.info("✅ Test 074 passed")
 
     @patch("threading.Thread")
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_handle_chat_submit_successful_ai_response(
         self, mock_call_ai_service, mock_thread, app_state
     ):
@@ -168,7 +168,7 @@ class TestChatSubmission:
         assert app_state.processing == False
         logger.info("✅ Test 075 passed")
 
-    @patch("surveychat_app.api.chat.call_ollama_directly")
+    @patch("Validata_app.api.chat.call_ollama_directly")
     def test_handle_chat_submit_ai_timeout_error(self, mock_ollama, app_state):
         """Test 076: AI timeout error handling"""
         mock_ollama.side_effect = Exception("Request timed out")
@@ -219,7 +219,7 @@ class TestChatSubmission:
         assert len(error_messages) >= 1
         logger.info("✅ Test 076 passed")
 
-    @patch("surveychat_app.api.chat.call_ollama_directly")
+    @patch("Validata_app.api.chat.call_ollama_directly")
     def test_handle_chat_submit_api_key_error(self, mock_ollama, app_state):
         """Test 077: API key error handling"""
         mock_ollama.side_effect = Exception("API key not provided")
@@ -264,7 +264,7 @@ class TestChatSubmission:
         assert len(error_messages) >= 1
         logger.info("✅ Test 077 passed")
 
-    @patch("surveychat_app.api.chat.call_ollama_directly")
+    @patch("Validata_app.api.chat.call_ollama_directly")
     def test_handle_chat_submit_connection_error(self, mock_ollama, app_state):
         """Test 078: Connection error handling"""
         mock_ollama.side_effect = Exception("Connection failed")
@@ -375,11 +375,11 @@ class TestChatMessageTypes:
 class TestSurveyGeneration:
     """Test survey generation from chat"""
 
-    @patch("surveychat_app.state.AppState.generate_questions")
+    @patch("Validata_app.state.AppState.generate_questions")
     def test_process_survey_generation_keyword_detection(self, mock_generate, app_state):
         """Test 082: Survey generation keyword detection"""
         # Mock the generate_questions method to return questions directly
-        from surveychat_app.state import Question
+        from Validata_app.state import Question
 
         mock_questions = [
             Question(
@@ -404,11 +404,11 @@ class TestSurveyGeneration:
         assert app_state.current_survey.topic == "customer service"
         logger.info("✅ Test 082 passed")
 
-    @patch("surveychat_app.state.AppState.generate_questions")
+    @patch("Validata_app.state.AppState.generate_questions")
     def test_process_survey_generation_make_survey(self, mock_generate, app_state):
         """Test 083: 'Make survey' keyword detection"""
         # Mock the generate_questions method to return questions directly
-        from surveychat_app.state import Question
+        from Validata_app.state import Question
 
         mock_questions = [
             Question(
@@ -433,11 +433,11 @@ class TestSurveyGeneration:
         assert app_state.current_survey.topic == "employee satisfaction"
         logger.info("✅ Test 083 passed")
 
-    @patch("surveychat_app.state.AppState.generate_questions")
+    @patch("Validata_app.state.AppState.generate_questions")
     def test_process_survey_generation_questions_about(self, mock_generate, app_state):
         """Test 084: 'Questions about' keyword detection"""
         # Mock the generate_questions method to return questions directly
-        from surveychat_app.state import Question
+        from Validata_app.state import Question
 
         mock_questions = [
             Question(
@@ -462,7 +462,7 @@ class TestSurveyGeneration:
         assert app_state.current_survey.topic == "product feedback"
         logger.info("✅ Test 084 passed")
 
-    @patch("surveychat_app.state.AppState.generate_questions")
+    @patch("Validata_app.state.AppState.generate_questions")
     def test_process_survey_generation_no_keywords(self, mock_generate, app_state):
         """Test 085: No survey keywords detected"""
         user_input = "hello how are you today"
@@ -473,7 +473,7 @@ class TestSurveyGeneration:
         mock_generate.assert_not_called()
         logger.info("✅ Test 085 passed")
 
-    @patch("surveychat_app.state.AppState.generate_questions")
+    @patch("Validata_app.state.AppState.generate_questions")
     def test_process_survey_generation_short_topic(self, mock_generate, app_state):
         """Test 086: Survey generation with very short topic"""
         user_input = "create survey about AI"
@@ -489,7 +489,7 @@ class TestSurveyGeneration:
     def test_process_survey_generation_success(self, app_state):
         """Test 087: Successful survey generation"""
         # Directly test the survey generation logic by setting up the state
-        from surveychat_app.state import Question
+        from Validata_app.state import Question
         import uuid
 
         user_input = "create survey about customer experience"

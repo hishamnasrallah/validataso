@@ -7,11 +7,11 @@ import reflex as rx
 from unittest.mock import patch, MagicMock
 
 @pytest.mark.skip(reason="Reflex Var typing for lists not supported in test context; skip until Reflex supports this.")
-def test_surveychat_app_compilation():
+def test_Validata_app_compilation():
     """Test that the main app compiles without errors"""
-    from surveychat_app.surveychat_app import main_app
-    from surveychat_app.components.survey_builder import QuestionGenerationState
-    from surveychat_app.models import SurveyQuestion
+    from Validata_app.Validata_app import main_app
+    from Validata_app.components.survey_builder import QuestionGenerationState
+    from Validata_app.models import SurveyQuestion
     import reflex as rx
     # Ensure the var is typed for Reflex
     QuestionGenerationState.survey_questions = []
@@ -24,7 +24,7 @@ def test_surveychat_app_compilation():
 
 def test_responses_page_compilation():
     """Test that responses page compiles without errors"""
-    from surveychat_app.pages.responses import responses_page, response_summary_cards, responses_table, responses_header
+    from Validata_app.pages.responses import responses_page, response_summary_cards, responses_table, responses_header
     
     try:
         # Test main page
@@ -46,7 +46,7 @@ def test_responses_page_compilation():
 
 def test_survey_builder_compilation():
     """Test that survey builder components compile without errors"""
-    from surveychat_app.components.survey_builder import survey_builder
+    from Validata_app.components.survey_builder import survey_builder
     
     try:
         component = survey_builder()
@@ -56,7 +56,7 @@ def test_survey_builder_compilation():
 
 def test_analytics_compilation():
     """Test that analytics components compile without errors"""
-    from surveychat_app.components.analytics import analytics_main, AnalyticsState
+    from Validata_app.components.analytics import analytics_main, AnalyticsState
     
     # Mock the state with sample data
     with patch.object(AnalyticsState, 'analytics_data', {'total_responses': 5}):
@@ -69,7 +69,7 @@ def test_analytics_compilation():
 
 def test_survey_public_compilation():
     """Test that public survey page compiles without errors"""
-    from surveychat_app.pages.survey_public import public_survey
+    from Validata_app.pages.survey_public import public_survey
     
     try:
         component = public_survey()
@@ -79,7 +79,7 @@ def test_survey_public_compilation():
 
 def test_state_var_operations():
     """Test common Reflex state variable operations that cause compilation errors"""
-    from surveychat_app.state import AppState
+    from Validata_app.state import AppState
     
     # Create a test component that uses state variables in ways that commonly work
     def test_component():
@@ -122,7 +122,7 @@ def test_icon_sizes():
 
 def test_string_operations_on_vars():
     """Test string operations that require type conversion"""
-    from surveychat_app.pages.responses import ResponsesState
+    from Validata_app.pages.responses import ResponsesState
     
     def test_string_ops():
         # Mock response data
@@ -148,7 +148,7 @@ def test_string_operations_on_vars():
 
 def test_all_page_routes():
     """Test that all page routes can be compiled"""
-    from surveychat_app.surveychat_app import app
+    from Validata_app.Validata_app import app
     
     # Get all registered routes
     routes = app._routes if hasattr(app, '_routes') else []
@@ -166,7 +166,7 @@ def test_all_page_routes():
 @pytest.mark.integration  
 def test_full_app_compilation():
     """Integration test: Compile the entire app like Reflex does"""
-    from surveychat_app.surveychat_app import app
+    from Validata_app.Validata_app import app
     
     try:
         # This mimics what Reflex does during startup
@@ -177,7 +177,7 @@ def test_full_app_compilation():
 
 def test_missing_state_methods():
     """Test that all state methods referenced in components exist"""
-    from surveychat_app.components.analytics import AnalyticsState
+    from Validata_app.components.analytics import AnalyticsState
     
     # These methods were missing and caused runtime errors
     required_methods = [
@@ -198,11 +198,11 @@ def test_no_len_usage_on_vars():
     
     # Files to check for len() usage
     files_to_check = [
-        "surveychat_app/pages/responses.py",
-        "surveychat_app/components/analytics.py",
-        "surveychat_app/components/survey_builder.py",
-        "surveychat_app/pages/survey_public.py",
-        "surveychat_app/surveychat_app.py"
+        "Validata_app/pages/responses.py",
+        "Validata_app/components/analytics.py",
+        "Validata_app/components/survey_builder.py",
+        "Validata_app/pages/survey_public.py",
+        "Validata_app/Validata_app.py"
     ]
     
     problematic_patterns = []
@@ -231,17 +231,17 @@ def test_comprehensive_component_compilation():
     """Test compilation of all major components to catch missing issues"""
     components_to_test = [
         # Core components
-        ("surveychat_app.components.survey_builder", "survey_builder"),
-        ("surveychat_app.components.analytics", "analytics_main"),
-        ("surveychat_app.components.chat", "chat_interface"),
-        ("surveychat_app.components.sidebar", "sidebar"),
+        ("Validata_app.components.survey_builder", "survey_builder"),
+        ("Validata_app.components.analytics", "analytics_main"),
+        ("Validata_app.components.chat", "chat_interface"),
+        ("Validata_app.components.sidebar", "sidebar"),
         
         # Page components
-        ("surveychat_app.pages.survey_public", "public_survey"),
-        ("surveychat_app.pages.responses", "responses_page"),
-        ("surveychat_app.components.pages", "settings_page"),
-        ("surveychat_app.components.pages", "profile_page"),
-        ("surveychat_app.components.pages", "analysis_page"),
+        ("Validata_app.pages.survey_public", "public_survey"),
+        ("Validata_app.pages.responses", "responses_page"),
+        ("Validata_app.components.pages", "settings_page"),
+        ("Validata_app.components.pages", "profile_page"),
+        ("Validata_app.components.pages", "analysis_page"),
     ]
     
     for module_name, component_name in components_to_test:

@@ -6,7 +6,7 @@ from unittest.mock import Mock
 from reflex.testing import AppHarness
 
 # Import the component we're testing
-from surveychat_app.components.design_system.avatar import Avatar
+from Validata_app.components.design_system.avatar import Avatar
 
 
 class TestAvatarComponent:

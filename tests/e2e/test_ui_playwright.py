@@ -8,8 +8,8 @@ BASE_URL = "https://localhost:8000"
 async def test_homepage_loads(page: Page):
     """Test that homepage loads correctly"""
     await page.goto(BASE_URL, wait_until="networkidle")
-    await expect(page).to_have_title("surveychat - Reflex")
-    await expect(page.locator("h1")).to_contain_text("Welcome to surveychat")
+    await expect(page).to_have_title("Validata - Reflex")
+    await expect(page.locator("h1")).to_contain_text("Welcome to Validata")
 
 @pytest.mark.playwright
 async def test_login_form_validation(page: Page):

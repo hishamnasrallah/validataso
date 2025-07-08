@@ -3,7 +3,7 @@ import logging
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
-from surveychat_app.state import AppState
+from Validata_app.state import AppState
 
 logger = logging.getLogger(__name__)
 

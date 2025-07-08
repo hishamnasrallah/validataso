@@ -1,5 +1,5 @@
 import pytest
-from surveychat_app.state.app_state import AppState
+from Validata_app.state.app_state import AppState
 
 class TestUIBackgroundSync:
     @pytest.fixture

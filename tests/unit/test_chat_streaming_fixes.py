@@ -2,7 +2,7 @@ import logging
 from unittest.mock import Mock, patch
 
 import pytest
-from surveychat_app.state import AppState
+from Validata_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +40,7 @@ class TestDebugButtonIssues:
 
         logger.info("✅ Chat visibility without debug button verified")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_chat_submit_works_without_debug(self, mock_ai_service, app_state):
         """Test Issue 2: Chat submission should work without debug button press"""
         mock_ai_service.return_value = "AI response without debug"
@@ -105,7 +105,7 @@ class TestStreamingMessageIssues:
 
         logger.info("✅ Streaming message support verified")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_streaming_vs_block_response(self, mock_ai_service, app_state):
         """Test Issue 5: Should use streaming instead of block responses"""
         # Mock streaming response

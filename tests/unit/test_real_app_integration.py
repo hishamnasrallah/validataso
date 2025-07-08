@@ -10,14 +10,14 @@ project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root / "reflex"))
 
 import reflex as rx
-from surveychat_app.surveychat_app import app
-from surveychat_app.state.app_state import AppState
-from surveychat_app.state.chat_state import ChatState
-from surveychat_app.components.design_system.button import Button
-from surveychat_app.components.design_system.chat import Chat
-from surveychat_app.components.design_system.sidebar import Sidebar
-from surveychat_app.components.design_system.avatar import Avatar
-from surveychat_app.components.design_system.badge import Badge
+from Validata_app.Validata_app import app
+from Validata_app.state.app_state import AppState
+from Validata_app.state.chat_state import ChatState
+from Validata_app.components.design_system.button import Button
+from Validata_app.components.design_system.chat import Chat
+from Validata_app.components.design_system.sidebar import Sidebar
+from Validata_app.components.design_system.avatar import Avatar
+from Validata_app.components.design_system.badge import Badge
 
 
 class TestRealAppIntegration:

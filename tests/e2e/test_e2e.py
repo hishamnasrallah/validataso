@@ -16,7 +16,7 @@ async def test_page_loads(page: Page):
     # Check page title for Reflex
     title = await page.title()
     print(f"📄 Page title: {title}")
-    assert "Reflex" in title or "surveychat" in title or "surveychat_app" in title
+    assert "Reflex" in title or "Validata" in title or "Validata_app" in title
 
     # Take screenshot
     await page.screenshot(path="/app/screenshots/page_load.png")

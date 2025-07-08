@@ -2,15 +2,15 @@
 
 import pytest
 import reflex as rx
-from surveychat_app.components.design_system.button import Button, ButtonSize, ButtonVariant
-from surveychat_app.components.design_system.alert import Alert, AlertVariant
-from surveychat_app.components.design_system.avatar import Avatar
-from surveychat_app.components.design_system.badge import Badge, BadgeVariant
-from surveychat_app.components.design_system.copybutton import CopyButton
-from surveychat_app.components.design_system.loading import Loading
-from surveychat_app.components.design_system.tooltip import Tooltip
-from surveychat_app.components.design_system.fileupload import FileUpload
-from surveychat_app.components.design_system.icons import (
+from Validata_app.components.design_system.button import Button, ButtonSize, ButtonVariant
+from Validata_app.components.design_system.alert import Alert, AlertVariant
+from Validata_app.components.design_system.avatar import Avatar
+from Validata_app.components.design_system.badge import Badge, BadgeVariant
+from Validata_app.components.design_system.copybutton import CopyButton
+from Validata_app.components.design_system.loading import Loading
+from Validata_app.components.design_system.tooltip import Tooltip
+from Validata_app.components.design_system.fileupload import FileUpload
+from Validata_app.components.design_system.icons import (
     AcceptIcon, AlertIcon, ArrowBottomIcon, BookIcon, CameraIcon,
     ChartIcon, CheckIcon, ChevronBottomIcon, ChevronLeftIcon,
     ChevronRightIcon, ChevronTopIcon, CloseIcon, CopyIcon,
@@ -19,25 +19,25 @@ from surveychat_app.components.design_system.icons import (
     PlusIcon, RefreshIcon, SearchIcon, SettingsIcon, TimeRefreshIcon,
     UserIcon, ValidataIcon
 )
-from surveychat_app.components.design_system.input import Input
-from surveychat_app.components.design_system.checkbox import Checkbox
-from surveychat_app.components.design_system.modal import Modal
-from surveychat_app.components.design_system.selectmodelai import SelectModelAi, get_default_models
-from surveychat_app.components.design_system.buttonicon import ButtonIcon, ButtonIconSize, ButtonIconVariant
-from surveychat_app.components.design_system.tab import Tab, TabSize
-from surveychat_app.components.design_system.toast import Toast, ToastVariant
-from surveychat_app.components.design_system.baseradio import BaseRadio
-from surveychat_app.components.design_system.notificationmodal import NotificationModal
-from surveychat_app.components.design_system.invitebutton import InviteButton
-from surveychat_app.components.design_system.summaryitem import SummaryItem
-from surveychat_app.components.design_system.dashboarditem import DashboardItem
-from surveychat_app.components.design_system.preview import Preview
-from surveychat_app.components.design_system.upgradeinfo import UpgradeInfo
-from surveychat_app.components.design_system.questionitem import QuestionItem
-from surveychat_app.components.design_system.integration import Integration
-from surveychat_app.components.design_system.ai_alert import AiAlert
-from surveychat_app.components.design_system.calendar import Calendar
-from surveychat_app.components.design_system.topnavigation import TopNavigation
+from Validata_app.components.design_system.input import Input
+from Validata_app.components.design_system.checkbox import Checkbox
+from Validata_app.components.design_system.modal import Modal
+from Validata_app.components.design_system.selectmodelai import SelectModelAi, get_default_models
+from Validata_app.components.design_system.buttonicon import ButtonIcon, ButtonIconSize, ButtonIconVariant
+from Validata_app.components.design_system.tab import Tab, TabSize
+from Validata_app.components.design_system.toast import Toast, ToastVariant
+from Validata_app.components.design_system.baseradio import BaseRadio
+from Validata_app.components.design_system.notificationmodal import NotificationModal
+from Validata_app.components.design_system.invitebutton import InviteButton
+from Validata_app.components.design_system.summaryitem import SummaryItem
+from Validata_app.components.design_system.dashboarditem import DashboardItem
+from Validata_app.components.design_system.preview import Preview
+from Validata_app.components.design_system.upgradeinfo import UpgradeInfo
+from Validata_app.components.design_system.questionitem import QuestionItem
+from Validata_app.components.design_system.integration import Integration
+from Validata_app.components.design_system.ai_alert import AiAlert
+from Validata_app.components.design_system.calendar import Calendar
+from Validata_app.components.design_system.topnavigation import TopNavigation
 
 
 class TestDesignSystemSCSS:
@@ -311,12 +311,16 @@ class TestDesignSystemSCSS:
     def test_scss_file_exists(self):
         """Test that the SCSS file exists and is properly formatted."""
         import os
-        scss_file_path = "surveychat_app/components/design_system.scss"
-        css_file_path = "surveychat_app/components/design_system.css"
+        
+        # Get the path relative to the test file
+        test_dir = os.path.dirname(os.path.abspath(__file__))
+        root_dir = os.path.join(test_dir, '..', '..')
+        scss_file_path = os.path.join(root_dir, "Validata_app", "components", "design_system.scss")
+        css_file_path = os.path.join(root_dir, "Validata_app", "components", "design_system.css")
         
         # Check that at least one of the files exists
         assert os.path.exists(scss_file_path) or os.path.exists(css_file_path), \
-            "Design system stylesheet file not found"
+            f"Design system stylesheet file not found: {scss_file_path} or {css_file_path}"
         
         print("Design system stylesheet file exists")
     
@@ -324,7 +328,7 @@ class TestDesignSystemSCSS:
         """Test that CSS is imported in the main app."""
         # This test verifies that the CSS import was added to the app
         # We can't directly test the import, but we can verify the app structure
-        from surveychat_app.surveychat_app import app
+        from Validata_app.Validata_app import app
         
         assert app is not None
         print("App with CSS import verified")
@@ -816,7 +820,7 @@ class TestDesignSystemSCSS:
     def test_aialert_logging(self, caplog):
         """Test AiAlert logging functionality."""
         import logging
-        from surveychat_app.components.design_system import ai_alert
+        from Validata_app.components.design_system import ai_alert
         ai_alert.logger.setLevel(logging.INFO)
         with caplog.at_level("INFO"):
             aialert = AiAlert.create(

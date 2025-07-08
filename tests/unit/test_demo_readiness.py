@@ -19,11 +19,11 @@ def test_demo_readiness():
     # Test 1: Import design system components
     print("\n1. Testing design system imports...")
     try:
-        from surveychat_app.components.design_system.button import Button
-        from surveychat_app.components.design_system.chat import Chat
-        from surveychat_app.components.design_system.sidebar import Sidebar
-        from surveychat_app.components.design_system.avatar import Avatar
-        from surveychat_app.components.design_system.badge import Badge
+        from Validata_app.components.design_system.button import Button
+        from Validata_app.components.design_system.chat import Chat
+        from Validata_app.components.design_system.sidebar import Sidebar
+        from Validata_app.components.design_system.avatar import Avatar
+        from Validata_app.components.design_system.badge import Badge
         print("✅ All design system components imported successfully")
         passed.append("Design system imports")
     except Exception as e:
@@ -47,7 +47,7 @@ def test_demo_readiness():
     # Test 3: Import main app
     print("\n3. Testing main app import...")
     try:
-        from surveychat_app.surveychat_app import app
+        from Validata_app.Validata_app import app
         print(f"✅ Main app imported successfully (type: {type(app)})")
         passed.append("Main app import")
     except Exception as e:
@@ -57,8 +57,8 @@ def test_demo_readiness():
     # Test 4: Test app state integration
     print("\n4. Testing app state integration...")
     try:
-        from surveychat_app.state.app_state import AppState
-        from surveychat_app.state.chat_state import ChatState
+        from Validata_app.state.app_state import AppState
+        from Validata_app.state.chat_state import ChatState
         print("✅ App state classes imported successfully")
         passed.append("App state integration")
     except Exception as e:

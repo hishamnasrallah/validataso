@@ -4,13 +4,13 @@ from typing import Dict, Any
 import uuid
 from unittest.mock import patch
 import json
-from surveychat_app.main import api
-from surveychat_app.models import Survey as DBSurvey, Question as DBQuestion, SurveyResponse as DBSurveyResponse
-from surveychat_app.schemas.survey import SurveyCreate, SurveyUpdate, SurveyQuestionCreate
-from surveychat_app.db.session import get_db, Base
+from Validata_app.main import api
+from Validata_app.models import Survey as DBSurvey, Question as DBQuestion, SurveyResponse as DBSurveyResponse
+from Validata_app.schemas.survey import SurveyCreate, SurveyUpdate, SurveyQuestionCreate
+from Validata_app.db.session import get_db, Base
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from surveychat_app.models import Survey, Question
+from Validata_app.models import Survey, Question
 
 class TestSurveyAPI:
     """Test survey API endpoints"""
@@ -436,7 +436,7 @@ class TestDatabaseModels:
     
     def test_db_survey_creation(self, db_session):
         """Test creating a DBSurvey in the database"""
-        from surveychat_app.models import Survey as DBSurvey
+        from Validata_app.models import Survey as DBSurvey
         survey_id = uuid.uuid4()
         survey = DBSurvey(
             id=survey_id,
@@ -474,7 +474,7 @@ class TestDatabaseModels:
     
     def test_db_survey_response_creation(self, db_session):
         """Test creating a SurveyResponse in the database"""
-        from surveychat_app.models import Survey as DBSurvey, SurveyResponse as DBSurveyResponse
+        from Validata_app.models import Survey as DBSurvey, SurveyResponse as DBSurveyResponse
         # First create a survey
         survey_id = uuid.uuid4()
         survey = DBSurvey(
@@ -512,7 +512,7 @@ class TestDatabaseModels:
     
     def test_survey_response_relationship(self, db_session):
         """Test the relationship between Survey and SurveyResponse"""
-        from surveychat_app.models import Survey as DBSurvey, SurveyResponse as DBSurveyResponse
+        from Validata_app.models import Survey as DBSurvey, SurveyResponse as DBSurveyResponse
         # Create survey
         survey_id = uuid.uuid4()
         survey = DBSurvey(
@@ -553,7 +553,7 @@ class TestModelValidation:
     
     def test_survey_with_empty_values(self):
         """Test Survey model with empty string values"""
-        from surveychat_app.models import Survey
+        from Validata_app.models import Survey
         survey = Survey(
             id=str(uuid.uuid4()),
             title="",  # Empty string instead of None
@@ -566,7 +566,7 @@ class TestModelValidation:
     
     def test_question_with_invalid_type(self):
         """Test Question model with edge cases"""
-        from surveychat_app.models import Question
+        from Validata_app.models import Question
         question = Question(
             id=str(uuid.uuid4()),
             question_text="Edge case question",
@@ -583,7 +583,7 @@ class TestModelValidation:
     
     def test_empty_options_list(self):
         """Test Question with empty options list"""
-        from surveychat_app.models import Question
+        from Validata_app.models import Question
         question = Question(
             question_type="radio",
             options=[]  # Empty options for radio question
@@ -594,7 +594,7 @@ class TestModelValidation:
     
     def test_large_options_list(self):
         """Test Question with many options"""
-        from surveychat_app.models import Question
+        from Validata_app.models import Question
         large_options = [f"Option {i}" for i in range(100)]
         question = Question(
             question_type="checkbox",

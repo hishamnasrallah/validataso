@@ -3,7 +3,7 @@ import time
 from unittest.mock import patch
 
 import pytest
-from surveychat_app.state import AppState
+from Validata_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -16,7 +16,7 @@ class TestInstantSendBasics:
         """Create a fresh AppState instance for each test."""
         return AppState()
 
-    @patch("surveychat_app.state.AppState._process_ai_response_async")
+    @patch("Validata_app.state.AppState._process_ai_response_async")
     def test_instant_input_clearing(self, mock_async, app_state):
         """Test: Input clears instantly on send"""
         test_message = "Hello, this should clear instantly"
@@ -32,7 +32,7 @@ class TestInstantSendBasics:
         assert app_state.current_message == ""
         logger.info("✅ Instant input clearing test passed")
 
-    @patch("surveychat_app.state.AppState._process_ai_response_async")
+    @patch("Validata_app.state.AppState._process_ai_response_async")
     def test_instant_user_message_addition(self, mock_async, app_state):
         """Test: User message appears instantly in chat"""
         test_message = "This should appear immediately"
@@ -50,7 +50,7 @@ class TestInstantSendBasics:
         assert app_state.chat_history[0].content == test_message
         logger.info("✅ Instant user message addition test passed")
 
-    @patch("surveychat_app.state.AppState._process_ai_response_async")
+    @patch("Validata_app.state.AppState._process_ai_response_async")
     def test_debounce_functionality(self, mock_async, app_state):
         """Test: Rapid submissions are debounced"""
         # Mock the async processing
@@ -68,7 +68,7 @@ class TestInstantSendBasics:
         assert len(app_state.chat_history) == 0
         logger.info("✅ Debounce functionality test passed")
 
-    @patch("surveychat_app.state.AppState._process_ai_response_async")
+    @patch("Validata_app.state.AppState._process_ai_response_async")
     def test_typing_indicator_activation(self, mock_async, app_state):
         """Test: Typing indicator activates on send"""
         test_message = "Test typing indicator"
@@ -84,7 +84,7 @@ class TestInstantSendBasics:
         assert app_state.show_typing_indicator == True
         logger.info("✅ Typing indicator activation test passed")
 
-    @patch("surveychat_app.state.AppState._process_ai_response_async")
+    @patch("Validata_app.state.AppState._process_ai_response_async")
     def test_quick_send_method(self, mock_async, app_state):
         """Test: Quick send method works"""
         test_message = "Quick send test"
@@ -163,7 +163,7 @@ class TestInstantSendBasics:
         assert len(cancel_messages) >= 1
         logger.info("✅ Cancel processing test passed")
 
-    @patch("surveychat_app.state.AppState._process_ai_response_async")
+    @patch("Validata_app.state.AppState._process_ai_response_async")
     def test_retry_last_message(self, mock_async, app_state):
         """Test: Retry last message functionality"""
         # Add some chat history
@@ -193,7 +193,7 @@ class TestPerformanceMetrics:
         """Create a fresh AppState instance for each test"""
         return AppState()
 
-    @patch("surveychat_app.state.AppState._process_ai_response_async")
+    @patch("Validata_app.state.AppState._process_ai_response_async")
     def test_submit_response_time(self, mock_async, app_state):
         """Test: Submit response time is under threshold"""
         test_message = "Performance test message"
@@ -211,7 +211,7 @@ class TestPerformanceMetrics:
         assert submit_time < 0.01
         logger.info(f"✅ Submit response time test passed - Time: {submit_time * 1000:.2f}ms")
 
-    @patch("surveychat_app.state.AppState._process_ai_response_async")
+    @patch("Validata_app.state.AppState._process_ai_response_async")
     def test_large_chat_history_performance(self, mock_async, app_state):
         """Test: Performance with large chat history"""
         # Add many messages to chat history

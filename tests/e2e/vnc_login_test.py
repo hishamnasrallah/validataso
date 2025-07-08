@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Login test for surveychat with visual feedback"""
+"""Login test for Validata with visual feedback"""
 from playwright.sync_api import sync_playwright
 import time
 
-print("Starting Surveychat Login Test...")
+print("Starting Validata Login Test...")
 print("This test will attempt to login and show what happens")
 print("Starting in 3 seconds...")
 time.sleep(3)
@@ -21,7 +21,7 @@ with sync_playwright() as p:
     )
     page = context.new_page()
     
-    print("\n1. Opening Surveychat...")
+    print("\n1. Opening Validata...")
     page.goto("http://host.docker.internal:3000", wait_until="networkidle")
     print("   ✓ Page loaded")
     time.sleep(2)

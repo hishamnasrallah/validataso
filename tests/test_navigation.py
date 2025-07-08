@@ -1,5 +1,5 @@
 import pytest
-from surveychat_app.state import AppState, Survey
+from Validata_app.state import AppState, Survey
 from unittest.mock import Mock, patch
 import reflex as rx
 import requests
@@ -59,7 +59,7 @@ class TestNavigationState:
     def test_load_saved_surveys(self):
         """Test loading saved surveys"""
         # Mock the API response with test data
-        with patch('surveychat_app.state.requests.get') as mock_get:
+        with patch('Validata_app.state.requests.get') as mock_get:
             mock_get.return_value.status_code = 200
             mock_get.return_value.json.return_value = [
                 {
@@ -163,7 +163,7 @@ class TestDataModels:
     
     def test_question_model_creation(self):
         """Test Question model creation"""
-        from surveychat_app.state import Question
+        from Validata_app.state import Question
         
         question = Question(
             id="q1",
@@ -188,7 +188,7 @@ class TestPageComponents:
     
     def test_surveys_page_loads(self):
         """Test surveys page can be imported and called"""
-        from surveychat_app.components.pages import surveys_page
+        from Validata_app.components.pages import surveys_page
         
         # Should not raise error
         component = surveys_page()
@@ -196,28 +196,28 @@ class TestPageComponents:
     
     def test_responses_page_loads(self):
         """Test responses page can be imported and called"""
-        from surveychat_app.components.pages import responses_page
+        from Validata_app.components.pages import responses_page
         
         component = responses_page()
         assert component is not None
     
     def test_analysis_page_loads(self):
         """Test analysis page can be imported and called"""
-        from surveychat_app.components.pages import analysis_page
+        from Validata_app.components.pages import analysis_page
         
         component = analysis_page()
         assert component is not None
     
     def test_settings_page_loads(self):
         """Test settings page can be imported and called"""
-        from surveychat_app.components.pages import settings_page
+        from Validata_app.components.pages import settings_page
         
         component = settings_page()
         assert component is not None
     
     def test_profile_page_loads(self):
         """Test profile page can be imported and called"""
-        from surveychat_app.components.pages import profile_page
+        from Validata_app.components.pages import profile_page
         
         component = profile_page()
         assert component is not None
@@ -227,14 +227,14 @@ class TestSidebarComponent:
     
     def test_sidebar_component_loads(self):
         """Test sidebar can be imported and called"""
-        from surveychat_app.components.sidebar import sidebar
+        from Validata_app.components.sidebar import sidebar
         
         component = sidebar()
         assert component is not None
     
     def test_sidebar_item_creation(self):
         """Test sidebar item creation"""
-        from surveychat_app.components.sidebar import nav_item
+        from Validata_app.components.sidebar import nav_item
         
         component = nav_item("file-text", "Surveys", "surveys")
         assert component is not None
@@ -285,7 +285,7 @@ class TestErrorHandling:
     
     def test_load_surveys_error_handling(self):
         """Test error handling when loading surveys fails"""
-        with patch('surveychat_app.state.requests.get') as mock_get:
+        with patch('Validata_app.state.requests.get') as mock_get:
             # Mock a failed API response
             mock_get.side_effect = Exception("Connection failed")
             
@@ -296,7 +296,7 @@ class TestErrorHandling:
     
     def test_load_responses_error_handling(self):
         """Test error handling when loading responses fails"""
-        with patch('surveychat_app.state.AppState.log_debug') as mock_log:
+        with patch('Validata_app.state.AppState.log_debug') as mock_log:
             # Should handle errors gracefully
             self.state.load_response_data("invalid_survey_id")
             # Should still work with mock data
@@ -315,7 +315,7 @@ class TestIntegration:
         self.state.user_email = "test@example.com"
         
         # Mock the API response with test data
-        with patch('surveychat_app.state.requests.get') as mock_get:
+        with patch('Validata_app.state.requests.get') as mock_get:
             mock_get.return_value.status_code = 200
             mock_get.return_value.json.return_value = [
                 {
@@ -380,7 +380,7 @@ class TestSurveyManagement:
         state = AppState()
         
         # Mock the API response with test data
-        with patch('surveychat_app.state.requests.get') as mock_get:
+        with patch('Validata_app.state.requests.get') as mock_get:
             mock_get.return_value.status_code = 200
             mock_get.return_value.json.return_value = [
                 {
@@ -427,7 +427,7 @@ class TestSurveyManagement:
         state = AppState()
         
         # Mock the API response with test data
-        with patch('surveychat_app.state.requests.get') as mock_get:
+        with patch('Validata_app.state.requests.get') as mock_get:
             mock_get.return_value.status_code = 200
             mock_get.return_value.json.return_value = [
                 {
@@ -471,7 +471,7 @@ class TestSurveyManagement:
         state = AppState()
         
         # Mock the API response with test data
-        with patch('surveychat_app.state.requests.get') as mock_get:
+        with patch('Validata_app.state.requests.get') as mock_get:
             mock_get.return_value.status_code = 200
             mock_get.return_value.json.return_value = [
                 {
@@ -719,7 +719,7 @@ class TestEdgeCases:
         """Test saving a survey without a title"""
         app_state.current_survey = Survey(id="", title="", description="No title")
         
-        with patch('surveychat_app.state.requests.post') as mock_post:
+        with patch('Validata_app.state.requests.post') as mock_post:
             mock_response = Mock()
             mock_response.status_code = 200
             mock_post.return_value = mock_response

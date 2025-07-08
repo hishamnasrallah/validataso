@@ -1,10 +1,16 @@
 """Unit tests for advanced generation."""
 
 import logging
+import sys
+from pathlib import Path
 
 import pytest
-from surveychat_app.models import SurveyQuestion
-from surveychat_app.state import AppState
+
+# Add the reflex directory to the path before importing Validata_app modules
+sys.path.insert(0, str(Path(__file__).parent.parent.parent / "reflex"))
+
+from Validata_app.models import SurveyQuestion
+from Validata_app.state import AppState
 
 logger = logging.getLogger(__name__)
 

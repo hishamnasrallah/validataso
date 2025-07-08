@@ -4,8 +4,8 @@ import time
 from unittest.mock import patch
 
 import pytest
-from surveychat_app.models import ChatMessage, SurveyQuestion
-from surveychat_app.state import AppState
+from Validata_app.models import ChatMessage, SurveyQuestion
+from Validata_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +39,7 @@ class TestUIRefreshSolutions:
 
         logger.info("✅ Test 001 passed - Background processing state tracking")
 
-    @patch("surveychat_app.api.chat.call_ollama_directly")
+    @patch("Validata_app.api.chat.call_ollama_directly")
     def test_synchronous_chat_processing_fallback(self, mock_ollama, app_state):
         """Test 002: Synchronous chat processing as fallback mechanism."""
         test_message = "Test synchronous processing"
@@ -104,7 +104,7 @@ class TestUIRefreshSolutions:
 
         logger.info("✅ Test 003 passed")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_callback_based_ui_update(self, mock_ai, app_state):
         """Test 004: Callback-based UI update mechanism"""
         test_message = "Test callback updates"
@@ -178,7 +178,7 @@ class TestUIRefreshSolutions:
 
         logger.info("✅ Test 005 passed")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_progressive_ui_updates(self, mock_ai, app_state):
         """Test 006: Progressive UI updates during long operations"""
         test_message = "Long processing test"
@@ -263,7 +263,7 @@ class TestUIRefreshSolutions:
 
         logger.info("✅ Test 007 passed")
 
-    @patch("surveychat_app.api.chat.call_ollama_directly")
+    @patch("Validata_app.api.chat.call_ollama_directly")
     def test_ui_freeze_detection_and_recovery(self, mock_ollama, app_state):
         """Test 008: UI freeze detection and recovery mechanisms"""
         test_message = "UI freeze test"
@@ -352,7 +352,7 @@ class TestUIRefreshSolutions:
 
         logger.info("✅ Test 009 passed")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_real_time_state_broadcasting(self, mock_ai, app_state):
         """Test 010: Real-time state broadcasting for UI synchronization"""
         test_message = "Real-time sync test"

@@ -5,7 +5,7 @@
 
 set -e
 
-echo "🎭 SurveyChat AI Demo - Milestone 1"
+echo "🎭 Validata AI Demo - Milestone 1"
 echo "===================================="
 echo "This demo will showcase:"
 echo "1. User registration and login"

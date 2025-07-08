@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
-from surveychat_app.state import AppState
+from Validata_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +25,7 @@ class TestChatStreamingProperties:
         app_state.current_message = message_text
         initial_history = len(app_state.chat_history)
 
-        with patch("surveychat_app.state.AppState.call_ai_service") as mock_ai:
+        with patch("Validata_app.state.AppState.call_ai_service") as mock_ai:
             mock_ai.return_value = f"Response to: {message_text}"
 
             # Should work without debug button
@@ -70,7 +70,7 @@ class TestChatStreamingProperties:
         app_state = AppState()
         app_state.show_debug = debug_enabled
 
-        with patch("surveychat_app.state.AppState.call_ai_service") as mock_ai:
+        with patch("Validata_app.state.AppState.call_ai_service") as mock_ai:
             mock_ai.return_value = "Test response"
 
             # Chat should work regardless of debug state

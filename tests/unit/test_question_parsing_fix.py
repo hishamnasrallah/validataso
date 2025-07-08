@@ -2,8 +2,8 @@ import os
 import sys
 
 import pytest
-from surveychat_app.models import SurveyQuestion
-from surveychat_app.state import AppState
+from Validata_app.models import SurveyQuestion
+from Validata_app.state import AppState
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 

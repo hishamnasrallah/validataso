@@ -14,23 +14,23 @@ def test_basic_imports():
     
     try:
         print("Testing Button import...")
-        from surveychat_app.components.design_system.button import Button, ButtonSize, ButtonVariant
+        from Validata_app.components.design_system.button import Button, ButtonSize, ButtonVariant
         print("✅ Button import successful")
         
         print("Testing Chat import...")
-        from surveychat_app.components.design_system.chat import Chat, get_chat_message
+        from Validata_app.components.design_system.chat import Chat, get_chat_message
         print("✅ Chat import successful")
         
         print("Testing Sidebar import...")
-        from surveychat_app.components.design_system.sidebar import Sidebar
+        from Validata_app.components.design_system.sidebar import Sidebar
         print("✅ Sidebar import successful")
         
         print("Testing Avatar import...")
-        from surveychat_app.components.design_system.avatar import Avatar
+        from Validata_app.components.design_system.avatar import Avatar
         print("✅ Avatar import successful")
         
         print("Testing Badge import...")
-        from surveychat_app.components.design_system.badge import Badge
+        from Validata_app.components.design_system.badge import Badge
         print("✅ Badge import successful")
         
         return True
@@ -45,11 +45,11 @@ def test_component_instantiation():
     print("\n🔍 Testing Component Instantiation...")
     
     try:
-        from surveychat_app.components.design_system.button import Button
-        from surveychat_app.components.design_system.chat import Chat
-        from surveychat_app.components.design_system.sidebar import Sidebar
-        from surveychat_app.components.design_system.avatar import Avatar
-        from surveychat_app.components.design_system.badge import Badge
+        from Validata_app.components.design_system.button import Button
+        from Validata_app.components.design_system.chat import Chat
+        from Validata_app.components.design_system.sidebar import Sidebar
+        from Validata_app.components.design_system.avatar import Avatar
+        from Validata_app.components.design_system.badge import Badge
         
         print("Creating Button...")
         button = Button("Test")
@@ -84,7 +84,7 @@ def test_app_import():
     
     try:
         print("Importing main app...")
-        from surveychat_app.surveychat_app import app
+        from Validata_app.Validata_app import app
         print(f"App type: {type(app)}")
         print(f"App dir: {[attr for attr in dir(app) if not attr.startswith('_')]}")
         print("✅ App import successful")
@@ -103,7 +103,7 @@ def test_reflex_integration():
         import reflex as rx
         print("✅ Reflex import successful")
         
-        from surveychat_app.components.design_system.button import Button
+        from Validata_app.components.design_system.button import Button
         
         print("Creating simple page with Button...")
         def test_page():
@@ -129,7 +129,7 @@ def test_style_compilation():
     
     try:
         import reflex as rx
-        from surveychat_app.components.design_system.button import Button
+        from Validata_app.components.design_system.button import Button
         
         print("Testing button with different variants...")
         button1 = Button("Primary", variant="primary")

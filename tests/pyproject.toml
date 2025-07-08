@@ -3,12 +3,12 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "surveychat-reflex"
+name = "Validata-reflex"
 version = "1.0.0"
-description = "surveychat Reflex Frontend Application"
+description = "Validata Reflex Frontend Application"
 requires-python = ">=3.13"
 license = { text = "MIT" }
-authors = [{ name = "surveychat Team" }]
+authors = [{ name = "Validata Team" }]
 keywords = ["survey", "chat", "reflex", "frontend", "ai"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -19,7 +19,7 @@ classifiers = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["surveychat_app"]
+packages = ["Validata_app"]
 
 dependencies = [
     "alembic",

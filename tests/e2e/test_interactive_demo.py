@@ -1,23 +1,23 @@
-"""Interactive demo of surveychat app in VNC"""
+"""Interactive demo of Validata app in VNC"""
 import pytest
 from playwright.sync_api import Page
 import time
 
-def test_surveychat_interactive_demo(page: Page):
-    """Interactive demo showcasing surveychat features"""
+def test_Validata_interactive_demo(page: Page):
+    """Interactive demo showcasing Validata features"""
     
-    print("\n=== Starting Surveychat Demo ===")
+    print("\n=== Starting Validata Demo ===")
     print("Connect to VNC at vnc://localhost:5900 (password: password)")
     print("Waiting for you to connect...\n")
     page.wait_for_timeout(5000)  # Give time to connect to VNC
     
     # Navigate to the app
-    print("1. Opening Surveychat application...")
+    print("1. Opening Validata application...")
     max_retries = 5
     for i in range(max_retries):
         try:
             page.goto("http://frontend:3000/", wait_until="networkidle", timeout=30000)
-            print("   ✓ Successfully loaded Surveychat!")
+            print("   ✓ Successfully loaded Validata!")
             break
         except Exception as e:
             if i < max_retries - 1:
@@ -28,8 +28,8 @@ def test_surveychat_interactive_demo(page: Page):
                 return
     
     # Take initial screenshot
-    page.screenshot(path="surveychat_home.png")
-    print("   - Screenshot saved: surveychat_home.png")
+    page.screenshot(path="Validata_home.png")
+    print("   - Screenshot saved: Validata_home.png")
     
     # Wait to show the UI
     print("\n2. Examining the home page...")
@@ -79,8 +79,8 @@ def test_surveychat_interactive_demo(page: Page):
         print("   - Clicking login button...")
         login_btn.click()
         page.wait_for_timeout(3000)
-        page.screenshot(path="surveychat_login.png")
-        print("   - Screenshot saved: surveychat_login.png")
+        page.screenshot(path="Validata_login.png")
+        print("   - Screenshot saved: Validata_login.png")
     
     # Check for survey creation
     if page.locator("button:has-text('Create')").count() > 0 or page.locator("text=Create Survey").count() > 0:
@@ -150,6 +150,6 @@ def test_surveychat_interactive_demo(page: Page):
             """)
     
     print("\n=== Demo Complete ===")
-    print("Thank you for watching the Surveychat demo!")
-    page.screenshot(path="surveychat_final.png")
-    print("Final screenshot saved: surveychat_final.png") 
+    print("Thank you for watching the Validata demo!")
+    page.screenshot(path="Validata_final.png")
+    print("Final screenshot saved: Validata_final.png") 

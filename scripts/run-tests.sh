@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-echo "🧪 SurveyChat Test Suite Runner"
+echo "🧪 Validata Test Suite Runner"
 echo "=============================="
 
 # Parse command line arguments

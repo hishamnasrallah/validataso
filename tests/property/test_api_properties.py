@@ -4,8 +4,8 @@ import pytest
 from hypothesis import assume, given
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, invariant, rule
-from surveychat_app.models import SurveyQuestion
-from surveychat_app.state import AppState
+from Validata_app.models import SurveyQuestion
+from Validata_app.state import AppState
 
 logger = logging.getLogger(__name__)
 

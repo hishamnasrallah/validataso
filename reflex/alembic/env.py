@@ -10,9 +10,9 @@ from alembic import context
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 
 # Import your models and settings
-from surveychat_app.core.config import settings
-from surveychat_app.db.session import Base
-from surveychat_app.models import User  # Import all models here
+from Validata_app.core.config import settings
+from Validata_app.db.session import Base
+from Validata_app.models import User  # Import all models here
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

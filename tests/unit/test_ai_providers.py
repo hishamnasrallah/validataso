@@ -3,7 +3,7 @@ import os
 from unittest.mock import Mock, patch
 
 import pytest
-from surveychat_app.state import AppState
+from Validata_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -279,7 +279,7 @@ class TestAIServiceIntegration:
         """Create a fresh AppState instance for each test"""
         return AppState()
 
-    @patch("surveychat_app.state.AppState._call_ollama")
+    @patch("Validata_app.state.AppState._call_ollama")
     def test_call_ai_service_ollama(self, mock_call_ollama, app_state):
         """Test 028: Call AI service with Ollama provider"""
         mock_call_ollama.return_value = "Ollama response"
@@ -291,7 +291,7 @@ class TestAIServiceIntegration:
         mock_call_ollama.assert_called_once_with("Test message")
         logger.info("✅ Test 028 passed")
 
-    @patch("surveychat_app.state.AppState._call_openai")
+    @patch("Validata_app.state.AppState._call_openai")
     def test_call_ai_service_openai(self, mock_call_openai, app_state):
         """Test 029: Call AI service with OpenAI provider"""
         mock_call_openai.return_value = "OpenAI response"
@@ -303,7 +303,7 @@ class TestAIServiceIntegration:
         mock_call_openai.assert_called_once_with("Test message")
         logger.info("✅ Test 029 passed")
 
-    @patch("surveychat_app.state.AppState._call_anthropic")
+    @patch("Validata_app.state.AppState._call_anthropic")
     def test_call_ai_service_anthropic(self, mock_call_anthropic, app_state):
         """Test 030: Call AI service with Anthropic provider"""
         mock_call_anthropic.return_value = "Anthropic response"
@@ -315,7 +315,7 @@ class TestAIServiceIntegration:
         mock_call_anthropic.assert_called_once_with("Test message")
         logger.info("✅ Test 030 passed")
 
-    @patch("surveychat_app.state.AppState._call_custom_api")
+    @patch("Validata_app.state.AppState._call_custom_api")
     def test_call_ai_service_custom(self, mock_call_custom, app_state):
         """Test 031: Call AI service with Custom provider"""
         mock_call_custom.return_value = "Custom API response"
@@ -337,7 +337,7 @@ class TestAIServiceIntegration:
         assert "Unknown AI provider: unknown" in str(exc_info.value)
         logger.info("✅ Test 032 passed")
 
-    @patch("surveychat_app.api.chat.call_ollama_directly")
+    @patch("Validata_app.api.chat.call_ollama_directly")
     def test_call_ollama_with_current_model(self, mock_ollama_direct, app_state):
         """Test 033: Call Ollama with current model"""
         mock_ollama_direct.return_value = "Ollama direct response"
@@ -392,7 +392,7 @@ class TestAIServiceErrorHandling:
         """Create a fresh AppState instance for each test"""
         return AppState()
 
-    @patch("surveychat_app.state.AppState._call_ollama")
+    @patch("Validata_app.state.AppState._call_ollama")
     def test_call_ai_service_with_error(self, mock_call_ollama, app_state):
         """Test 036: AI service call with error"""
         mock_call_ollama.side_effect = Exception("Connection failed")

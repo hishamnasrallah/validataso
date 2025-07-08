@@ -2,8 +2,8 @@ import logging
 from unittest.mock import patch
 
 import pytest
-from surveychat_app.models import Survey, SurveyQuestion
-from surveychat_app.state import AppState
+from Validata_app.models import Survey, SurveyQuestion
+from Validata_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -202,7 +202,7 @@ class TestAIFunctionality:
 
         logger.info("✅ AI survey generation progress verified")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_ai_response_processing_without_debug(self, mock_ai_service, app_state):
         """Test 409: AI responses should process automatically without debug button"""
         # Mock AI service response
@@ -345,9 +345,25 @@ class TestQuestionRoutingUI:
     @pytest.fixture
     def questions_with_routing(self):
         """Create questions with routing conditions"""
+        import uuid
+        
+        # Create a survey ID for the questions
+        survey_uuid = uuid.uuid4()
+        
+        # Create specific UUIDs for testing
+        q1_uuid = uuid.UUID("00000000-0000-0000-0000-000000000001")
+        q2_uuid = uuid.UUID("00000000-0000-0000-0000-000000000002")
+        q3_uuid = uuid.UUID("00000000-0000-0000-0000-000000000003")
+        
+        # Use string references for routing logic
+        q1_str = str(q1_uuid)
+        q2_str = str(q2_uuid)
+        q3_str = str(q3_uuid)
+        
         return [
             SurveyQuestion(
-                id="q1",
+                id=q1_uuid,
+                survey_id=survey_uuid,
                 question_text="How satisfied are you with our service?",
                 question_type="single_choice",
                 ordinal=1,
@@ -368,12 +384,13 @@ class TestQuestionRoutingUI:
                     {
                         "answer_value": "Dissatisfied",
                         "action": "skip_to_question",
-                        "target_question_id": "q3",
+                        "target_question_id": q3_str,
                     },
                 ],
             ),
             SurveyQuestion(
-                id="q2",
+                id=q2_uuid,
+                survey_id=survey_uuid,
                 question_text="What did you like most about our service?",
                 question_type="text",
                 ordinal=2,
@@ -381,7 +398,8 @@ class TestQuestionRoutingUI:
                 conditions=[],
             ),
             SurveyQuestion(
-                id="q3",
+                id=q3_uuid,
+                survey_id=survey_uuid,
                 question_text="How can we improve our service?",
                 question_type="text",
                 ordinal=3,
@@ -414,7 +432,9 @@ class TestQuestionRoutingUI:
             None,
         )
         assert skip_condition is not None, "Should have skip to question condition"
-        assert skip_condition["target_question_id"] == "q3", (
+        # Check against the third question's actual ID
+        expected_target_id = str(questions_with_routing[2].id)
+        assert skip_condition["target_question_id"] == expected_target_id, (
             "Skip condition should target question q3"
         )
 
@@ -427,7 +447,9 @@ class TestQuestionRoutingUI:
 
         current_question = app_state.get_current_question()
         assert current_question is not None, "Should have current question"
-        assert current_question.id == "q1", "Should start with first question"
+        # Check against the first question's actual ID
+        expected_id = str(questions_with_routing[0].id)
+        assert str(current_question.id) == expected_id, "Should start with first question"
 
         # Verify routing conditions are accessible for UI display
         conditions = current_question.conditions
@@ -475,7 +497,9 @@ class TestQuestionRoutingUI:
 
         assert condition_result is not None, "Should return condition result"
         assert condition_result["action"] == "skip_to_question", "Should trigger skip"
-        assert condition_result["target_question_id"] == "q3", "Should target question q3"
+        # Check against the third question's actual ID
+        expected_target_id = str(questions_with_routing[2].id)
+        assert condition_result["target_question_id"] == expected_target_id, "Should target question q3"
 
         # Apply routing logic
         original_step = app_state.survey_step
@@ -484,7 +508,7 @@ class TestQuestionRoutingUI:
         # Should have moved to question 3 (skipping question 2)
         assert app_state.survey_step != original_step, "Survey step should have changed"
         current_question = app_state.get_current_question()
-        assert current_question.id == "q3", "Should have skipped to question q3"
+        assert str(current_question.id) == expected_target_id, "Should have skipped to question q3"
 
         logger.info("✅ Test 417 passed: Skip question routing executes correctly")
 
@@ -497,7 +521,7 @@ class TestQuestionRoutingUI:
         new_condition = {
             "answer_value": "Neutral",
             "action": "skip_to_question",
-            "target_question_id": "q2",
+            "target_question_id": str(questions_with_routing[1].id),  # Use actual q2 UUID
         }
 
         # Simulate UI adding a condition
@@ -514,7 +538,7 @@ class TestQuestionRoutingUI:
         assert added_condition["action"] == "skip_to_question", (
             "New condition should have correct action"
         )
-        assert added_condition["target_question_id"] == "q2", (
+        assert added_condition["target_question_id"] == str(questions_with_routing[1].id), (
             "New condition should have correct target"
         )
 
@@ -532,7 +556,7 @@ class TestQuestionRoutingUI:
         target_id = skip_condition["target_question_id"]
 
         # Verify target question exists
-        target_exists = any(q.id == target_id for q in questions_with_routing)
+        target_exists = any(str(q.id) == target_id for q in questions_with_routing)
         assert target_exists, f"Target question {target_id} should exist in survey"
 
         # Test invalid target handling
@@ -560,9 +584,20 @@ class TestQuestionRoutingUI:
 
     def test_complex_routing_scenarios_420(self, app_state):
         """Test 420: Complex routing scenarios with multiple conditions"""
+        import uuid
+        
+        # Create a survey ID for the questions
+        survey_uuid = uuid.uuid4()
+        
+        # Create specific UUIDs for testing
+        q1_uuid = uuid.UUID("00000000-0000-0000-0000-000000000010")
+        q2_uuid = uuid.UUID("00000000-0000-0000-0000-000000000020")
+        q3_uuid = uuid.UUID("00000000-0000-0000-0000-000000000030")
+        
         complex_questions = [
             SurveyQuestion(
-                id="q1",
+                id=q1_uuid,
+                survey_id=survey_uuid,
                 question_text="Are you a new customer?",
                 question_type="single_choice",
                 ordinal=1,
@@ -572,17 +607,18 @@ class TestQuestionRoutingUI:
                     {
                         "answer_value": "Yes",
                         "action": "skip_to_question",
-                        "target_question_id": "q3",
+                        "target_question_id": str(q3_uuid),
                     },
                     {
                         "answer_value": "No",
                         "action": "skip_to_question",
-                        "target_question_id": "q2",
+                        "target_question_id": str(q2_uuid),
                     },
                 ],
             ),
             SurveyQuestion(
-                id="q2",
+                id=q2_uuid,
+                survey_id=survey_uuid,
                 question_text="How long have you been a customer?",
                 question_type="text",
                 ordinal=2,
@@ -590,7 +626,8 @@ class TestQuestionRoutingUI:
                 conditions=[],
             ),
             SurveyQuestion(
-                id="q3",
+                id=q3_uuid,
+                survey_id=survey_uuid,
                 question_text="How did you hear about us?",
                 question_type="text",
                 ordinal=3,
@@ -607,7 +644,7 @@ class TestQuestionRoutingUI:
         app_state.apply_conditional_navigation()
 
         current_question = app_state.get_current_question()
-        assert current_question.id == "q3", "New customer should skip to q3"
+        assert str(current_question.id) == str(q3_uuid), "New customer should skip to q3"
 
         # Reset and test existing customer path
         app_state.survey_step = 1
@@ -615,6 +652,6 @@ class TestQuestionRoutingUI:
         app_state.apply_conditional_navigation()
 
         current_question = app_state.get_current_question()
-        assert current_question.id == "q2", "Existing customer should go to q2"
+        assert str(current_question.id) == str(q2_uuid), "Existing customer should go to q2"
 
         logger.info("✅ Test 420 passed: Complex routing scenarios work correctly")

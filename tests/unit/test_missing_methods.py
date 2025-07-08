@@ -3,8 +3,8 @@ import time
 from unittest.mock import patch
 
 import pytest
-from surveychat_app.models import ChatMessage
-from surveychat_app.state import AppState
+from Validata_app.models import ChatMessage
+from Validata_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +72,7 @@ class TestMissingMethods:
         assert app_state.current_message == "Test message"  # Should not clear message
         logger.info("✅ handle_chat_submit prevents double submission")
 
-    @patch("surveychat_app.state.AppState._process_ai_response_async")
+    @patch("Validata_app.state.AppState._process_ai_response_async")
     def test_handle_chat_submit_immediate_clearing(self, mock_async, app_state):
         """Test handle_chat_submit clears input immediately"""
         test_message = "Test immediate clearing"
@@ -89,7 +89,7 @@ class TestMissingMethods:
         assert app_state.chat_history[0].content == test_message
         logger.info("✅ handle_chat_submit clears input immediately")
 
-    @patch("surveychat_app.state.AppState._process_ai_response_async")
+    @patch("Validata_app.state.AppState._process_ai_response_async")
     def test_handle_chat_submit_typing_indicator(self, mock_async, app_state):
         """Test handle_chat_submit activates typing indicator"""
         test_message = "Test typing indicator"
@@ -251,7 +251,7 @@ class TestDatabaseModels:
 
     def test_survey_model_imports(self):
         """Test that Survey model can be imported"""
-        from surveychat_app.state import Survey
+        from Validata_app.state import Survey
 
         survey = Survey()
         assert hasattr(survey, "id")

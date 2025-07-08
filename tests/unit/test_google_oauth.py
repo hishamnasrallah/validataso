@@ -2,8 +2,8 @@ import pytest
 import logging
 import os
 from unittest.mock import patch, MagicMock
-from surveychat_app.state import AppState
-from surveychat_app.core.config import settings
+from Validata_app.state import AppState
+from Validata_app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -16,7 +16,7 @@ class TestGoogleOAuth:
     @pytest.fixture
     def app_state(self):
         """Create a fresh AppState instance for each test"""
-        from surveychat_app.state import AppState
+        from Validata_app.state import AppState
         state = AppState()
         return state
     
@@ -28,7 +28,7 @@ class TestGoogleOAuth:
              patch.object(settings, 'GOOGLE_REDIRECT_URI', 'http://localhost:8000/callback'):
             yield
     
-    @patch('surveychat_app.state.generate_token')
+    @patch('Validata_app.state.generate_token')
     def test_google_login_initiates_oauth_flow(self, mock_generate_token, app_state, mock_settings):
         """Test that Google login properly initiates OAuth flow"""
         mock_generate_token.return_value = 'mock_state_token'
@@ -60,7 +60,7 @@ class TestGoogleOAuth:
         assert "Google OAuth not configured" in app_state.auth_error
         logger.info("✅ OAuth credential validation test passed")
     
-    @patch('surveychat_app.state.generate_token')
+    @patch('Validata_app.state.generate_token')
     def test_google_login_prevents_multiple_flows(self, mock_generate_token, app_state, mock_settings):
         """Test that multiple OAuth flows are prevented"""
         mock_generate_token.return_value = 'mock_state_token'
@@ -80,10 +80,10 @@ class TestGoogleOAuth:
     
     @patch('requests.post')
     @patch('requests.get')
-    @patch('surveychat_app.db.session.get_db')
-    @patch('surveychat_app.services.user_service.get_or_create_oauth_user')
-    @patch('surveychat_app.core.security.create_access_token')
-    @patch('surveychat_app.core.security.create_refresh_token')
+    @patch('Validata_app.db.session.get_db')
+    @patch('Validata_app.services.user_service.get_or_create_oauth_user')
+    @patch('Validata_app.core.security.create_access_token')
+    @patch('Validata_app.core.security.create_refresh_token')
     def test_handle_google_callback_success(self, mock_create_refresh_token, mock_create_access_token, mock_get_or_create_oauth_user, mock_get_db, mock_get, mock_post, app_state, mock_settings):
         """Test successful Google OAuth callback handling"""
         # Setup initial OAuth state
@@ -193,10 +193,10 @@ class TestGoogleOAuth:
         logger.info("✅ OAuth cancellation when none in progress test passed")
     
     @patch('requests.post')
-    @patch('surveychat_app.db.session.get_db')
-    @patch('surveychat_app.services.user_service.get_or_create_oauth_user')
-    @patch('surveychat_app.core.security.create_access_token')
-    @patch('surveychat_app.core.security.create_refresh_token')
+    @patch('Validata_app.db.session.get_db')
+    @patch('Validata_app.services.user_service.get_or_create_oauth_user')
+    @patch('Validata_app.core.security.create_access_token')
+    @patch('Validata_app.core.security.create_refresh_token')
     def test_simulate_google_callback_for_testing(self, mock_create_refresh_token, mock_create_access_token, mock_get_or_create_oauth_user, mock_get_db, mock_post, app_state, mock_settings):
         """Test simulating Google OAuth callback for testing"""
         app_state.oauth_state = 'test_state'
@@ -259,10 +259,10 @@ class TestGoogleOAuth:
     
     @patch('requests.post')
     @patch('requests.get')
-    @patch('surveychat_app.db.session.get_db')
-    @patch('surveychat_app.services.user_service.get_or_create_oauth_user')
-    @patch('surveychat_app.core.security.create_access_token')
-    @patch('surveychat_app.core.security.create_refresh_token')
+    @patch('Validata_app.db.session.get_db')
+    @patch('Validata_app.services.user_service.get_or_create_oauth_user')
+    @patch('Validata_app.core.security.create_access_token')
+    @patch('Validata_app.core.security.create_refresh_token')
     def test_complete_google_login_with_backend_failure(self, mock_create_refresh_token, mock_create_access_token, mock_get_or_create_oauth_user, mock_get_db, mock_get, mock_post, app_state, mock_settings):
         """Test handling of backend authentication failure"""
         user_info = {

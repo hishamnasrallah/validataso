@@ -1,4 +1,4 @@
-# surveychat Web Application
+# Validata Web Application
 
 ## *Detailed Project Timeline*
 
@@ -10,7 +10,7 @@
 
 # Executive Summary
 
-The surveychat Application aims to deliver a robust, user-friendly survey generation system that leverages AI-driven analytics and intuitive design to streamline data collection, analysis, and insights. The project is structured into three key phases, focusing on core functionality, user feedback, and final polish to ensure a seamless experience for end-users.
+The Validata Application aims to deliver a robust, user-friendly survey generation system that leverages AI-driven analytics and intuitive design to streamline data collection, analysis, and insights. The project is structured into three key phases, focusing on core functionality, user feedback, and final polish to ensure a seamless experience for end-users.
 
 | Sprint 1 ✅ | Core Infrastructure & Initial Question Generation |
 | ----- | ----- |
@@ -48,7 +48,7 @@ The surveychat Application aims to deliver a robust, user-friendly survey genera
 
 ## Key Outcomes
 
-By the end of Week 8, surveychat will deliver a fully operational survey generation platform ready for production deployment. This platform will feature AI-powered tools for automated question creation and response analysis, enabling users to gain insights more efficiently. It will also include a user-friendly interface that allows for intuitive survey design, seamless data visualization, and advanced filtering capabilities. Additionally, the system will be supported by robust testing and deployment pipelines, ensuring reliability and scalability. These outcomes reflect surveychat’s commitment to providing a polished, intelligent solution for modern survey needs.
+By the end of Week 8, Validata will deliver a fully operational survey generation platform ready for production deployment. This platform will feature AI-powered tools for automated question creation and response analysis, enabling users to gain insights more efficiently. It will also include a user-friendly interface that allows for intuitive survey design, seamless data visualization, and advanced filtering capabilities. Additionally, the system will be supported by robust testing and deployment pipelines, ensuring reliability and scalability. These outcomes reflect Validata’s commitment to providing a polished, intelligent solution for modern survey needs.
 
 ## Collaboration & Timeline
 

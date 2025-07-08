@@ -1,10 +1,10 @@
-"""Demo loop to showcase surveychat functionality"""
+"""Demo loop to showcase Validata functionality"""
 import pytest
 from playwright.sync_api import Page
 import time
 
-def test_surveychat_demo_loop(page: Page):
-    """Continuous demo of surveychat app features"""
+def test_Validata_demo_loop(page: Page):
+    """Continuous demo of Validata app features"""
     
     # Run demo 3 times
     for iteration in range(3):
@@ -12,7 +12,7 @@ def test_surveychat_demo_loop(page: Page):
         
         try:
             # Navigate to the app
-            print("1. Opening Surveychat application...")
+            print("1. Opening Validata application...")
             page.goto("http://frontend:3000/")
             page.wait_for_timeout(3000)
             

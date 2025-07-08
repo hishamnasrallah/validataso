@@ -3,14 +3,16 @@ import os
 import sys
 import threading
 import time
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
-from surveychat_app.db.session import get_db, init_db
-from surveychat_app.surveychat_app import fastapi_app, lifespan
 
 # Add the reflex directory to the path
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, str(Path(__file__).parent.parent.parent / "reflex"))
+
+from Validata_app.db.session import get_db, init_db
+from Validata_app.Validata_app import fastapi_app, lifespan
 
 
 logging.basicConfig(level=logging.DEBUG)
@@ -25,7 +27,7 @@ class TestDeadlockFix:
         start_time = time.time()
 
         # Import should not block
-        from surveychat_app.surveychat_app import fastapi_app
+        from Validata_app.Validata_app import fastapi_app
 
         end_time = time.time()
         import_time = end_time - start_time
@@ -39,7 +41,7 @@ class TestDeadlockFix:
         start_time = time.time()
 
         # Import should not block
-        from surveychat_app.main import api
+        from Validata_app.main import api
 
         end_time = time.time()
         import_time = end_time - start_time
@@ -86,8 +88,8 @@ class TestDeadlockFix:
     @pytest.mark.asyncio
     async def test_lifespan_background_initialization(self):
         """Test that lifespan initializes database in background"""
-        with patch("surveychat_app.surveychat_app.initialize_openai_client") as mock_init:
-            with patch("surveychat_app.surveychat_app.logger") as mock_logger:
+        with patch("Validata_app.Validata_app.initialize_openai_client") as mock_init:
+            with patch("Validata_app.Validata_app.logger") as mock_logger:
                 # Create mock app
                 mock_app = Mock()
 
@@ -137,7 +139,7 @@ class TestDeadlockFix:
 
     def test_database_session_timeout_protection(self):
         """Test that database session doesn't block indefinitely"""
-        with patch("surveychat_app.db.session.SessionLocal") as mock_session:
+        with patch("Validata_app.db.session.SessionLocal") as mock_session:
             # Simulate slow database
             mock_session.side_effect = lambda: time.sleep(5)
 
@@ -172,7 +174,7 @@ class TestAuthenticationStartup:
         for env_vars in test_cases:
             with patch.dict(os.environ, env_vars):
                 # Should not crash on import
-                from surveychat_app.state import AppState
+                from Validata_app.state import AppState
 
                 state = AppState()
 
@@ -183,14 +185,14 @@ class TestAuthenticationStartup:
 
     def test_openai_client_initialization_safe(self):
         """Test OpenAI client initialization doesn't block startup"""
-        with patch("surveychat_app.surveychat_app.OpenAI") as mock_openai:
+        with patch("Validata_app.Validata_app.initialize_openai_client") as mock_init:
             # Simulate slow OpenAI initialization
-            mock_openai.side_effect = lambda **kwargs: time.sleep(1)
+            mock_init.side_effect = lambda: time.sleep(1)
 
             start_time = time.time()
 
             # Import should still be fast due to background initialization
-            from surveychat_app.surveychat_app import fastapi_app
+            from Validata_app.Validata_app import fastapi_app
 
             end_time = time.time()
             import_time = end_time - start_time
@@ -202,7 +204,7 @@ class TestAuthenticationStartup:
     def test_database_retry_logic(self):
         """Test database retry logic doesn't cause infinite loops"""
         # Reset the global initialization flag to force re-initialization
-        import surveychat_app.db.session as session_module
+        import Validata_app.db.session as session_module
 
         original_initialized = session_module._db_initialized
         original_lock = session_module._db_init_lock
@@ -210,8 +212,8 @@ class TestAuthenticationStartup:
         session_module._db_init_lock = False
 
         try:
-            with patch("surveychat_app.db.session.engine.connect") as mock_connect:
-                with patch("surveychat_app.db.session.logger") as mock_logger:
+            with patch("Validata_app.db.session.engine.connect") as mock_connect:
+                with patch("Validata_app.db.session.logger") as mock_logger:
                     # Simulate database connection failures
                     mock_connect.side_effect = Exception("Connection failed")
 
@@ -239,7 +241,7 @@ class TestAuthenticationStartup:
 class TestAuthenticationAPI:
     """Test authentication API functionality"""
 
-    @patch("surveychat_app.services.user_service.get_user_by_email")
+    @patch("Validata_app.services.user_service.get_user_by_email")
     def test_auth_router_inclusion(self, mock_get_user):
         """Test that authentication router is properly included"""
         from fastapi.testclient import TestClient
@@ -312,7 +314,7 @@ class TestEnvironmentIsolation:
         os.environ["TESTING"] = "test_value"
 
         # Import should work with any environment
-        from surveychat_app.state import AppState
+        from Validata_app.state import AppState
 
         state = AppState()
 
@@ -326,7 +328,7 @@ class TestEnvironmentIsolation:
 
     def test_multiple_state_instances(self):
         """Test multiple AppState instances don't interfere"""
-        from surveychat_app.state import AppState
+        from Validata_app.state import AppState
 
         # Create multiple instances with different settings
         with patch.dict(os.environ, {"FRONTEND_ONLY": "true"}):
@@ -353,7 +355,7 @@ class TestSecurityValidation:
     def test_token_creation_validation(self):
         """Test token creation works properly"""
         try:
-            from surveychat_app.core.security import create_access_token, create_refresh_token
+            from Validata_app.core.security import create_access_token, create_refresh_token
 
             # Should be able to create tokens
             access_token = create_access_token({"sub": "test@example.com"})

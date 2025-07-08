@@ -6,12 +6,12 @@ from unittest.mock import Mock, patch
 from reflex.testing import AppHarness
 
 # Import the component we're testing
-from surveychat_app.components.design_system.chat import (
+from Validata_app.components.design_system.chat import (
     Chat,
     get_chat_message,
 )
-from surveychat_app.models.chat_message import ChatMessage
-from surveychat_app.state.chat_state import ChatState
+from Validata_app.models.chat_message import ChatMessage
+from Validata_app.state.chat_state import ChatState
 
 
 class TestChatComponent:

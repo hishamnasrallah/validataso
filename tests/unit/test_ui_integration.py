@@ -20,14 +20,14 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'reflex'))
 
 # Import components and pages
-from surveychat_app.components.design_system.button import Button
-from surveychat_app.components.design_system.input import Input
-from surveychat_app.components.design_system.badge import Badge
-from surveychat_app.components.design_system.avatar import Avatar
-from surveychat_app.components.design_system.alert import Alert
-from surveychat_app.components.design_system.loading import Loading
-from surveychat_app.pages.responses import responses
-from surveychat_app.state import AppState
+from Validata_app.components.design_system.button import Button
+from Validata_app.components.design_system.input import Input
+from Validata_app.components.design_system.badge import Badge
+from Validata_app.components.design_system.avatar import Avatar
+from Validata_app.components.design_system.alert import Alert
+from Validata_app.components.design_system.loading import Loading
+from Validata_app.pages.responses import responses
+from Validata_app.state import AppState
 
 class MockResponse:
     def __init__(self, data):
@@ -88,7 +88,7 @@ class TestUIComponentRendering:
 class TestUIPageRendering:
     """Test that all pages can be rendered without Reflex errors."""
     
-    @patch('surveychat_app.pages.responses.ResponsesState')
+    @patch('Validata_app.pages.responses.ResponsesState')
     def test_responses_page_renders(self, mock_responses_state):
         """Test responses page renders without Var iteration errors."""
         # Mock the state to avoid Var iteration issues
@@ -154,7 +154,7 @@ class TestVarUsageValidation:
         
         # Check key files for Var iteration issues
         files_to_check = [
-            'reflex/surveychat_app/pages/responses.py',
+            'reflex/Validata_app/pages/responses.py',
         ]
         
         for file_path in files_to_check:

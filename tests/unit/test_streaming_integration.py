@@ -1,7 +1,7 @@
 import pytest
 import json
 from unittest.mock import patch, Mock
-from surveychat_app.state import AppState
+from Validata_app.state import AppState
 
 
 def test_streaming_and_question_generation_integration():

@@ -1,7 +1,7 @@
 import logging
 
 import pytest
-from surveychat_app.state import AppState
+from Validata_app.state import AppState
 
 logger = logging.getLogger(__name__)
 

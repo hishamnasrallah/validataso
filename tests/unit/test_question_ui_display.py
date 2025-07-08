@@ -1,6 +1,6 @@
 import pytest
-from surveychat_app.models import ChatMessage, SurveyQuestion
-from surveychat_app.state import AppState
+from Validata_app.models import ChatMessage, SurveyQuestion
+from Validata_app.state import AppState
 
 
 @pytest.fixture

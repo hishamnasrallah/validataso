@@ -1,7 +1,7 @@
 import pytest
 import json
 from unittest.mock import Mock, patch, MagicMock
-from surveychat_app.state import AppState
+from Validata_app.state import AppState
 import logging
 
 logger = logging.getLogger(__name__)
@@ -89,7 +89,7 @@ class TestOllamaIntegration:
         """Create a fresh AppState instance for each test"""
         return AppState()
     
-    @patch('surveychat_app.api.chat.call_ollama_directly')
+    @patch('Validata_app.api.chat.call_ollama_directly')
     def test_call_ollama_success(self, mock_ollama_call, app_state):
         """Test 147: Successful Ollama API call"""
         expected_response = "This is a response from Ollama"
@@ -104,7 +104,7 @@ class TestOllamaIntegration:
         mock_ollama_call.assert_called_once_with("Test message", "deepseek-r1:latest")
         logger.info("✅ Test 147 passed")
     
-    @patch('surveychat_app.api.chat.call_ollama_directly')
+    @patch('Validata_app.api.chat.call_ollama_directly')
     def test_call_ollama_fallback_model(self, mock_ollama_call, app_state):
         """Test 148: Ollama call with fallback model"""
         expected_response = "Response with fallback model"
@@ -113,7 +113,7 @@ class TestOllamaIntegration:
         app_state.current_ai_provider = "ollama"
         app_state.current_model = ""  # Empty model triggers fallback to settings
         
-        with patch('surveychat_app.state.settings') as mock_settings:
+        with patch('Validata_app.state.settings') as mock_settings:
             mock_settings.OLLAMA_MODEL = "fallback-model:latest"
             result = app_state._call_ollama("Test message")
         
@@ -121,7 +121,7 @@ class TestOllamaIntegration:
         mock_ollama_call.assert_called_once_with("Test message", "fallback-model:latest")
         logger.info("✅ Test 148 passed")
     
-    @patch('surveychat_app.api.chat.call_ollama_directly')
+    @patch('Validata_app.api.chat.call_ollama_directly')
     def test_call_ollama_connection_error(self, mock_ollama_call, app_state):
         """Test 149: Ollama connection error"""
         mock_ollama_call.side_effect = Exception("Connection refused")
@@ -135,7 +135,7 @@ class TestOllamaIntegration:
         assert "Connection refused" in str(exc_info.value)
         logger.info("✅ Test 149 passed")
     
-    @patch('surveychat_app.api.chat.call_ollama_directly')
+    @patch('Validata_app.api.chat.call_ollama_directly')
     def test_call_ollama_empty_response(self, mock_ollama_call, app_state):
         """Test 150: Ollama empty response"""
         mock_ollama_call.return_value = ""
@@ -454,10 +454,10 @@ class TestAIServiceRouting:
         assert "Unknown AI provider: unknown-provider" in str(exc_info.value)
         logger.info("✅ Test 163 passed")
     
-    @patch('surveychat_app.state.AppState._call_ollama')
-    @patch('surveychat_app.state.AppState._call_openai')
-    @patch('surveychat_app.state.AppState._call_anthropic')
-    @patch('surveychat_app.state.AppState._call_custom_api')
+    @patch('Validata_app.state.AppState._call_ollama')
+    @patch('Validata_app.state.AppState._call_openai')
+    @patch('Validata_app.state.AppState._call_anthropic')
+    @patch('Validata_app.state.AppState._call_custom_api')
     def test_call_ai_service_routing(self, mock_custom, mock_anthropic, mock_openai, mock_ollama, app_state):
         """Test 164: AI service routing to correct provider"""
         mock_ollama.return_value = "Ollama response"
@@ -493,7 +493,7 @@ class TestAIServiceRouting:
         
         logger.info("✅ Test 164 passed")
     
-    @patch('surveychat_app.state.AppState._call_ollama')
+    @patch('Validata_app.state.AppState._call_ollama')
     def test_call_ai_service_provider_error_propagation(self, mock_ollama, app_state):
         """Test 165: Error propagation from provider methods"""
         mock_ollama.side_effect = Exception("Ollama is not running")
@@ -527,7 +527,7 @@ class TestModelValidation:
         
         # Test very long message
         long_message = "x" * 100000  # 100k characters
-        with patch('surveychat_app.state.AppState._call_ollama') as mock_call:
+        with patch('Validata_app.state.AppState._call_ollama') as mock_call:
             mock_call.return_value = "Response"
             app_state.current_ai_provider = "ollama"
             
@@ -540,7 +540,7 @@ class TestModelValidation:
     def test_validate_message_content(self, app_state):
         """Test 167: Message content validation"""
         # Test empty message
-        with patch('surveychat_app.state.AppState._call_ollama') as mock_call:
+        with patch('Validata_app.state.AppState._call_ollama') as mock_call:
             mock_call.return_value = "Response to empty"
             app_state.current_ai_provider = "ollama"
             
@@ -549,7 +549,7 @@ class TestModelValidation:
         
         # Test special characters
         special_message = "Test with special chars: !@#$%^&*()[]{}|;:'\",.<>?/~`"
-        with patch('surveychat_app.state.AppState._call_ollama') as mock_call:
+        with patch('Validata_app.state.AppState._call_ollama') as mock_call:
             mock_call.return_value = "Response to special"
             app_state.current_ai_provider = "ollama"
             

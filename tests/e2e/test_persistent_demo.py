@@ -3,22 +3,22 @@ import pytest
 from playwright.sync_api import Page
 import time
 
-def test_surveychat_persistent_loop(page: Page):
+def test_Validata_persistent_loop(page: Page):
     """Persistent demo that runs continuously for VNC observation"""
     
-    print("\n=== Surveychat Persistent Demo ===")
+    print("\n=== Validata Persistent Demo ===")
     print("Connect to VNC at vnc://localhost:5900 (password: password)")
     print("This demo will run continuously until you stop it (Ctrl+C)")
     print("Waiting 10 seconds for VNC connection...\n")
     page.wait_for_timeout(10000)
     
     # Navigate to the app once
-    print("Opening Surveychat application...")
+    print("Opening Validata application...")
     max_retries = 5
     for i in range(max_retries):
         try:
             page.goto("http://frontend:3000/", wait_until="networkidle", timeout=30000)
-            print("✓ Successfully loaded Surveychat!")
+            print("✓ Successfully loaded Validata!")
             break
         except Exception as e:
             if i < max_retries - 1:
@@ -140,8 +140,8 @@ def test_surveychat_persistent_loop(page: Page):
             
         except KeyboardInterrupt:
             print("\n\nDemo interrupted by user.")
-            print("Final screenshot: surveychat_final_state.png")
-            page.screenshot(path="surveychat_final_state.png")
+            print("Final screenshot: Validata_final_state.png")
+            page.screenshot(path="Validata_final_state.png")
             break
         except Exception as e:
             print(f"Error in iteration {iteration}: {str(e)}")
@@ -149,4 +149,4 @@ def test_surveychat_persistent_loop(page: Page):
             page.wait_for_timeout(3000)
     
     print("\n=== Demo Session Ended ===")
-    print("Thank you for using the Surveychat VNC demo!") 
+    print("Thank you for using the Validata VNC demo!") 

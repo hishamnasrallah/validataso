@@ -1,10 +1,10 @@
-# Surveychat Testing Pipeline Makefile
+# Validata Testing Pipeline Makefile
 
 .PHONY: help test-all test-unit test-property test-integration test-e2e test-report test-clean test-comprehensive test-comprehensive-ui test-comprehensive-api test-comprehensive-properties test-list-suites
 
 # Default target
 help:
-	@echo "Surveychat Testing Pipeline"
+	@echo "Validata Testing Pipeline"
 	@echo "=========================="
 	@echo ""
 	@echo "Available commands:"
@@ -61,7 +61,7 @@ test-unit-local:
 test-unit-xml:
 	@echo "🧪 Running unit tests with XML reports..."
 	@mkdir -p test-results
-	@python -m pytest reflex/ tests/unit/ -v --tb=short --maxfail=50 -m 'not (e2e or playwright)' --junit-xml=test-results/unit-results.xml --cov=reflex/surveychat_app --cov-report=xml:test-results/unit-coverage.xml || echo "Unit tests completed with issues"
+	@python -m pytest reflex/ tests/unit/ -v --tb=short --maxfail=50 -m 'not (e2e or playwright)' --junit-xml=test-results/unit-results.xml --cov=reflex/Validata_app --cov-report=xml:test-results/unit-coverage.xml || echo "Unit tests completed with issues"
 
 test-unit-all:
 	@echo "🧪 Running all tests including integration tests..."

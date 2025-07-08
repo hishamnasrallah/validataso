@@ -5,8 +5,8 @@ import time
 
 @pytest.mark.playwright
 @pytest.mark.e2e
-class Testsurveychat:
-    """End-to-end tests for surveychat application using sync API"""
+class TestValidata:
+    """End-to-end tests for Validata application using sync API"""
 
     @pytest.fixture(autouse=True)
     def setup(self, page: Page):
@@ -24,7 +24,7 @@ class Testsurveychat:
         # Check page title
         title = page.title()
         print(f"📄 Page title: {title}")
-        assert "Streamlit" in title or "surveychat" in title
+        assert "Streamlit" in title or "Validata" in title
 
         # Take screenshot
         page.screenshot(path="/app/screenshots/page_load.png")

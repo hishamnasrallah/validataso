@@ -37,7 +37,7 @@ class TestStreamingFunctionality:
                     
             def end_streaming(self):
                 if self.streaming_active:
-                    from surveychat_app.state import ChatMessage
+                    from Validata_app.state import ChatMessage
                     final_message = ChatMessage(
                         role="assistant",
                         content=self.current_stream_content,
@@ -301,7 +301,7 @@ class TestQuestionApprovalWorkflow:
                 for question_data in self.pending_questions_batch[:]:
                     try:
                         # Simulate adding to survey
-                        from surveychat_app.models.question import Question
+                        from Validata_app.models.question import Question
                         new_question = Question(
                             id=question_data.get("id", ""),
                             question_text=question_data.get("question_text", ""),
@@ -595,7 +595,7 @@ class TestIntegrationWorkflow:
                     self.status_message = f"Generated {len(mock_questions)} questions for approval"
                 else:
                     # Regular chat response
-                    from surveychat_app.state import ChatMessage
+                    from Validata_app.state import ChatMessage
                     message = ChatMessage(
                         role="assistant",
                         content=ai_response,

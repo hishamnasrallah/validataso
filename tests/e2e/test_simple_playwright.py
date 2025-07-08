@@ -30,7 +30,7 @@ def test_frontend_loads(page: Page):
     
     # Check that we have some content
     assert page.title() is not None
-    assert "surveychat" in page.title().lower()
+    assert "Validata" in page.title().lower()
     
     # Look for common elements that should be present
     body_text = page.locator("body").text_content()
@@ -46,7 +46,7 @@ def test_survey_page_accessible(page: Page):
     page.goto(frontend_url, wait_until="domcontentloaded")
     
     # Check title
-    assert "surveychat" in page.title().lower()
+    assert "Validata" in page.title().lower()
     
     # Check for survey-related content on the main page
     page_text = page.locator("body").text_content().lower()

@@ -2,16 +2,16 @@ import pytest
 from playwright.async_api import Page, expect
 
 @pytest.mark.asyncio
-async def test_surveychat_ui(page: Page):
-    """Test the surveychat application UI with Playwright"""
+async def test_Validata_ui(page: Page):
+    """Test the Validata application UI with Playwright"""
 
     await page.goto("https://localhost:8000", wait_until="networkidle", timeout=30000)
 
-    await expect(page).to_have_title("surveychat")
+    await expect(page).to_have_title("Validata")
 
     # Check for main elements
     title_element = page.locator("h1")
-    await expect(title_element).to_contain_text("surveychat")
+    await expect(title_element).to_contain_text("Validata")
 
     auth_form = page.locator("form")
     await expect(auth_form).to_be_visible()
@@ -36,4 +36,4 @@ async def test_surveychat_ui(page: Page):
     # await expect(welcome_message).to_be_visible()
 
     # Take a screenshot for debugging
-    await page.screenshot(path="surveychat_after_login.png") 
+    await page.screenshot(path="Validata_after_login.png") 

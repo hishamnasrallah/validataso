@@ -31,7 +31,7 @@ except ImportError:
         DISK = "disk"
 
 
-app_name = str(os.getenv("REFLEX_APP_NAME", "surveychat_app"))
+app_name = str(os.getenv("REFLEX_APP_NAME", "Validata_app"))
 app_module_import = None
 loglevel = LogLevel.DEBUG
 frontend_port = int(os.getenv("REFLEX_FRONTEND_PORT", 3000))
@@ -41,7 +41,7 @@ api_url = str(os.getenv("REFLEX_API_URL", "https://localhost:8000/"))
 deploy_url = str(os.getenv("REFLEX_DEPLOY_URL", "https://localhost:8000/"))
 backend_host = str(os.getenv("REFLEX_BACKEND_HOST", "0.0.0.0"))
 db_url = str(
-    os.getenv("DATABASE_URL", "postgresql+psycopg2://postgres:password@db:5432/surveychat")
+    os.getenv("DATABASE_URL", "postgresql+psycopg2://postgres:password@db:5432/Validata")
 )
 
 # The async database url used by rx.Model.

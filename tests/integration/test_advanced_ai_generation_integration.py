@@ -3,8 +3,8 @@ from unittest.mock import Mock, patch
 
 import pytest
 import requests
-from surveychat_app.models import SurveyQuestion
-from surveychat_app.state import AppState
+from Validata_app.models import SurveyQuestion
+from Validata_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +17,7 @@ class TestAdvancedAIGenerationIntegration:
         """Create AppState instance for testing."""
         return AppState()
 
-    @patch("surveychat_app.state.requests.post")
+    @patch("Validata_app.state.requests.post")
     def test_003_create_survey_meta_prompt_success(self, mock_post, app_state):
         """Test 003: Create survey meta prompt successfully"""
         # Mock successful API response
@@ -41,7 +41,7 @@ class TestAdvancedAIGenerationIntegration:
         assert len(app_state.status_updates) > 0
         logger.info("✅ Test 003 passed")
 
-    @patch("surveychat_app.state.requests.post")
+    @patch("Validata_app.state.requests.post")
     def test_004_create_survey_meta_prompt_failure(self, mock_post, app_state):
         """Test 004: Handle meta prompt creation failure"""
         # Mock failed API response
@@ -62,7 +62,7 @@ class TestAdvancedAIGenerationIntegration:
         assert any("failed" in update.lower() for update in app_state.status_updates)
         logger.info("✅ Test 004 passed")
 
-    @patch("surveychat_app.api.chat.call_ollama_directly")
+    @patch("Validata_app.api.chat.call_ollama_directly")
     def test_014_generate_with_strategy_success(
         self, mock_call_ollama, app_state, mock_ai_response_valid
     ):
@@ -90,7 +90,7 @@ class TestAdvancedAIGenerationIntegration:
                 logger.error(f"Mock call args: {mock_call_ollama.call_args}")
             raise
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_015_generate_with_strategy_empty_response(self, mock_call_ai_service, app_state):
         """Test 015: Handle empty response from AI service"""
         mock_call_ai_service.return_value = ""
@@ -100,7 +100,7 @@ class TestAdvancedAIGenerationIntegration:
 
         logger.info("✅ Test 015 passed")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_016_generate_with_strategy_invalid_json(self, mock_call_ai_service, app_state):
         """Test 016: Handle invalid JSON response from AI"""
         mock_call_ai_service.return_value = "This is not json"
@@ -300,7 +300,7 @@ class TestAdvancedAIGenerationIntegration:
 
         logger.info("✅ Test 050 passed")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_generate_questions_ai_failure(self, mock_call_ai_service, app_state: AppState):
         """Test 051: Generate questions when AI fails"""
         mock_call_ai_service.side_effect = Exception("AI service unavailable")
@@ -313,7 +313,7 @@ class TestAdvancedAIGenerationIntegration:
         assert all(isinstance(q, SurveyQuestion) for q in questions)
         logger.info("✅ Test 051 passed")
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_generate_questions_invalid_response(self, mock_call_ai_service, app_state: AppState):
         """Test 052: Generate questions with invalid AI response"""
         mock_call_ai_service.return_value = "Invalid response format"

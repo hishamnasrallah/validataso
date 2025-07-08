@@ -3,9 +3,9 @@ from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
-from surveychat_app.api.router import api_router
-from surveychat_app.models import Survey, SurveyQuestion
-from surveychat_app.state import AppState
+from Validata_app.api.router import api_router
+from Validata_app.models import Survey, SurveyQuestion
+from Validata_app.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -170,7 +170,7 @@ class TestAIIntegration:
         """Create fresh AppState for each test"""
         return AppState()
 
-    @patch("surveychat_app.state.AppState.call_ai_service")
+    @patch("Validata_app.state.AppState.call_ai_service")
     def test_ai_survey_generation_api(self, mock_ai_service, app_state):
         """Test 605: AI survey generation should work without debug mode"""
         # Mock AI service response

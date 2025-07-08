@@ -292,7 +292,7 @@ def test_import_context():
             # Import Reflex modules (like in the state)
             try:
                 import reflex as rx
-                from surveychat_app.state import AppState
+                from Validata_app.state import AppState
                 logger.info("✓ Imported Reflex modules")
                 
                 # Test after importing
@@ -323,7 +323,7 @@ def test_import_context():
         # Import Reflex modules (like in the state)
         try:
             import reflex as rx
-            from surveychat_app.state import AppState
+            from Validata_app.state import AppState
             logger.info("✓ Imported Reflex modules")
             
             # Test after importing

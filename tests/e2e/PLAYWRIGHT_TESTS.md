@@ -1,8 +1,8 @@
-# 🎭 Playwright Tests for SurveyChat AI
+# 🎭 Playwright Tests for Validata AI
 
 ## Overview
 
-This directory contains comprehensive Playwright tests for the SurveyChat AI platform, with a focus on **Milestone 1: AI Question Creation** features. The tests are designed to run headless by default for CI/CD but can be run in headed mode for demonstrations and debugging.
+This directory contains comprehensive Playwright tests for the Validata AI platform, with a focus on **Milestone 1: AI Question Creation** features. The tests are designed to run headless by default for CI/CD but can be run in headed mode for demonstrations and debugging.
 
 ## Test Structure
 
