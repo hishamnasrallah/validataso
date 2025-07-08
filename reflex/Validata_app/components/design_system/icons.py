@@ -49,71 +49,50 @@ class SearchIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M11.5 11.5L15 15M13 8C13 10.7614 10.7614 13 8 13C5.23858 13 3 10.7614 3 8C3 5.23858 5.23858 3 8 3C10.7614 3 13 5.23858 13 8Z", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11.5 11.5L15 15M13 8C13 10.7614 10.7614 13 8 13C5.23858 13 3 10.7614 3 8C3 5.23858 5.23858 3 8 3C10.7614 3 13 5.23858 13 8Z" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class SettingsIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M8 10.6667C9.47276 10.6667 10.6667 9.47276 10.6667 8C10.6667 6.52724 9.47276 5.33334 8 5.33334C6.52724 5.33334 5.33334 6.52724 5.33334 8C5.33334 9.47276 6.52724 10.6667 8 10.6667Z", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 10.6667C9.47276 10.6667 10.6667 9.47276 10.6667 8C10.6667 6.52724 9.47276 5.33334 8 5.33334C6.52724 5.33334 5.33334 6.52724 5.33334 8C5.33334 9.47276 6.52724 10.6667 8 10.6667Z" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class LockIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M4 7V5.33333C4 3.49238 5.49238 2 7.33333 2C9.17429 2 10.6667 3.49238 10.6667 5.33333V7M3.33333 7H11.3333C12.0697 7 12.6667 7.59695 12.6667 8.33333V12C12.6667 12.7364 12.0697 13.3333 11.3333 13.3333H3.33333C2.59695 13.3333 2 12.7364 2 12V8.33333C2 7.59695 2.59695 7 3.33333 7Z", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 7V5.33333C4 3.49238 5.49238 2 7.33333 2C9.17429 2 10.6667 3.49238 10.6667 5.33333V7M3.33333 7H11.3333C12.0697 7 12.6667 7.59695 12.6667 8.33333V12C12.6667 12.7364 12.0697 13.3333 11.3333 13.3333H3.33333C2.59695 13.3333 2 12.7364 2 12V8.33333C2 7.59695 2.59695 7 3.33333 7Z" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class EyeIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M8 11.3333C10.5773 11.3333 12.6667 9.244 12.6667 8C12.6667 6.756 10.5773 4.66667 8 4.66667C5.42267 4.66667 3.33334 6.756 3.33334 8C3.33334 9.244 5.42267 11.3333 8 11.3333Z", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 11.3333C10.5773 11.3333 12.6667 9.244 12.6667 8C12.6667 6.756 10.5773 4.66667 8 4.66667C5.42267 4.66667 3.33334 6.756 3.33334 8C3.33334 9.244 5.42267 11.3333 8 11.3333Z" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class EyeHiddenIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M2 2L14 14", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 2L14 14" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class CopyIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M4 4H12V12H4V4Z", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 4H12V12H4V4Z" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class DownloadIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M8 2V10M8 10L5 7M8 10L11 7M2 14H14", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 2V10M8 10L5 7M8 10L11 7M2 14H14" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class AlertIcon:
     @staticmethod
@@ -129,111 +108,78 @@ class InfoFillIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M8 1.33333C4.318 1.33333 1.33333 4.318 1.33333 8C1.33333 11.682 4.318 14.6667 8 14.6667C11.682 14.6667 14.6667 11.682 14.6667 8C14.6667 4.318 11.682 1.33333 8 1.33333ZM8 12C7.63181 12 7.33333 11.7015 7.33333 11.3333C7.33333 10.9651 7.63181 10.6667 8 10.6667C8.36819 10.6667 8.66667 10.9651 8.66667 11.3333C8.66667 11.7015 8.36819 12 8 12ZM8.66667 9.33333H7.33333V6.66667H8.66667V9.33333Z", fill=color)],
-            width=width, height=height, viewBox="0 0 16 16", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M8 1.33333C4.318 1.33333 1.33333 4.318 1.33333 8C1.33333 11.682 4.318 14.6667 8 14.6667C11.682 14.6667 14.6667 11.682 14.6667 8C14.6667 4.318 11.682 1.33333 8 1.33333ZM8 12C7.63181 12 7.33333 11.7015 7.33333 11.3333C7.33333 10.9651 7.63181 10.6667 8 10.6667C8.36819 10.6667 8.66667 10.9651 8.66667 11.3333C8.66667 11.7015 8.36819 12 8 12ZM8.66667 9.33333H7.33333V6.66667H8.66667V9.33333Z" fill="{color}"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class WarningFillIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M8 1.33333L15.3333 14.6667H0.666667L8 1.33333ZM8 10.6667V12M8 8V9.33333", fill=color)],
-            width=width, height=height, viewBox="0 0 16 16", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M8 1.33333L15.3333 14.6667H0.666667L8 1.33333ZM8 10.6667V12M8 8V9.33333" fill="{color}"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class TriangleErrorDefaultIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M8 3.33333L14.6667 14.6667H1.33333L8 3.33333ZM8 10.6667V12M8 8V9.33333", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 3.33333L14.6667 14.6667H1.33333L8 3.33333ZM8 10.6667V12M8 8V9.33333" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class ChevronLeftIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M10 12L6 8L10 4", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10 12L6 8L10 4" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class ChevronRightIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M6 4L10 8L6 12", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 4L10 8L6 12" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class ChevronTopIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M4 10L8 6L12 10", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 10L8 6L12 10" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class ChevronBottomIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M4 6L8 10L12 6", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6L8 10L12 6" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class MessageIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M2 2H14V14H2V2Z", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 2H14V14H2V2Z" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class RefreshIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M2 8C2 4.68629 4.68629 2 8 2C10.2091 2 12.2091 3.34315 13.0711 5.34315M14 2V5.5C14 5.77614 13.7761 6 13.5 6H10M14 8C14 11.3137 11.3137 14 8 14C5.79086 14 3.79086 12.6569 2.92893 10.6569M2 14V10.5C2 10.2239 2.22386 10 2.5 10H6", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 8C2 4.68629 4.68629 2 8 2C10.2091 2 12.2091 3.34315 13.0711 5.34315M14 2V5.5C14 5.77614 13.7761 6 13.5 6H10M14 8C14 11.3137 11.3137 14 8 14C5.79086 14 3.79086 12.6569 2.92893 10.6569M2 14V10.5C2 10.2239 2.22386 10 2.5 10H6" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class PublishIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M8 12V4M8 4L4 8M8 4L12 8", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 12V4M8 4L4 8M8 4L12 8" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class LinkIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M7 9L9 7M6 6L4.5 7.5C3.67157 8.32843 3.67157 9.67157 4.5 10.5C5.32843 11.3284 6.67157 11.3284 7.5 10.5L9 9M10 10L11.5 8.5C12.3284 7.67157 12.3284 6.32843 11.5 5.5C10.6716 4.67157 9.32843 4.67157 8.5 5.5L7 7", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 9L9 7M6 6L4.5 7.5C3.67157 8.32843 3.67157 9.67157 4.5 10.5C5.32843 11.3284 6.67157 11.3284 7.5 10.5L9 9M10 10L11.5 8.5C12.3284 7.67157 12.3284 6.32843 11.5 5.5C10.6716 4.67157 9.32843 4.67157 8.5 5.5L7 7" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class Link2Icon:
     @staticmethod
@@ -261,131 +207,92 @@ class File2Icon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M14 2H6L4 4V14H12L14 12V2Z", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14 2H6L4 4V14H12L14 12V2Z" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class File3Icon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M12 2H6L4 4V14H12L14 12V4L12 2Z", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2H6L4 4V14H12L14 12V4L12 2Z" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class ChartIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M3 13V9M7 13V5M11 13V7M15 13V3", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 13V9M7 13V5M11 13V7M15 13V3" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class BookIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M2 2H14V14H2V2Z", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 2H14V14H2V2Z" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class CloudIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M5 13H11C12.1046 13 13 12.1046 13 11C13 9.89543 12.1046 9 11 9H5C3.89543 9 3 9.89543 3 11C3 12.1046 3.89543 13 5 13Z", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 13H11C12.1046 13 13 12.1046 13 11C13 9.89543 12.1046 9 11 9H5C3.89543 9 3 9.89543 3 11C3 12.1046 3.89543 13 5 13Z" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class CloudOffIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M5 13H11C12.1046 13 13 12.1046 13 11C13 9.89543 12.1046 9 11 9H5C3.89543 9 3 9.89543 3 11C3 12.1046 3.89543 13 5 13ZM2 2L14 14", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 13H11C12.1046 13 13 12.1046 13 11C13 9.89543 12.1046 9 11 9H5C3.89543 9 3 9.89543 3 11C3 12.1046 3.89543 13 5 13ZM2 2L14 14" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class WorldIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2Z", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2Z" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class GoogleIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2Z", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2Z" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class HelpIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2Z", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2Z" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class LogoutIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2Z", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2Z" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class UserAddIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2Z", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2Z" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class UsersIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2Z", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2Z" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class PlansIcon:
     @staticmethod
     @log_call
     def create(color: str = "black", width: Any = 16, height: Any = 16, **props):
-        return rx.html(
-            'svg',
-            [rx.html('path', d="M8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2Z", stroke=color, stroke_width="1.33333", stroke_linecap="round", stroke_linejoin="round")],
-            width=width, height=height, viewBox="0 0 16 16", fill="none", xmlns="http://www.w3.org/2000/svg", **props
-        )
+        svg_html = f'<svg width="{width}" height="{height}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2Z" stroke="{color}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        return rx.box(dangerously_set_inner_html=svg_html, **props)
 
 class UpgradeIcon:
     @staticmethod
