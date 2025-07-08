@@ -4,7 +4,7 @@ import uuid
 from unittest.mock import patch
 
 import pytest
-from Validata_app.state import AppState
+from Validata_app.state.app_state import AppState
 
 logger = logging.getLogger(__name__)
 

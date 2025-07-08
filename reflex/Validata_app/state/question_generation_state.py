@@ -550,8 +550,8 @@ Make sure your response includes a valid JSON array that I can parse."""
         logger.info(msg)
 
     @rx.event
-    def add_question_click_handler(self):
-        """Wrapper for add_question that takes no arguments - for Button on_click handlers."""
+    def add_question_click_handler(self, _):
+        """Wrapper for add_question that accepts event data but doesn't use it - for Button on_click handlers."""
         self.add_question()
 
     @rx.event

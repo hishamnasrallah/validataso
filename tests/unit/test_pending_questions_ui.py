@@ -1,8 +1,8 @@
 import json
 
 import pytest
-from Validata_app.models import SurveyQuestion
-from Validata_app.state import AppState
+from Validata_app.models.survey_question import SurveyQuestion
+from Validata_app.state.app_state import AppState
 
 
 def test_pending_questions_approval_workflow():

@@ -41,6 +41,7 @@ class TestAppDesignSystemIntegration:
              patch('Validata_app.components.survey_builder.rx.foreach') as mock_foreach:
             mock_state.set_survey_tab = valid_event_handler
             mock_state.add_question = valid_event_handler
+            mock_state.add_question_click_handler = valid_event_handler
             mock_state.update_question = valid_event_handler
             mock_state.delete_question = valid_event_handler
             mock_state.save_current_survey = valid_event_handler

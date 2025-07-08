@@ -67,7 +67,7 @@ class SurveyQuestion(rx.Model, table=True):
     )
     
     def __init__(self, **kwargs):
-        """Custom initialization to handle string IDs for testing."""
+        """Custom initialization to handle string IDs and conditions validation for testing."""
         # Handle string IDs for testing
         if 'id' in kwargs and isinstance(kwargs['id'], str):
             # For tests, we keep the string ID as a special case
@@ -75,6 +75,10 @@ class SurveyQuestion(rx.Model, table=True):
             self._test_id = kwargs['id']
             # Remove it from kwargs so it doesn't cause UUID conversion issues
             kwargs.pop('id')
+        
+        # Handle None conditions by converting to empty list
+        if 'conditions' in kwargs and kwargs['conditions'] is None:
+            kwargs['conditions'] = []
         
         super().__init__(**kwargs)
     

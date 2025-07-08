@@ -71,7 +71,18 @@ def Button(
         button_content.append(right_icon)
     
     # Map size to valid Reflex button sizes
-    size_value = size.value if hasattr(size, 'value') else size
+    if isinstance(size, str):
+        # Handle legacy string values from tests
+        legacy_size_mapping = {
+            "small": ButtonSize.SM.value,
+            "medium": ButtonSize.MD.value,
+            "large": ButtonSize.XL.value,
+            "extra-small": ButtonSize.XS.value,
+            "extra-large": ButtonSize.XL.value,
+        }
+        size_value = legacy_size_mapping.get(size, size)
+    else:
+        size_value = size.value if hasattr(size, 'value') else size
     
     # Handle variant mapping for both static and reactive variants
     if hasattr(variant, '_var_type'):
@@ -110,7 +121,6 @@ def Button(
             css_classes.append(f"btn-{size_value}")
         
         # Also add raw value class for test compatibility
-        size_value = size.value if hasattr(size, 'value') else str(size)
         raw_size_class = f"btn-{size_value}"
         if raw_size_class not in css_classes:
             css_classes.append(raw_size_class)

@@ -500,8 +500,8 @@ class TestGoogleOAuth:
             "GOOGLE_CLIENT_ID": "test_client_id",
             "GOOGLE_CLIENT_SECRET": "test_client_secret"
         }):
-            with patch('Validata_app.state.webbrowser') as mock_browser:
-                with patch('Validata_app.state.generate_token') as mock_token:
+            with patch('Validata_app.state.app_state.webbrowser') as mock_browser:
+                with patch('Validata_app.state.app_state.generate_token') as mock_token:
                     mock_token.return_value = "oauth_state_token"
                     
                     # Execute
@@ -541,28 +541,44 @@ class TestGoogleOAuth:
             "GOOGLE_CLIENT_ID": "test_client_id",
             "GOOGLE_CLIENT_SECRET": "test_client_secret"
         }):
-            # Setup OAuth state
-            app_state.oauth_in_progress = True
-            app_state.oauth_state = "test_state"
-            
-            # Mock user info and tokens
-            user_info = {
-                "email": "test@example.com",
-                "name": "Test User",
-                "sub": "google_user_id"
-            }
-            google_tokens = {
-                "access_token": "google_access_token",
-                "refresh_token": "google_refresh_token"
-            }
-            
-            # Execute - call the actual method
-            app_state.complete_google_login(user_info, google_tokens)
-            
-            # Verify OAuth completion
-            assert app_state.is_authenticated == True
-            assert app_state.user_email == "test@example.com"
-            assert app_state.oauth_in_progress == False
+            # Mock database and service dependencies
+            with patch('Validata_app.db.session.get_db') as mock_get_db:
+                with patch('Validata_app.services.user_service.get_or_create_oauth_user') as mock_get_user:
+                    with patch('Validata_app.core.security.create_access_token') as mock_access_token:
+                        with patch('Validata_app.core.security.create_refresh_token') as mock_refresh_token:
+                            # Setup mocks
+                            mock_db = Mock()
+                            mock_get_db.return_value = iter([mock_db])
+                            
+                            mock_user = Mock()
+                            mock_user.email = "test@example.com"
+                            mock_get_user.return_value = mock_user
+                            
+                            mock_access_token.return_value = "test_access_token"
+                            mock_refresh_token.return_value = "test_refresh_token"
+                            
+                            # Setup OAuth state
+                            app_state.oauth_in_progress = True
+                            app_state.oauth_state = "test_state"
+                            
+                            # Mock user info and tokens
+                            user_info = {
+                                "email": "test@example.com",
+                                "name": "Test User",
+                                "sub": "google_user_id"
+                            }
+                            google_tokens = {
+                                "access_token": "google_access_token",
+                                "refresh_token": "google_refresh_token"
+                            }
+                            
+                            # Execute - call the actual method
+                            app_state.complete_google_login(user_info, google_tokens)
+                            
+                            # Verify OAuth completion
+                            assert app_state.is_authenticated == True
+                            assert app_state.user_email == "test@example.com"
+                            assert app_state.oauth_in_progress == False
 
 
 class TestEnvironmentHandling:
@@ -600,7 +616,7 @@ class TestEnvironmentHandling:
     def test_testing_mode_overrides_frontend_only(self, app_state):
         """Test that FORCE_HTTP_REQUESTS=true forces HTTP requests in testing mode"""
         with patch.dict(os.environ, {"TESTING": "true", "FORCE_HTTP_REQUESTS": "true"}):
-            with patch('Validata_app.state.requests') as mock_requests:
+            with patch('Validata_app.state.app_state.requests') as mock_requests:
                 # Setup mock response
                 mock_response = Mock()
                 mock_response.status_code = 200

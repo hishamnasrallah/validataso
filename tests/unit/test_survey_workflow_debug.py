@@ -1,8 +1,8 @@
 import os
 import sys
 
-from Validata_app.state import AppState
-from Validata_app.models import SurveyQuestion
+from Validata_app.state.app_state import AppState
+from Validata_app.models.survey_question import SurveyQuestion
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 

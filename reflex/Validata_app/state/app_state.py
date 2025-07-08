@@ -233,6 +233,10 @@ class AppState(_StateBase):
     signin_form_valid: bool = False
     signup_email_error: str = ""
     resend_cooldown_active: bool = False
+    
+    # --- Add missing state variables for authentication design system tests ---
+    google_oauth_enabled: bool = False
+    workspace_continue_enabled: bool = False
 
     # --- Add/alias more missing methods for tests ---
     def update_question_text(self, index: int, text: str):
@@ -955,7 +959,7 @@ We appreciate your time and participation.
 
         if not email or not password or not email.strip() or not password.strip():
             self.auth_error = "Email and password are required"
-            return
+            return False
 
         self.log_debug(f"Login method called with form_data: {form_data}")
         self.log_debug(f"Extracted email: {email}, password length: {len(password)}")
@@ -999,18 +1003,18 @@ We appreciate your time and participation.
                         self.user_email = email
                         self.auth_error = ""
                         self.log_debug("Direct login successful")
-                        return
+                        return True
                     else:
                         self.auth_error = "Invalid credentials"
                         self.log_warning("Direct login failed: Invalid credentials")
-                        return
+                        return False
                 finally:
                     db.close()
 
             except Exception as e:
                 self.auth_error = f"Login failed: {str(e)}"
                 self.log_error(f"Direct login failed: {e}")
-                return
+                return False
 
         else:
             try:
@@ -1028,7 +1032,7 @@ We appreciate your time and participation.
                     if not access_token or not refresh_token:
                         self.auth_error = "Login failed: Missing required tokens in response"
                         self.log_error("HTTP login failed: Missing tokens")
-                        return
+                        return False
 
                     self.is_authenticated = True
                     self.access_token = access_token
@@ -1036,7 +1040,7 @@ We appreciate your time and participation.
                     self.user_email = email
                     self.auth_error = ""
                     self.log_debug("HTTP login successful")
-                    return
+                    return True
                 else:
                     response.raise_for_status()
 
@@ -1045,11 +1049,11 @@ We appreciate your time and participation.
                 if "HTTPError" in str(type(e)) or "HTTPError" in str(e):
                     self.auth_error = f"Login failed: {str(e)}"
                     self.log_error(f"HTTP login failed: {e}")
-                    return
+                    return False
                 else:
                     self.auth_error = f"Login failed: {e}"
                     self.log_error(f"HTTP login failed: {e}")
-                    return
+                    return False
 
     def register(self, form_data: dict):
         """Handle new user registration."""
@@ -4117,33 +4121,45 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
         """Set signup password"""
         self.signup_password = password
     
+    @rx.event
     def submit_signin_form(self):
         """Submit signin form"""
         self.signin_loading = True
-        # Simulate signin process
-        if self.signin_email and self.signin_password:
+        # Simulate signin process - use string comparison instead of boolean conversion
+        email_value = getattr(self.signin_email, '_var_value', str(self.signin_email)) if hasattr(self.signin_email, '_var_value') else str(self.signin_email)
+        password_value = getattr(self.signin_password, '_var_value', str(self.signin_password)) if hasattr(self.signin_password, '_var_value') else str(self.signin_password)
+        
+        if email_value and password_value:
             self.is_authenticated = True
             self.signin_error_message = ""
             self.current_page = "surveys"
         else:
             self.signin_error_message = "Please enter email and password"
         self.signin_loading = False
+        return rx.noop()
     
+    @rx.event
     def initiate_google_oauth(self):
         """Initiate Google OAuth flow"""
         self.google_login()
+        return rx.noop()
     
+    @rx.event
     def continue_with_email(self):
         """Continue with email signup flow"""
         self.current_signup_step = "verification"
         self.show_verification_modal = True
+        return rx.noop()
     
+    @rx.event
     def resend_verification_code(self):
         """Resend verification code"""
         self.verification_loading = True
         # Simulate resend process
         self.verification_loading = False
+        return rx.noop()
     
+    @rx.event
     def complete_workspace_creation(self):
         """Complete workspace creation"""
         self.workspace_creation_loading = True
@@ -4152,6 +4168,7 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
             self.is_authenticated = True
             self.current_page = "surveys"
         self.workspace_creation_loading = False
+        return rx.noop()
     
     def clear_success_toast(self):
         """Clear success toast"""
@@ -4180,7 +4197,12 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
     
     def validate_signup_email(self) -> bool:
         """Validate signup email"""
-        return "@" in self.signup_email and "." in self.signup_email
+        if hasattr(self.signup_email, 'contains'):
+            # Reflex Var object - use contains method with bitwise operators
+            return self.signup_email.contains("@") & self.signup_email.contains(".")
+        else:
+            # Regular string - use in operator
+            return "@" in self.signup_email and "." in self.signup_email
     
     def calculate_password_strength(self) -> str:
         """Calculate password strength"""

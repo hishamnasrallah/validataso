@@ -2,8 +2,9 @@ import logging
 from unittest.mock import patch
 
 import pytest
-from Validata_app.models import ChatMessage, SurveyQuestion
-from Validata_app.state import AppState
+from Validata_app.models.chat_message import ChatMessage
+from Validata_app.models.survey_question import SurveyQuestion
+from Validata_app.state.app_state import AppState
 
 logger = logging.getLogger(__name__)
 

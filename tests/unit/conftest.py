@@ -1,7 +1,12 @@
 import asyncio
+import sys
 from datetime import datetime
+from pathlib import Path
 
 import pytest
+
+# Add the reflex directory to the path before importing Validata_app modules
+sys.path.insert(0, str(Path(__file__).parent.parent.parent / "reflex"))
 
 # Simple fixtures for unit testing without external dependencies
 
@@ -77,6 +82,13 @@ def event_loop():
     loop = asyncio.get_event_loop_policy().new_event_loop()
     yield loop
     loop.close()
+
+
+@pytest.fixture
+def app_state():
+    """Create an AppState instance for testing."""
+    from Validata_app.state.app_state import AppState
+    return AppState()
 
 
 # Mock classes for testing

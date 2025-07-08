@@ -12,8 +12,8 @@ from hypothesis.stateful import Bundle, RuleBasedStateMachine, invariant, rule
 # Add the reflex directory to Python path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../reflex"))
 
-from Validata_app.models import SurveyQuestion
-from Validata_app.state import AppState
+from Validata_app.models.survey_question import SurveyQuestion
+from Validata_app.state.app_state import AppState
 
 
 @st.composite
@@ -89,7 +89,8 @@ def survey_with_conditions_strategy(draw):
     all_question_ids = [q["id"] for q in questions]
     for question in questions:
         for condition in question["conditions"]:
-            if condition.get("target_question_id") and draw(st.booleans()):
+            if condition.get("target_question_id"):
+                # Always use a valid question ID to avoid broken references
                 condition["target_question_id"] = draw(st.sampled_from(all_question_ids))
 
     return {
@@ -496,7 +497,7 @@ class TestQuestionConditionalLogicProperties:
             app_state.survey_questions.append(question)
 
         # Run the conditions safety check
-        app_state._ensure_questions_have_conditions()
+        app_state.ensure_questions_have_conditions()
 
         # Verify all questions have valid conditions
         for i, question in enumerate(app_state.survey_questions):

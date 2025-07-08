@@ -1,11 +1,16 @@
 import logging
+import os
+import sys
+
+# Add the reflex directory to Python path
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../reflex"))
 
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, invariant, rule
-from Validata_app.models import SurveyQuestion
-from Validata_app.state import AppState
+from Validata_app.models.survey_question import SurveyQuestion
+from Validata_app.state.app_state import AppState
 
 logger = logging.getLogger(__name__)
 
