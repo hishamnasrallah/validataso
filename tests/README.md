@@ -2,9 +2,28 @@
 
 This directory contains a comprehensive containerized testing pipeline for the Validata application.
 
+> **Note on Test Organization**: There were previously two separate test directories in the project:
+> 1. `/projects/validata-so/validata-app/reflex/tests/` - Contained unit tests specific to the Reflex component
+> 2. `/projects/validata-so/validata-app/tests/` - Main test directory
+>
+> We have unified these test trees with the `scripts/unify_tests.sh` script, which moves all tests from 
+> `reflex/tests` into this main test directory and creates a symlink for backward compatibility.
+
 ## Overview
 
 The testing infrastructure is designed to provide complete isolation between different test types and ensure consistent, reproducible test results across different environments.
+
+### Test Directory Structure
+
+```
+tests/
+├── unit/             # Unit tests for all components
+│   ├── reflex/       # Tests specific to the Reflex component
+│   └── ...           # Other unit tests
+├── integration/      # Integration tests
+├── property/         # Property-based tests
+└── e2e/              # End-to-end tests
+```
 
 ### Test Types
 

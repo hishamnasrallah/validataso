@@ -8,7 +8,7 @@ import reflex as rx
 from pydantic import ValidationError
 from reflex.event import EventSpec
 
-from Validata_app.models import ChatMessage, SurveyQuestion, Survey, serialize_chat_message
+from Validata_app.models import ChatMessage, Survey, SurveyQuestion, serialize_chat_message
 from Validata_app.state import AppState
 
 DEBOUNCE_TIME = 0.3
@@ -30,7 +30,7 @@ class ChatState(AppState):
     stream_start_time: float = 0.0
     stream_token_count: int = 0
     stream_error_count: int = 0
-    
+
     # Add missing state variables that tests expect
     survey_questions: list[SurveyQuestion] = []
     current_survey: Survey = Survey()
@@ -38,11 +38,11 @@ class ChatState(AppState):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if not hasattr(self, 'survey_questions') or self.survey_questions is None:
+        if not hasattr(self, "survey_questions") or self.survey_questions is None:
             self.survey_questions = []
-        if not hasattr(self, 'current_survey') or self.current_survey is None:
+        if not hasattr(self, "current_survey") or self.current_survey is None:
             self.current_survey = Survey()
-        if not hasattr(self, 'model_selector_open'):
+        if not hasattr(self, "model_selector_open"):
             self.model_selector_open = False
 
     def add_questions_to_chat(self, questions: SurveyQuestion | None) -> None:
@@ -200,7 +200,7 @@ class ChatState(AppState):
             )
             self.chat_history.append(serialize_chat_message(message))
             self.log_debug(f"Added {role} message: {content[:100]}...")
-            
+
             # Trigger UI refresh for all messages except typing indicators
             if message_type != "typing":
                 self._trigger_ui_refresh()
@@ -266,8 +266,6 @@ class ChatState(AppState):
             self.show_typing_indicator = False
             self.add_message("assistant", f"❌ Error processing message: {e!s}")
 
-
-
     @classmethod
     def for_test(cls):
         # Create a simple object that behaves like ChatState for testing
@@ -290,10 +288,17 @@ class ChatState(AppState):
                 self.stream_message_id = ""
                 self.stream_start_time = 0.0
                 self.stream_token_count = 0
-                
+
             # Copy methods from ChatState that tests use
-            def add_message(self, role: str, content: str, message_type: str = "text", question_data: dict = None):
+            def add_message(
+                self,
+                role: str,
+                content: str,
+                message_type: str = "text",
+                question_data: dict = None,
+            ):
                 from Validata_app.models import ChatMessage
+
                 try:
                     message = ChatMessage(
                         role=role,
@@ -303,37 +308,37 @@ class ChatState(AppState):
                     )
                     # Store the message object directly for tests to access with dot notation
                     self.chat_history.append(message)
-                    
+
                     # Trigger UI refresh for all messages except typing indicators
                     if message_type != "typing":
                         self._trigger_ui_refresh()
                 except Exception as e:
                     print(f"Error in test add_message: {e}")
-                    
+
             def _trigger_ui_refresh(self):
                 """Simple UI refresh for testing."""
                 self.ui_refresh_counter += 1
                 self._background_processing_complete = True
-                
+
             def handle_chat_submit(self):
                 """Handle chat submission for testing."""
                 if not self.current_message or not self.current_message.strip():
                     self.current_message = ""
                     return
-                    
+
                 if self.processing:
                     return
-                    
+
                 message_to_send = self.current_message.strip()
                 self.current_message = ""
-                
+
                 # Add user message
                 self.add_message("user", message_to_send)
-                
+
                 # Set processing state
                 self.processing = True
                 self.show_typing_indicator = True
-                
+
                 # Simulate AI response for testing
                 try:
                     # Mock AI response
@@ -344,15 +349,15 @@ class ChatState(AppState):
                     self.add_message("assistant", f"Error: {e}")
                     self.processing = False
                     self.show_typing_indicator = False
-                
+
             def navigate_to(self, page: str):
                 """Navigate to a page (mock for testing)."""
                 pass  # No-op for tests but method exists
-                
+
             def log_debug(self, message: str, data: dict = None):
                 pass  # No-op for tests
-                
+
             def log_error(self, message: str, data: dict = None):
                 pass  # No-op for tests
-        
+
         return TestChatState()

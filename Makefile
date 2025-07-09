@@ -233,20 +233,25 @@ ci-test:
 # Comprehensive functionality tests
 test-comprehensive:
 	@echo "🧪 Running comprehensive UI and API functionality tests..."
-	cd reflex && python ../tests/run_comprehensive_tests.py
+	cd reflex && python ../tests/unit/run_comprehensive_tests.py
 
 test-comprehensive-ui:
 	@echo "🖥️  Running UI functionality tests..."
-	cd reflex && python ../tests/run_comprehensive_tests.py --suites ui_functionality ai_functionality data_consistency
+	cd reflex && python ../tests/unit/run_comprehensive_tests.py --suites ui_functionality ai_functionality data_consistency
 
 test-comprehensive-api:
 	@echo "🔌 Running API functionality tests..."
-	cd reflex && python ../tests/run_comprehensive_tests.py --suites api_functionality ai_integration user_interface api_data_consistency
+	cd reflex && python ../tests/unit/run_comprehensive_tests.py --suites api_functionality ai_integration user_interface api_data_consistency
 
 test-comprehensive-properties:
 	@echo "🔬 Running property-based tests..."
-	cd reflex && python ../tests/run_comprehensive_tests.py --suites ui_properties ai_properties data_integrity api_properties state_management edge_cases concurrency
+	cd reflex && python ../tests/unit/run_comprehensive_tests.py --suites ui_properties ai_properties data_integrity api_properties state_management edge_cases concurrency
 
 test-list-suites:
 	@echo "📋 Listing all available test suites..."
-	cd reflex && python ../tests/run_comprehensive_tests.py --list-suites
+	cd reflex && python ../tests/unit/run_comprehensive_tests.py --list-suites
+
+# Unified test structure command
+unify-tests:
+	@echo "🔄 Unifying test directory structure..."
+	@./scripts/unify_tests.sh
