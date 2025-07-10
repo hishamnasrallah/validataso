@@ -1,24 +1,25 @@
 #!/usr/bin/env python3
 """
-Comprehensive Test Runner for UI and API Functionality Issues
+Comprehensive Test Runner for Refactored Unit Test Suite
 
-This script runs all tests covering the 10 identified issues:
-1. New survey sidebar button not working
-2. Analysis page showing mock data instead of real data  
-3. Analysis page UI elements incorrectly spaced
-4. Chat UI element cannot be resized
-5. User profile showing mock data instead of real data
-6. Survey preview showing "coming soon" instead of real preview
-7. Cannot edit fields in Survey Settings
-8. Chat message box triggers password autofill
-9. AI survey generation hangs until debug button pressed
-10. Messages appear in center survey view before approval
+This script runs all tests organized by the new numbered file structure:
+001-050: Core Infrastructure Tests
+051-100: Authentication Tests  
+101-150: State Management Tests
+151-200: Chat and Streaming Tests
+201-250: AI and Question Generation Tests
+251-300: Survey and Navigation Tests
+301-350: UI and Component Tests
+351-400: Design System Tests
+401-450: Reflex and Compilation Tests
+451-500: UI State and Background Tests
+501-550: Utility and Fix Tests
 
 Test Coverage:
-- Unit tests (400-series): Direct functionality testing
-- Property tests (500-series): Edge cases and invariants  
-- API tests (600-series): Backend functionality
-- Property API tests (700-series): API edge cases and invariants
+- Unit tests (001-550): Direct functionality testing
+- Property tests: Edge cases and invariants  
+- API tests: Backend functionality
+- Integration tests: Cross-component functionality
 """
 
 import subprocess
@@ -41,196 +42,150 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 class ComprehensiveTestRunner:
-    """Run comprehensive tests for UI and API functionality issues"""
+    """Run comprehensive tests for the refactored unit test suite"""
     
     def __init__(self):
         self.test_suites = {
-            "ui_functionality": {
-                "file": "tests/unit/test_ui_functionality.py",
-                "description": "UI Functionality Tests (400-series)",
+            "core_infrastructure": {
+                "pattern": "test_00[1-8]_*.py",
+                "description": "Core Infrastructure Tests (001-008)",
                 "issues_covered": [
-                    "400: New survey button functionality",
-                    "401: Analysis page data accuracy", 
-                    "402: Analysis page UI layout",
-                    "403: Chat UI resizability",
-                    "404: User profile real data",
-                    "405: Survey preview functionality",
-                    "406: Survey settings editability",
-                    "407: Chat input autofill prevention"
+                    "001: Admin service functionality",
+                    "002: API functionality", 
+                    "003: Main API endpoints",
+                    "004: Main simple operations",
+                    "005: Response service",
+                    "006: Survey service",
+                    "007: User service",
+                    "008: Survey models"
                 ]
             },
-            "ai_functionality": {
-                "file": "tests/unit/test_ui_functionality.py::TestAIFunctionality",
-                "description": "AI Functionality Tests (408-410)",
+            "authentication": {
+                "pattern": "test_05[1-7]_*.py",
+                "description": "Authentication Tests (051-057)",
                 "issues_covered": [
-                    "408: AI survey generation progress",
-                    "409: AI response processing without debug",
-                    "410: Message approval workflow"
-                ]
-            },
-            "data_consistency": {
-                "file": "tests/unit/test_ui_functionality.py::TestDataConsistency",
-                "description": "Data Consistency Tests (411-413)",
-                "issues_covered": [
-                    "411: Survey count consistency",
-                    "412: Response data consistency", 
-                    "413: User activity real data"
-                ]
-            },
-            "ui_properties": {
-                "file": "tests/property/test_ui_properties.py",
-                "description": "UI Property Tests (500-series)",
-                "issues_covered": [
-                    "500: Survey count consistency property",
-                    "501: Text field overflow property",
-                    "502: Response data calculation property",
-                    "503: UI state consistency property",
-                    "504: Chat message handling property"
-                ]
-            },
-            "ai_properties": {
-                "file": "tests/property/test_ui_properties.py::TestAIProperties",
-                "description": "AI Property Tests (505-507)",
-                "issues_covered": [
-                    "505: AI topic handling property",
-                    "506: Question approval workflow property",
-                    "507: AI response parsing property"
-                ]
-            },
-            "data_integrity": {
-                "file": "tests/property/test_ui_properties.py::TestDataIntegrity",
-                "description": "Data Integrity Property Tests (508-510)",
-                "issues_covered": [
-                    "508: Analytics data integrity property",
-                    "509: User profile data consistency property",
-                    "510: Survey question integrity property"
-                ]
-            },
-            "api_functionality": {
-                "file": "tests/unit/test_api_functionality.py",
-                "description": "API Functionality Tests (600-series)",
-                "issues_covered": [
-                    "600: Survey CRUD operations",
-                    "601: Survey settings persistence",
-                    "602: Question management API",
-                    "603: Response data API",
-                    "604: Analytics calculation API"
-                ]
-            },
-            "ai_integration": {
-                "file": "tests/unit/test_api_functionality.py::TestAIIntegration", 
-                "description": "AI Integration Tests (605-607)",
-                "issues_covered": [
-                    "605: AI survey generation API",
-                    "606: AI response processing workflow",
-                    "607: Question approval API"
-                ]
-            },
-            "user_interface": {
-                "file": "tests/unit/test_api_functionality.py::TestUserInterface",
-                "description": "User Interface Tests (608-611)",
-                "issues_covered": [
-                    "608: Chat input configuration",
-                    "609: UI layout constraints",
-                    "610: Sidebar functionality",
-                    "611: Survey preview functionality"
-                ]
-            },
-            "api_data_consistency": {
-                "file": "tests/unit/test_api_functionality.py::TestDataConsistency",
-                "description": "API Data Consistency Tests (612-614)",
-                "issues_covered": [
-                    "612: Cross-page data consistency",
-                    "613: Real vs mock data separation",
-                    "614: User activity tracking"
-                ]
-            },
-            "api_properties": {
-                "file": "tests/property/test_api_properties.py",
-                "description": "API Property Tests (700-series)",
-                "issues_covered": [
-                    "700: Survey title description property",
-                    "701: Survey questions property",
-                    "702: Response data handling property",
-                    "703: Analytics calculations property",
-                    "704: AI response parsing property"
+                    "051: Authentication comprehensive",
+                    "052: Authentication integration", 
+                    "053: Authentication flows comprehensive",
+                    "054: Authentication design system",
+                    "055: Auth reflex",
+                    "056: Auth deadlock fix",
+                    "057: Google OAuth"
                 ]
             },
             "state_management": {
-                "file": "tests/property/test_api_properties.py::TestStateManagementProperties",
-                "description": "State Management Property Tests (705-708)",
+                "pattern": "test_10[1-3]_*.py",
+                "description": "State Management Tests (101-103)",
                 "issues_covered": [
-                    "705: Message handling property",
-                    "706: Status updates property",
-                    "707: Generation status property",
-                    "708: UI toggle states property"
+                    "101: App state comprehensive",
+                    "102: App state simple",
+                    "103: App design system integration"
                 ]
             },
-            "edge_cases": {
-                "file": "tests/property/test_api_properties.py::TestEdgeCases",
-                "description": "Edge Cases Property Tests (709-713)",
+            "chat_streaming": {
+                "pattern": "test_15[1-8]_*.py",
+                "description": "Chat and Streaming Tests (151-158)",
                 "issues_covered": [
-                    "709: Empty string handling property",
-                    "710: Unicode handling property",
-                    "711: Empty lists property",
-                    "712: Mixed data types property",
-                    "713: Numeric edge cases property"
+                    "151: Chat functionality",
+                    "152: Chat streaming fixes",
+                    "153: Chat UI sync fixes",
+                    "154: Chat input component",
+                    "155: Streaming chat",
+                    "156: Streaming comprehensive",
+                    "157: Streaming integration",
+                    "158: Streaming and approval comprehensive"
                 ]
             },
-            "concurrency": {
-                "file": "tests/property/test_api_properties.py::TestConcurrencyProperties",
-                "description": "Concurrency Property Tests (714-715)",
+            "ai_question_generation": {
+                "pattern": "test_20[1-8]_*.py",
+                "description": "AI and Question Generation Tests (201-208)",
                 "issues_covered": [
-                    "714: Concurrent message addition property",
-                    "715: Concurrent survey operations property"
+                    "201: Advanced AI generation",
+                    "202: AI providers",
+                    "203: AI question generation",
+                    "204: Question generation state simple",
+                    "205: Question parsing fix",
+                    "206: Question UI display",
+                    "207: Question conditional logic",
+                    "208: Pending questions UI"
                 ]
             },
-            "question_routing_ui": {
-                "file": "tests/unit/test_ui_functionality.py::TestQuestionRoutingUI",
-                "description": "Question Routing UI Tests (414-420)",
+            "survey_navigation": {
+                "pattern": "test_25[1-5]_*.py",
+                "description": "Survey and Navigation Tests (251-255)",
                 "issues_covered": [
-                    "414: Question routing logic exists in UI components",
-                    "415: UI displays routing logic information to users",
-                    "416: Routing logic executes correctly when conditions met",
-                    "417: Skip question routing works correctly",
-                    "418: UI supports configuring routing logic",
-                    "419: Routing logic validates target questions exist",
-                    "420: Complex routing scenarios with multiple conditions"
+                    "251: Survey navigation enhanced",
+                    "252: Survey workflow debug",
+                    "253: Model integration",
+                    "254: Validation app review",
+                    "255: Real app integration"
                 ]
             },
-            "question_routing_api": {
-                "file": "tests/unit/test_api_functionality.py::TestQuestionRoutingAPI",
-                "description": "Question Routing API Tests (615-621)",
+            "ui_components": {
+                "pattern": "test_30[1-5]_*.py",
+                "description": "UI and Component Tests (301-305)",
                 "issues_covered": [
-                    "615: API supports routing conditions data structure",
-                    "616: API supports CRUD operations on routing conditions",
-                    "617: API validates routing logic configuration",
-                    "618: API executes routing logic correctly",
-                    "619: API tracks routing analytics",
-                    "620: API supports export/import of routing logic",
-                    "621: API handles routing logic efficiently"
+                    "301: UI integration",
+                    "302: Sidebar component",
+                    "303: Sidebar dynamic content",
+                    "304: Instant send",
+                    "305: Instant send simple"
                 ]
             },
-            "question_routing_ui_properties": {
-                "file": "tests/property/test_ui_properties.py::TestQuestionRoutingUIProperties",
-                "description": "Question Routing UI Property Tests (511-515)",
+            "design_system": {
+                "pattern": "test_35[1-9]_*.py",
+                "description": "Design System Tests (351-359)",
                 "issues_covered": [
-                    "511: Routing conditions handle various answer option formats",
-                    "512: Routing targets validate against available questions",
-                    "513: Routing conditions maintain structural integrity",
-                    "514: Routing handles various answer formats and matching",
-                    "515: Routing handles nested/chained conditional logic"
+                    "351: Design system integration",
+                    "352: Design system integration comprehensive",
+                    "353: Design system imports",
+                    "354: Design system SCSS",
+                    "355: Design system sidebar",
+                    "356: Design system avatar",
+                    "357: Design system badge",
+                    "358: Design system button",
+                    "359: Design system chat"
                 ]
             },
-            "question_routing_api_properties": {
-                "file": "tests/property/test_api_properties.py::TestQuestionRoutingAPIProperties",
-                "description": "Question Routing API Property Tests (716-720)",
+            "icons_storybook": {
+                "pattern": "test_36[0-1]_*.py",
+                "description": "Icons and Storybook Tests (360-361)",
                 "issues_covered": [
-                    "716: API maintains routing data integrity across operations",
-                    "717: API properly serializes/deserializes routing conditions",
-                    "718: API handles large numbers of routing conditions efficiently",
-                    "719: API resolves routing targets correctly",
-                    "720: API handles all routing action types correctly"
+                    "360: Icon integration",
+                    "361: Storybook component integration"
+                ]
+            },
+            "reflex_compilation": {
+                "pattern": "test_40[1-5]_*.py",
+                "description": "Reflex and Compilation Tests (401-405)",
+                "issues_covered": [
+                    "401: Reflex compilation",
+                    "402: Comprehensive reflex",
+                    "403: Comprehensive reflex part2",
+                    "404: Comprehensive reflex part3",
+                    "405: Missing methods"
+                ]
+            },
+            "ui_state_background": {
+                "pattern": "test_45[1-7]_*.py",
+                "description": "UI State and Background Tests (451-457)",
+                "issues_covered": [
+                    "451: UI chat presence",
+                    "452: UI background sync",
+                    "453: UI background sync comprehensive",
+                    "454: UI functionality",
+                    "455: UI refresh fix verification",
+                    "456: UI state refresh fixes",
+                    "457: UI state sync"
+                ]
+            },
+            "utility_fixes": {
+                "pattern": "test_50[1-3]_*.py",
+                "description": "Utility and Fix Tests (501-503)",
+                "issues_covered": [
+                    "501: Conditions fix",
+                    "502: Deadlock fixes validation",
+                    "503: Demo readiness"
                 ]
             }
         }
@@ -243,7 +198,7 @@ class ComprehensiveTestRunner:
         """Run a specific test suite"""
         logger.info(f"\n{'='*60}")
         logger.info(f"Running {suite_config['description']}")
-        logger.info(f"File: {suite_config['file']}")
+        logger.info(f"File pattern: {suite_config['pattern']}")
         logger.info(f"Issues covered:")
         for issue in suite_config['issues_covered']:
             logger.info(f"  - {issue}")
@@ -253,10 +208,26 @@ class ComprehensiveTestRunner:
         
         # Build pytest command
         # Adjust path to be relative to project root
-        test_file = f"../{suite_config['file']}"
+        test_dir = Path("tests/unit")
+        test_files = list(test_dir.glob(suite_config['pattern']))
+        
+        if not test_files:
+            logger.warning(f"No test files found matching pattern: {suite_config['pattern']}")
+            return {
+                "suite_name": suite_name,
+                "description": suite_config['description'],
+                "issues_covered": suite_config['issues_covered'],
+                "duration": 0,
+                "return_code": -3,
+                "stdout": "",
+                "stderr": f"No test files found matching pattern: {suite_config['pattern']}",
+                "passed": False
+            }
+
+        test_file_paths = [str(f) for f in test_files]
         cmd = [
             sys.executable, "-m", "pytest",
-            test_file,
+            *test_file_paths,
             "-v",
             "--tb=short",
             "--maxfail=1",
@@ -438,7 +409,7 @@ def main():
         for suite_name, suite_config in runner.test_suites.items():
             logger.info(f"\n{suite_name}:")
             logger.info(f"  Description: {suite_config['description']}")
-            logger.info(f"  File: {suite_config['file']}")
+            logger.info(f"  File pattern: {suite_config['pattern']}")
             logger.info(f"  Issues covered:")
             for issue in suite_config['issues_covered']:
                 logger.info(f"    - {issue}")
