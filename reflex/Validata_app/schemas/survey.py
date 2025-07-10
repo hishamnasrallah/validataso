@@ -58,6 +58,8 @@ class Survey(SurveyBase):
 
 class SurveyMetaPromptRequest(BaseModel):
     meta_prompt: str
+    ai_provider: Optional[str] = "ollama"  # ollama, openai, anthropic, custom
+    model: Optional[str] = "deepseek-r1:latest"  # specific model name
 
 
 class SurveyMetaPromptResponse(BaseModel):
@@ -66,4 +68,6 @@ class SurveyMetaPromptResponse(BaseModel):
     meta_prompt: str
     created_at: datetime.datetime
     status: str = "draft"
+    ai_provider: Optional[str] = None
+    model: Optional[str] = None
     model_config = ConfigDict(from_attributes=True)

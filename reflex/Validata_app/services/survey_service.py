@@ -1,20 +1,21 @@
+import datetime
 import uuid
-import datetime  # Not strictly needed for the current functions, but good for future
-from typing import List, Optional
+from typing import List
+
 from sqlalchemy.orm import Session
-from ..models.user import User as UserModel
-from ..models.survey import Survey as SurveyModel  # Fixed typo in import
-from ..models.survey_question import (
+
+from Validata_app.models.survey import StatusEnum
+from Validata_app.models.survey import Survey as SurveyModel
+from Validata_app.models.survey_question import (
     SurveyQuestion as SurveyQuestionModel,
-)  # Correct spelling for this model
-from ..schemas import survey as survey_schema
-from ..schemas.survey import SurveyCreate, SurveyUpdate, SurveyMetaPromptRequest
+)
+from Validata_app.models.user import User as UserModel
+from Validata_app.schemas import survey as survey_schema
+from Validata_app.schemas.survey import SurveyCreate, SurveyMetaPromptRequest, SurveyUpdate
 
 
 def create_survey(db: Session, survey: SurveyCreate, user_id: uuid.UUID) -> SurveyModel:
-    """
-    Creates a new Survey instance (meta prompt) in the database.
-    """
+    """Create a new Survey instance (meta prompt) in the database."""
     db_survey = SurveyModel(
         user_id=user_id,
         meta_prompt=survey.meta_prompt,
@@ -26,9 +27,7 @@ def create_survey(db: Session, survey: SurveyCreate, user_id: uuid.UUID) -> Surv
     return db_survey
 
 
-def get_survey(
-    db: Session, survey_id: uuid.UUID, user_id: uuid.UUID
-) -> SurveyModel | None:
+def get_survey(db: Session, survey_id: uuid.UUID, user_id: uuid.UUID) -> SurveyModel | None:
     """Get a survey by ID, ensuring it belongs to the user."""
     return (
         db.query(SurveyModel)
@@ -39,7 +38,7 @@ def get_survey(
 
 def update_survey(
     db: Session,
-    survey: SurveyModel,  # Instance of the Survey model
+    survey: SurveyModel,
     survey_update: SurveyUpdate,
 ) -> SurveyModel:
     """Update a survey's fields."""
@@ -54,7 +53,7 @@ def update_survey(
 def add_questions_to_survey(
     db: Session,
     survey: SurveyModel,
-    questions_data: List[survey_schema.SurveyQuestionCreate],
+    questions_data: list[survey_schema.SurveyQuestionCreate],
 ) -> SurveyModel:
     """
     Adds questions to an existing survey.
@@ -66,13 +65,11 @@ def add_questions_to_survey(
             question_text=question_data.question_text,
             question_type=question_data.question_type,
             ordinal=question_data.ordinal,
-            created_at=datetime.datetime.now(
-                datetime.timezone.utc
-            ),  # Add created_at field
+            created_at=datetime.datetime.now(datetime.UTC),
         )
         db.add(db_question)
 
-    survey.status = "questions_added"
+    survey.status = StatusEnum.questions_added
     db.add(survey)
     db.commit()
     db.refresh(survey)
@@ -80,15 +77,30 @@ def add_questions_to_survey(
 
 
 def create_survey_meta_prompt(
-    db: Session, meta_prompt_request: SurveyMetaPromptRequest, user: UserModel
+    db: Session,
+    meta_prompt_request: SurveyMetaPromptRequest,
+    user: UserModel,
 ) -> SurveyModel:
-    """
-    Creates a new Survey instance from a meta prompt request.
-    """
+    """Create a new Survey instance from a meta prompt request."""
     db_survey = SurveyModel(
         user_id=user.id,
         meta_prompt=meta_prompt_request.meta_prompt,
         status="draft",  # Default status
+        # Store model selection in questions field as metadata for now
+        # In a full implementation, you might want a separate field for this
+        questions=(
+            {
+                "ai_provider": meta_prompt_request.ai_provider,
+                "model": meta_prompt_request.model,
+                "generation_metadata": {
+                    "provider": meta_prompt_request.ai_provider,
+                    "model": meta_prompt_request.model,
+                    "created_at": datetime.datetime.now(datetime.UTC).isoformat(),
+                },
+            }
+            if meta_prompt_request.ai_provider or meta_prompt_request.model
+            else None
+        ),
     )
     db.add(db_survey)
     db.commit()
@@ -106,24 +118,21 @@ def update_question_conditions(
     """
     # Validate conditions first
     _validate_conditions(conditions)
-    
+
     # Find the question by ID (this would be done in the database in a real implementation)
     question = (
         db.query(SurveyQuestionModel)
-        .filter(
-            SurveyQuestionModel.survey_id == survey.id,
-            SurveyQuestionModel.id == question_id
-        )
+        .filter(SurveyQuestionModel.survey_id == survey.id, SurveyQuestionModel.id == question_id)
         .first()
     )
-    
+
     if not question:
         raise ValueError(f"Question with ID {question_id} not found in survey")
-    
+
     # In a real implementation, we would store the conditions in a database field
     # For now, we'll log the update and return the survey
     print(f"Updated conditions for question {question_id}: {conditions}")
-    
+
     return survey
 
 
@@ -132,52 +141,60 @@ def _validate_conditions(conditions: List[dict]) -> None:
     Validate that conditions have the correct structure and required fields.
     """
     valid_actions = ["end_survey", "skip_to_question", "end_after_count", "skip_after_count"]
-    
+
     for condition in conditions:
         if not isinstance(condition, dict):
             raise ValueError("Each condition must be a dictionary")
-        
+
         if "answer_value" not in condition:
             raise ValueError("Each condition must have an 'answer_value' field")
-        
+
         if "action" not in condition:
             raise ValueError("Each condition must have an 'action' field")
-        
+
         if condition["action"] not in valid_actions:
-            raise ValueError(f"Invalid action: {condition['action']}. Must be one of {valid_actions}")
-        
+            raise ValueError(
+                f"Invalid action: {condition['action']}. Must be one of {valid_actions}"
+            )
+
         # Validate action-specific fields
         if condition["action"] == "end_survey":
             if "end_message" not in condition:
                 raise ValueError("end_survey action requires 'end_message' field")
-        
+
         elif condition["action"] == "skip_to_question":
             if "target_question_id" not in condition:
                 raise ValueError("skip_to_question action requires 'target_question_id' field")
-        
+
         elif condition["action"] == "end_after_count":
             if "answer_count_limit" not in condition:
                 raise ValueError("end_after_count action requires 'answer_count_limit' field")
             if "end_message" not in condition:
                 raise ValueError("end_after_count action requires 'end_message' field")
-            if not isinstance(condition["answer_count_limit"], int) or condition["answer_count_limit"] <= 0:
+            if (
+                not isinstance(condition["answer_count_limit"], int)
+                or condition["answer_count_limit"] <= 0
+            ):
                 raise ValueError("answer_count_limit must be a positive integer")
-        
+
         elif condition["action"] == "skip_after_count":
             if "answer_count_limit" not in condition:
                 raise ValueError("skip_after_count action requires 'answer_count_limit' field")
             if "target_question_id" not in condition:
                 raise ValueError("skip_after_count action requires 'target_question_id' field")
-            if not isinstance(condition["answer_count_limit"], int) or condition["answer_count_limit"] <= 0:
+            if (
+                not isinstance(condition["answer_count_limit"], int)
+                or condition["answer_count_limit"] <= 0
+            ):
                 raise ValueError("answer_count_limit must be a positive integer")
 
 
 class SurveyService:
     """Service class for survey operations"""
-    
+
     def __init__(self, db: Session):
         self.db = db
-    
+
     def _validate_conditions(self, conditions: List[dict]) -> None:
         """Validate conditions structure"""
         return _validate_conditions(conditions)

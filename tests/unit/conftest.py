@@ -97,7 +97,7 @@ def mock_database() -> dict[str, dict[str, Any]]:
 
 
 @pytest.fixture
-def event_loop() -> Generator[asyncio.AbstractEventLoop, None, None]:
+def event_loop() -> Generator[asyncio.AbstractEventLoop]:
     """Create an instance of the default event loop for the test session."""
     loop = asyncio.get_event_loop_policy().new_event_loop()
     logger.debug("Created event loop for test session")
@@ -121,7 +121,7 @@ class MockUser:
         self.id = kwargs.get("id", "user-123")
         self.email = kwargs.get("email", "test@example.com")
         self.role = kwargs.get("role", "user")
-        self.created_at = kwargs.get("created_at", datetime.now())
+        self.created_at = kwargs.get("created_at", datetime.datetime.now(tz=datetime.UTC))
         msg = f"Created MockUser: {self.id}"
         logger.debug(msg)
 
@@ -169,7 +169,8 @@ def mock_user() -> MockUser:
 def mock_survey() -> MockSurvey:
     """Create a mock survey for testing."""
     survey = MockSurvey()
-    logger.debug(f"Created mock survey fixture: {survey.id}")
+    msg = f"Created mock survey fixture: {survey.id}"
+    logger.debug(msg)
     return survey
 
 
@@ -177,5 +178,6 @@ def mock_survey() -> MockSurvey:
 def mock_response() -> MockResponse:
     """Create a mock response for testing."""
     response = MockResponse()
-    logger.debug(f"Created mock response fixture: {response.id}")
+    msg = f"Created mock response fixture: {response.id}"
+    logger.debug(msg)
     return response
