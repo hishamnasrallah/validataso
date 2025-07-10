@@ -1,17 +1,20 @@
 import datetime
+import logging
 import uuid
 from typing import Any
 
 import reflex as rx
 
-from ..db.session import get_db
-from ..schemas.response import ResponseCreate
-from ..schemas.survey import Survey, SurveyQuestion
-from ..services import response_service, survey_service
-from ..state import AppState
-from ..components.design_system import Input, Button, Alert, Badge, Loading
-import logging
+from Validata_app.components.design_system import Alert, Button, Input
+from Validata_app.db.session import get_db
+from Validata_app.schemas.response import ResponseCreate
+from Validata_app.schemas.survey import Survey
+from Validata_app.schemas.survey_question import SurveyQuestion
+from Validata_app.services import response_service, survey_service
+from Validata_app.state import AppState
+
 logger = logging.getLogger(__name__)
+
 
 class PublicSurveyState(AppState):
     """Provide public survey state."""
@@ -20,8 +23,9 @@ class PublicSurveyState(AppState):
         id=uuid.uuid4(),
         user_id=uuid.uuid4(),
         created_at=datetime.datetime.now(tz=datetime.UTC),
+        updated_at=datetime.datetime.now(tz=datetime.UTC),
         status="draft",
-        questions=[],
+        questions=None,
         meta_prompt="",
     )
     current_public_questions: list[SurveyQuestion] = []
@@ -31,7 +35,7 @@ class PublicSurveyState(AppState):
     survey_not_found: bool = False
     respondent_name: str = ""
     respondent_email: str = ""
-    
+
     def load_public_survey(self, public_survey_id: str = ""):
         """Load public survey data from API"""
         logger.info(f"Loading public survey: {public_survey_id}")
@@ -106,45 +110,47 @@ class PublicSurveyState(AppState):
                 self.survey_responses = {}
                 self.public_survey_completed = False
                 self.survey_not_found = False
-                
-                logger.info(f"Successfully loaded public survey: {public_survey_id} with {len(self.current_public_questions)} questions")
-                
+
+                logger.info(
+                    f"Successfully loaded public survey: {public_survey_id} with {len(self.current_public_questions)} questions"
+                )
+
             finally:
                 db.close()
 
         except Exception as e:
             self.survey_not_found = True
             logger.error(f"Error loading survey {public_survey_id}: {str(e)}")
-    
+
     def set_response(self, question_id: str, value: Any):
         """Set response for a question"""
         logger.info(f"Setting response for question {question_id}: {value}")
         self.survey_responses[question_id] = value
-    
+
     def next_question(self):
         """Move to next question"""
         logger.info(f"Moving to next question from {self.public_question_index}")
         if self.public_question_index < len(self.current_public_questions) - 1:
             self.public_question_index += 1
             logger.info(f"Now on question {self.public_question_index}")
-    
+
     def prev_question(self):
         """Move to previous question"""
         logger.info(f"Moving to previous question from {self.public_question_index}")
         if self.public_question_index > 0:
             self.public_question_index -= 1
             logger.info(f"Now on question {self.public_question_index}")
-    
+
     def set_respondent_name(self, value: str):
         """Set respondent name"""
         logger.info(f"Setting respondent name: {value}")
         self.respondent_name = value
-    
+
     def set_respondent_email(self, value: str):
         """Set respondent email"""
         logger.info(f"Setting respondent email: {value}")
         self.respondent_email = value
-    
+
     def toggle_checkbox_option(self, question_id: str, option: str):
         """Toggle checkbox option in response"""
         logger.info(f"Toggling checkbox option for question {question_id}: {option}")
@@ -156,7 +162,7 @@ class PublicSurveyState(AppState):
             current_responses.append(option)
             logger.info(f"Added option {option} to question {question_id}")
         self.survey_responses[question_id] = current_responses
-    
+
     def submit_survey_response(self):
         """Submit the completed survey response using direct function calls"""
         logger.info("Submitting survey response")
@@ -182,17 +188,18 @@ class PublicSurveyState(AppState):
                     logger.info("Survey response submitted successfully")
                 else:
                     logger.error("Failed to submit response")
-                    
+
             finally:
                 db.close()
 
         except Exception as e:
             logger.error(f"Error submitting response: {str(e)}")
 
+
 def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Component:
     """Render a single question based on its type"""
     logger.info(f"Rendering question {question.id} of type {question.question_type}")
-    
+
     return rx.cond(
         question.question_type == "text",
         rx.vstack(
@@ -205,11 +212,14 @@ def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Co
             Input(
                 placeholder="Enter your answer...",
                 value="",
-                on_change=lambda value: (logger.info(f"Text response changed for {question.id}: {value}"), state.set_response(question.id, value)),
-                width="100%"
+                on_change=lambda value: (
+                    logger.info(f"Text response changed for {question.id}: {value}"),
+                    state.set_response(question.id, value),
+                ),
+                width="100%",
             ),
             spacing="3",
-            width="100%"
+            width="100%",
         ),
         rx.cond(
             question.question_type == "number",
@@ -224,11 +234,14 @@ def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Co
                     type="number",
                     placeholder="Enter a number...",
                     value="",
-                    on_change=lambda value: (logger.info(f"Number response changed for {question.id}: {value}"), state.set_response(question.id, value)),
-                    width="100%"
+                    on_change=lambda value: (
+                        logger.info(f"Number response changed for {question.id}: {value}"),
+                        state.set_response(question.id, value),
+                    ),
+                    width="100%",
                 ),
                 spacing="3",
-                width="100%"
+                width="100%",
             ),
             rx.cond(
                 question.question_type == "email",
@@ -243,11 +256,14 @@ def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Co
                         type="email",
                         placeholder="Enter your email...",
                         value="",
-                        on_change=lambda value: (logger.info(f"Email response changed for {question.id}: {value}"), state.set_response(question.id, value)),
-                        width="100%"
+                        on_change=lambda value: (
+                            logger.info(f"Email response changed for {question.id}: {value}"),
+                            state.set_response(question.id, value),
+                        ),
+                        width="100%",
                     ),
                     spacing="3",
-                    width="100%"
+                    width="100%",
                 ),
                 rx.cond(
                     question.question_type == "radio",
@@ -256,15 +272,13 @@ def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Co
                         rx.cond(
                             question.description,
                             rx.text(question.description, color="gray.600", font_size="2"),
-                            rx.fragment()
+                            rx.fragment(),
                         ),
-                                                    rx.vstack(
-                                rx.text("Radio options would appear here"),
-                                spacing="2",
-                                width="100%"
-                            ),
+                        rx.vstack(
+                            rx.text("Radio options would appear here"), spacing="2", width="100%"
+                        ),
                         spacing="3",
-                        width="100%"
+                        width="100%",
                     ),
                     rx.cond(
                         question.question_type == "checkbox",
@@ -273,26 +287,26 @@ def render_question(state: PublicSurveyState, question: SurveyQuestion) -> rx.Co
                             rx.cond(
                                 question.description,
                                 rx.text(question.description, color="gray.600", font_size="2"),
-                                rx.fragment()
+                                rx.fragment(),
                             ),
-                                                            rx.vstack(
-                                    rx.text("Checkbox options would appear here"),
-                                    spacing="2",
-                                    width="100%"
-                                ),
+                            rx.vstack(
+                                rx.text("Checkbox options would appear here"),
+                                spacing="2",
+                                width="100%",
+                            ),
                             spacing="3",
-                            width="100%"
+                            width="100%",
                         ),
                         rx.vstack(
                             rx.text(question.question_text, font_weight="600", font_size="lg"),
                             rx.text("Unsupported question type", color="red.500"),
                             spacing="3",
-                            width="100%"
-                        )
-                    )
-                )
-            )
-        )
+                            width="100%",
+                        ),
+                    ),
+                ),
+            ),
+        ),
     )
 
 
@@ -327,14 +341,20 @@ def survey_welcome_screen(state: PublicSurveyState) -> rx.Component:
                 Input(
                     placeholder="Your name (optional)",
                     value=state.respondent_name,
-                    on_change=lambda v: (logger.info(f"Name changed: {v}"), state.set_respondent_name(v)),
-                    width="100%"
+                    on_change=lambda v: (
+                        logger.info(f"Name changed: {v}"),
+                        state.set_respondent_name(v),
+                    ),
+                    width="100%",
                 ),
                 Input(
                     placeholder="Your email (optional)",
                     value=state.respondent_email,
-                    on_change=lambda v: (logger.info(f"Email changed: {v}"), state.set_respondent_email(v)),
-                    width="100%"
+                    on_change=lambda v: (
+                        logger.info(f"Email changed: {v}"),
+                        state.set_respondent_email(v),
+                    ),
+                    width="100%",
                 ),
                 spacing="3",
                 width="100%",
@@ -343,10 +363,10 @@ def survey_welcome_screen(state: PublicSurveyState) -> rx.Component:
             rx.spacer(height="6"),
             Button(
                 "Start Survey",
-                                    on_click=state.next_question,
+                on_click=state.next_question,
                 size="3",
                 variant="solid",
-                color_scheme="blue"
+                color_scheme="blue",
             ),
             spacing="6",
             align="center",
@@ -367,14 +387,23 @@ def survey_question_screen(state: PublicSurveyState) -> rx.Component:
             # Progress bar
             rx.vstack(
                 rx.hstack(
-                    rx.text(f"Question {state.public_question_index + 1} of {state.current_public_questions.length() if hasattr(state.current_public_questions, 'length') else len(state.current_public_questions)}"),
+                    rx.text(
+                        f"Question {state.public_question_index + 1} of {state.current_public_questions.length() if hasattr(state.current_public_questions, 'length') else len(state.current_public_questions)}"
+                    ),
                     rx.spacer(),
-                    rx.text(f"{((state.public_question_index + 1) * 100) // (state.current_public_questions.length() if hasattr(state.current_public_questions, 'length') else len(state.current_public_questions))}% Complete"),
+                    rx.text(
+                        f"{((state.public_question_index + 1) * 100) // (state.current_public_questions.length() if hasattr(state.current_public_questions, 'length') else len(state.current_public_questions))}% Complete"
+                    ),
                     width="100%",
                     justify="between",
                 ),
                 rx.progress(
-                    value=((state.public_question_index + 1) * 100) // (state.current_public_questions.length() if hasattr(state.current_public_questions, 'length') else len(state.current_public_questions)),
+                    value=((state.public_question_index + 1) * 100)
+                    // (
+                        state.current_public_questions.length()
+                        if hasattr(state.current_public_questions, "length")
+                        else len(state.current_public_questions)
+                    ),
                     width="100%",
                     height="8px",
                     color_scheme="blue",
@@ -399,25 +428,28 @@ def survey_question_screen(state: PublicSurveyState) -> rx.Component:
             rx.hstack(
                 Button(
                     "Previous",
-                                            on_click=state.prev_question,
+                    on_click=state.prev_question,
                     variant="outline",
                     is_disabled=state.public_question_index == 0,
                 ),
                 rx.spacer(),
                 rx.cond(
-                    state.public_question_index == (state.current_public_questions.length() if hasattr(state.current_public_questions, 'length') else len(state.current_public_questions)) - 1,
+                    state.public_question_index
+                    == (
+                        state.current_public_questions.length()
+                        if hasattr(state.current_public_questions, "length")
+                        else len(state.current_public_questions)
+                    )
+                    - 1,
                     Button(
                         "Submit Survey",
                         on_click=state.submit_survey_response,
                         variant="solid",
-                        color_scheme="green"
+                        color_scheme="green",
                     ),
                     Button(
-                        "Next",
-                        on_click=state.next_question,
-                        variant="solid",
-                        color_scheme="blue"
-                    )
+                        "Next", on_click=state.next_question, variant="solid", color_scheme="blue"
+                    ),
                 ),
                 width="100%",
                 max_width="600px",
@@ -454,9 +486,9 @@ def survey_complete_screen(state: PublicSurveyState) -> rx.Component:
             rx.spacer(height="6"),
             Button(
                 "Take Another Survey",
-                                    on_click=rx.redirect("/"),
+                on_click=rx.redirect("/"),
                 variant="solid",
-                color_scheme="blue"
+                color_scheme="blue",
             ),
             spacing="6",
             align="center",
@@ -476,15 +508,10 @@ def survey_not_found_screen() -> rx.Component:
             rx.heading("Survey Not Found", size="8", text_align="center"),
             Alert(
                 "The survey you're looking for doesn't exist or is no longer available.",
-                variant="error"
+                variant="error",
             ),
             rx.spacer(height="6"),
-            Button(
-                "Go Home",
-                                    on_click=rx.redirect("/"),
-                variant="solid",
-                color_scheme="blue"
-            ),
+            Button("Go Home", on_click=rx.redirect("/"), variant="solid", color_scheme="blue"),
             spacing="6",
             align="center",
             max_width="800px",
@@ -520,5 +547,6 @@ def public_survey() -> rx.Component:
 
 def placeholder_survey_public():
     return None
+
 
 survey_public_page = public_survey

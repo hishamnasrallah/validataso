@@ -1,19 +1,22 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordRequestForm
-from fastapi.responses import RedirectResponse
-from sqlalchemy.orm import Session
-from ...db.session import get_db
-from ...schemas.user import UserCreate, User as UserSchema  # Renamed to avoid clash
-from ...schemas.auth import Token
-from ...services import user_service
-from ..dependencies import get_current_user
-from ...models.user import User as UserModel  # Renamed to avoid clash
-from ...core import security
-from ...core.oauth import oauth  # Import oauth object
-from starlette.requests import Request  # For OAuth
-from ...core.config import settings  # For redirect URI
-from datetime import datetime, timezone  # For expires_at
 import urllib.parse
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import RedirectResponse
+from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy.orm import Session
+from starlette.requests import Request  # For OAuth
+
+from Validata_app.core import security
+from Validata_app.core.config import settings  # For redirect URI
+from Validata_app.core.oauth import oauth  # Import oauth object
+from Validata_app.db.session import get_db
+from Validata_app.api.dependencies import get_current_user
+from Validata_app.models.user import User as UserModel
+from Validata_app.schemas.auth import Token
+from Validata_app.schemas.user import User as UserSchema
+from Validata_app.schemas.user import UserCreate
+from Validata_app.services import user_service
 
 router = APIRouter()
 
@@ -23,18 +26,16 @@ router = APIRouter()
     response_model=UserSchema,
     status_code=status.HTTP_201_CREATED,
     tags=["auth"],
-)  # Changed User to UserSchema
+)
 def register_user(user: UserCreate, db: Session = Depends(get_db)):
-    """
-    Register a new user.
-    """
+    """Register a new user."""
     db_user = user_service.get_user_by_email(db, email=user.email)
     if db_user:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Email already registered",
         )
-    
+
     try:
         created_user = user_service.create_user(db=db, user=user)
         return created_user
@@ -50,9 +51,7 @@ def register_user(user: UserCreate, db: Session = Depends(get_db)):
 def login_for_access_token(
     form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)
 ):
-    """
-    Login user and return access and refresh tokens.
-    """
+    """Login user and return access and refresh tokens."""
     user = user_service.get_user_by_email(db, email=form_data.username)
     if not user or not user_service.verify_password(
         form_data.password, user.hashed_password
@@ -66,14 +65,10 @@ def login_for_access_token(
     access_token = security.create_access_token(data={"sub": user.email})
     refresh_token = security.create_refresh_token(data={"sub": user.email})
 
-    return Token(
-        access_token=access_token, refresh_token=refresh_token, token_type="bearer"
-    )
+    return Token(access_token=access_token, refresh_token=refresh_token, token_type="bearer")
 
 
-@router.get(
-    "/users/me", response_model=UserSchema, tags=["users"]
-)  # Changed tag to users
+@router.get("/users/me", response_model=UserSchema, tags=["users"])  # Changed tag to users
 async def read_users_me(current_user: UserModel = Depends(get_current_user)):
     """
     Get current logged-in user.
@@ -142,7 +137,7 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
     # URL encode the tokens to ensure they're properly formatted
     encoded_access_token = urllib.parse.quote(app_access_token)
     encoded_refresh_token = urllib.parse.quote(app_refresh_token)
-    
+
     frontend_url = f"http://137.184.43.233:8000/?access_token={encoded_access_token}&refresh_token={encoded_refresh_token}&token_type=bearer&auth_success=true"
     return RedirectResponse(url=frontend_url)
 

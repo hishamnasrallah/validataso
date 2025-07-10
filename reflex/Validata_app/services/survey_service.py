@@ -10,8 +10,8 @@ from Validata_app.models.survey_question import (
     SurveyQuestion as SurveyQuestionModel,
 )
 from Validata_app.models.user import User as UserModel
-from Validata_app.schemas import survey as survey_schema
 from Validata_app.schemas.survey import SurveyCreate, SurveyMetaPromptRequest, SurveyUpdate
+from Validata_app.schemas.survey_question import SurveyQuestionCreate
 
 
 def create_survey(db: Session, survey: SurveyCreate, user_id: uuid.UUID) -> SurveyModel:
@@ -53,12 +53,9 @@ def update_survey(
 def add_questions_to_survey(
     db: Session,
     survey: SurveyModel,
-    questions_data: list[survey_schema.SurveyQuestionCreate],
+    questions_data: list[SurveyQuestionCreate],
 ) -> SurveyModel:
-    """
-    Adds questions to an existing survey.
-    Updates the survey's status.
-    """
+    """Adds questions to an existing survey and updates the survey's status."""
     for question_data in questions_data:
         db_question = SurveyQuestionModel(
             survey_id=survey.id,
@@ -69,7 +66,7 @@ def add_questions_to_survey(
         )
         db.add(db_question)
 
-    survey.status = StatusEnum.questions_added
+    survey.status = StatusEnum.active
     db.add(survey)
     db.commit()
     db.refresh(survey)

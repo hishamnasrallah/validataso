@@ -1,19 +1,26 @@
 import datetime
 import uuid
-from typing import List, Optional
+from enum import Enum
+from typing import Optional
 
 from pydantic import BaseModel, ConfigDict
 
 
+class StatusEnum(str, Enum):
+    draft = "draft"
+    active = "active"
+    completed = "completed"
+
+
 class SurveyBase(BaseModel):
-    meta_prompt: Optional[str] = ""
-    title: Optional[str] = "Untitled Survey"
+    title: str = "Untitled Survey"
     description: Optional[str] = None
     welcome_title: Optional[str] = None
     welcome_message: Optional[str] = None
     thank_you_message: Optional[str] = None
     topic: Optional[str] = None
-    is_published: Optional[bool] = False
+    is_published: bool = False
+    meta_prompt: Optional[str] = None
 
 
 class SurveyCreate(SurveyBase):
@@ -21,38 +28,24 @@ class SurveyCreate(SurveyBase):
 
 
 class SurveyUpdate(BaseModel):
-    meta_prompt: Optional[str] = None
-    status: Optional[str] = None
-
-
-class SurveyQuestionBase(BaseModel):
-    question_text: str
-    question_type: str  # e.g., "multiple_choice", "text", "rating"
-    ordinal: int  # To maintain order
+    title: Optional[str] = None
     description: Optional[str] = None
-    required: Optional[bool] = False
-    options: Optional[List[str]] = []
-    min_value: Optional[int] = None
-    max_value: Optional[int] = None
-    conditions: Optional[List[dict]] = []
-
-
-class SurveyQuestionCreate(SurveyQuestionBase):
-    pass
-
-
-class SurveyQuestion(SurveyQuestionBase):
-    id: uuid.UUID
-    created_at: datetime.datetime
-    model_config = ConfigDict(from_attributes=True)
+    welcome_title: Optional[str] = None
+    welcome_message: Optional[str] = None
+    thank_you_message: Optional[str] = None
+    topic: Optional[str] = None
+    is_published: Optional[bool] = None
+    meta_prompt: Optional[str] = None
+    status: Optional[StatusEnum] = None
 
 
 class Survey(SurveyBase):
     id: uuid.UUID
     user_id: uuid.UUID
     created_at: datetime.datetime
-    status: str = "draft"
-    questions: List[SurveyQuestion] = []
+    updated_at: datetime.datetime
+    status: StatusEnum = StatusEnum.draft
+    questions: Optional[dict] = None
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -67,7 +60,7 @@ class SurveyMetaPromptResponse(BaseModel):
     user_id: uuid.UUID
     meta_prompt: str
     created_at: datetime.datetime
-    status: str = "draft"
+    status: StatusEnum = StatusEnum.draft
     ai_provider: Optional[str] = None
     model: Optional[str] = None
     model_config = ConfigDict(from_attributes=True)
