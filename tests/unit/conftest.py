@@ -1,27 +1,27 @@
 """Test configuration and fixtures for unit tests."""
 
 import asyncio
+import datetime
 import logging
 import sys
-from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, Generator
+from typing import Any, Generator
 
 import pytest
+from Validata_app.state.app_state import AppState
 
 # Add the reflex directory to the path before importing Validata_app modules
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "reflex"))
 
 # Configure logging for tests
 logging.basicConfig(
-    level=logging.DEBUG,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    level=logging.DEBUG, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
 
 
 @pytest.fixture
-def sample_survey_data() -> Dict[str, Any]:
+def sample_survey_data() -> dict[str, Any]:
     """Sample survey data for unit testing."""
     survey_data = {
         "id": "test-survey-123",
@@ -45,15 +45,16 @@ def sample_survey_data() -> Dict[str, Any]:
         "status": "published",
         "owner_id": "user-123",
         "is_public": True,
-        "created_at": datetime.now(),
+        "created_at": datetime.datetime.now(tz=datetime.UTC),
         "responses": [],
     }
-    logger.debug(f"Created sample survey data: {survey_data['id']}")
+    msg = f"Created sample survey data: {survey_data['id']}"
+    logger.debug(msg)
     return survey_data
 
 
 @pytest.fixture
-def sample_question_data() -> Dict[str, Any]:
+def sample_question_data() -> dict[str, Any]:
     """Sample question data for unit testing."""
     question_data = {
         "id": "q1",
@@ -64,12 +65,13 @@ def sample_question_data() -> Dict[str, Any]:
         "min_value": 1,
         "max_value": 100,
     }
-    logger.debug(f"Created sample question data: {question_data['id']}")
+    msg = f"Created sample question data: {question_data['id']}"
+    logger.debug(msg)
     return question_data
 
 
 @pytest.fixture
-def sample_response_data() -> Dict[str, Any]:
+def sample_response_data() -> dict[str, Any]:
     """Sample response data for unit testing."""
     response_data = {
         "id": "resp-123",
@@ -78,15 +80,16 @@ def sample_response_data() -> Dict[str, Any]:
             {"question_id": "q1", "value": "Satisfied"},
             {"question_id": "q2", "value": "Great service!"},
         ],
-        "submitted_at": datetime.now(),
+        "submitted_at": datetime.datetime.now(tz=datetime.UTC),
         "ip_address": "127.0.0.1",
     }
-    logger.debug(f"Created sample response data: {response_data['id']}")
+    msg = f"Created sample response data: {response_data['id']}"
+    logger.debug(msg)
     return response_data
 
 
 @pytest.fixture
-def mock_database() -> Dict[str, Dict[str, Any]]:
+def mock_database() -> dict[str, dict[str, Any]]:
     """Mock database for unit testing."""
     db = {"surveys": {}, "users": {}, "responses": {}}
     logger.debug("Created mock database")
@@ -106,7 +109,6 @@ def event_loop() -> Generator[asyncio.AbstractEventLoop, None, None]:
 @pytest.fixture
 def app_state() -> Any:
     """Create an AppState instance for testing."""
-    from Validata_app.state.app_state import AppState
     state = AppState()
     logger.debug("Created AppState instance for testing")
     return state
@@ -114,18 +116,19 @@ def app_state() -> Any:
 
 class MockUser:
     """Mock user class for testing."""
-    
+
     def __init__(self, **kwargs: Any) -> None:
         self.id = kwargs.get("id", "user-123")
         self.email = kwargs.get("email", "test@example.com")
         self.role = kwargs.get("role", "user")
         self.created_at = kwargs.get("created_at", datetime.now())
-        logger.debug(f"Created MockUser: {self.id}")
+        msg = f"Created MockUser: {self.id}"
+        logger.debug(msg)
 
 
 class MockSurvey:
     """Mock survey class for testing."""
-    
+
     def __init__(self, **kwargs: Any) -> None:
         self.id = kwargs.get("id", "survey-123")
         self.title = kwargs.get("title", "Test Survey")
@@ -134,28 +137,31 @@ class MockSurvey:
         self.status = kwargs.get("status", "draft")
         self.owner_id = kwargs.get("owner_id", "user-123")
         self.is_public = kwargs.get("is_public", True)
-        self.created_at = kwargs.get("created_at", datetime.now())
+        self.created_at = kwargs.get("created_at", datetime.datetime.now(tz=datetime.UTC))
         self.responses = kwargs.get("responses", [])
-        logger.debug(f"Created MockSurvey: {self.id}")
+        msg = f"Created MockSurvey: {self.id}"
+        logger.debug(msg)
 
 
 class MockResponse:
     """Mock response class for testing."""
-    
+
     def __init__(self, **kwargs: Any) -> None:
         self.id = kwargs.get("id", "resp-123")
         self.survey_id = kwargs.get("survey_id", "survey-123")
         self.answers = kwargs.get("answers", [])
-        self.submitted_at = kwargs.get("submitted_at", datetime.now())
+        self.submitted_at = kwargs.get("submitted_at", datetime.datetime.now(tz=datetime.UTC))
         self.ip_address = kwargs.get("ip_address", "127.0.0.1")
-        logger.debug(f"Created MockResponse: {self.id}")
+        msg = f"Created MockResponse: {self.id}"
+        logger.debug(msg)
 
 
 @pytest.fixture
 def mock_user() -> MockUser:
     """Create a mock user for testing."""
     user = MockUser()
-    logger.debug(f"Created mock user fixture: {user.id}")
+    msg = f"Created mock user fixture: {user.id}"
+    logger.debug(msg)
     return user
 
 

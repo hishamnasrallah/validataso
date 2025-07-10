@@ -1,20 +1,16 @@
-# Import Base for integration tests
-from Validata_app.db.session import Base
-
 from .chat_message import ChatMessage, serialize_chat_message
-from .chat_session import ChatSession
-from .event_log import EventLog
-from .invoice import Invoice
-from .oauth import OAuthAccount
-from .subscription import Subscription
-from .survey import Survey
-from .survey_question import SurveyQuestion
-from .survey_response import SurveyResponse
-from .user import User
+from .chat_session import ChatSession, serialize_chat_session
+from .event_log import EventLog, serialize_event_log
+from .invoice import Invoice, serialize_invoice
+from .oauth import OAuthAccount, serialize_oauth_account
+from .subscription import Subscription, serialize_subscription
+from .survey import Survey, serialize_survey
+from .survey_question import SurveyQuestion, serialize_survey_question
+from .survey_response import SurveyResponse, serialize_survey_response
+from .user import User, serialize_user
 
 # This will make all models available when importing from app.models
 __all__ = [
-    "Base",
     "ChatMessage",
     "ChatSession",
     "EventLog",
@@ -27,6 +23,15 @@ __all__ = [
     "SurveyResponse",
     "User",
     "serialize_chat_message",
+    "serialize_chat_session",
+    "serialize_event_log",
+    "serialize_invoice",
+    "serialize_oauth_account",
+    "serialize_subscription",
+    "serialize_survey",
+    "serialize_survey_question",
+    "serialize_survey_response",
+    "serialize_user",
 ]
 
 Question = SurveyQuestion

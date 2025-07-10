@@ -7,8 +7,7 @@ from enum import Enum as PyEnum
 import reflex as rx
 from sqlalchemy import JSON, UUID, Column, DateTime, Enum, inspect
 from sqlalchemy.sql import func
-
-from Validata_app.db.session import Base
+from sqlmodel import Field
 
 
 class EventTypeEnum(str, PyEnum):
@@ -18,22 +17,28 @@ class EventTypeEnum(str, PyEnum):
     survey_created = "survey_created"
 
 
-class EventLog(Base):
+class EventLog(rx.Model, table=True):
     """Generate an event log model for sqlalchemy."""
 
     __tablename__ = "event_logs"
 
-    id: uuid.UUID = Column(
-        UUID(as_uuid=True),
-        primary_key=True,
-        default=uuid.uuid4,
+    id: uuid.UUID = Field(
+        default_factory=uuid.uuid4,
+        sa_column=Column(UUID(as_uuid=True), primary_key=True),
     )
-    event_type: EventTypeEnum = Column(
-        Enum(EventTypeEnum, name="event_type_enum", native_enum=False),
-        nullable=False,
+    event_type: EventTypeEnum = Field(
+        sa_column=Column(
+            Enum(EventTypeEnum, name="event_type_enum", native_enum=False),
+            nullable=False,
+        ),
     )
-    payload: list[str] = Column(JSON, nullable=False, default=list)
-    occurred_at: datetime = Column(DateTime(timezone=True), server_default=func.now())
+    payload: list[str] = Field(
+        default_factory=list,
+        sa_column=Column(JSON, nullable=False, default=list),
+    )
+    occurred_at: datetime = Field(
+        sa_column=Column(DateTime(timezone=True), server_default=func.now()),
+    )
 
 
 @rx.serializer
