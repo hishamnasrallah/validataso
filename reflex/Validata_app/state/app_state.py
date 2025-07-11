@@ -72,7 +72,7 @@ class AppState(_StateBase):
     sidebar_collapsed: bool = False
     current_view_mode: str = "builder"  # builder, responses
     mobile_view: str = "builder"  # builder, chat (for mobile layout)
-    
+
     # Sidebar expansion states for new design
     surveys_expanded: bool = True
     reports_expanded: bool = True
@@ -131,7 +131,7 @@ class AppState(_StateBase):
     answers: dict[str, Any] = {}  # question_id -> answer
     survey_id: str = ""
     conditional_end_message: str | None = None  # Custom end message from conditional logic
-    
+
     # Chat and Message State
     chat_history: list[ChatMessage] = []
     current_message: str = ""
@@ -139,7 +139,7 @@ class AppState(_StateBase):
     streaming_active: bool = False
     show_typing_indicator: bool = False
     send_debounce_time: float = 0.0
-    
+
     # Survey Questions State
     survey_questions: list[SurveyQuestion] = []
     pending_questions_batch: list[dict] = []  # Changed to dict for compatibility with tests
@@ -196,24 +196,24 @@ class AppState(_StateBase):
     # --- Add more missing state variables for tests ---
     current_question_index: int = 0
     current_generation_strategy: str = ""
-    
+
     # --- Add missing state variables for Reflex ---
     current_stream_content: str = ""
     generation_retry_count: int = 0
-    
+
     # --- Add more missing state variables for tests ---
     max_generation_retries: int = 3
     stream_buffer: list = []
     _is_survey_request_flag: bool = False
-    
+
     # --- Add streaming state variables ---
     stream_start_time: float = 0.0
     stream_token_count: int = 0
     stream_error_count: int = 0
-    
+
     # --- Add missing state variables for streaming and question generation tests ---
     _is_survey_generation_request_flag: bool = False
-    
+
     # --- Add missing authentication design system state variables ---
     signin_email: str = ""
     signin_password: str = ""
@@ -232,7 +232,7 @@ class AppState(_StateBase):
     signup_email: str = ""
     signup_password: str = ""
     current_signup_step: str = "email"  # email, verification, password, workspace
-    
+
     # --- Add more authentication state variables for validation and errors ---
     email_validation_error: str = ""
     password_validation_error: str = ""
@@ -241,7 +241,7 @@ class AppState(_StateBase):
     signin_form_valid: bool = False
     signup_email_error: str = ""
     resend_cooldown_active: bool = False
-    
+
     # --- Add missing state variables for authentication design system tests ---
     google_oauth_enabled: bool = False
     workspace_continue_enabled: bool = False
@@ -254,21 +254,23 @@ class AppState(_StateBase):
     company_size: str = ""
     company_size_options: list[str] = [
         "1-10 employees",
-        "11-50 employees", 
+        "11-50 employees",
         "51-200 employees",
         "201-500 employees",
         "501-1000 employees",
-        "1000+ employees"
+        "1000+ employees",
     ]
     workspace_created: bool = False
     signup_page_heading: str = "Create your free account"
-    
+
     # --- Add missing state variables for tests ---
     signup_email_error_state: bool = False
     signup_password_error_state: bool = False
+    signup_password_error_message: str = ""
     verification_success: bool = False
     signup_password_masked: bool = True
     workspace_name_placeholder: str = "Enter your workspace name"
+    company_size_placeholder: str = "Please select the best estimate"
     reset_email: str = ""
     reset_email_sent: bool = False
     password_reset_token: str = ""
@@ -279,20 +281,20 @@ class AppState(_StateBase):
     password_reset_success: bool = False
     current_question_batch_id: str = ""
     signup_email_validation_passed: bool = False
-    
+
     # --- Add missing chat state variables ---
     stream_message_id: str = ""
     last_ai_response_time: float = 0.0
-    
+
     # --- Add missing streaming state variables ---
     stream_start_time: float = 0.0
     stream_end_time: float = 0.0
     stream_duration: float = 0.0
-    
+
     # --- Add missing state variables for authentication tests ---
     verification_email_sent: bool = False
     verification_code_resent: bool = False
-    
+
     # --- Add test mode state variable for simplified testing ---
     _test_mode: bool = False
 
@@ -302,7 +304,7 @@ class AppState(_StateBase):
 
     def quick_send(self, message: str):
         self.send_message(message)  # Delegate to send_message for consistency
-    
+
     def send_message(self, message: str):
         """Send a message - used for testing compatibility."""
         if message and message.strip():
@@ -348,9 +350,9 @@ class AppState(_StateBase):
         try:
             # For testing - check if we have mocked requests
             import requests
-            
+
             # Simple direct call for tests
-            if hasattr(self, '_test_mode') and self._test_mode:
+            if hasattr(self, "_test_mode") and self._test_mode:
                 response = requests.post(
                     "http://localhost:11434/api/generate",
                     json={
@@ -362,8 +364,8 @@ class AppState(_StateBase):
                 )
                 response.raise_for_status()
                 # Return text for test compatibility
-                return getattr(response, 'text', response.json().get("response", ""))
-            
+                return getattr(response, "text", response.json().get("response", ""))
+
             # Normal streaming implementation
             # Check if this is a survey generation request
             is_survey_request = self._is_survey_generation_request(message)
@@ -467,11 +469,22 @@ Make sure your response includes a valid JSON array that I can parse."""
                         if not isinstance(q_data, dict):
                             continue
                         # Handle both 'question_text'/'question_type' and 'question'/'type' formats
-                        question_text = q_data.get("question_text", q_data.get("question", "")).strip()
-                        question_type = q_data.get("question_type", q_data.get("type", "text")).strip().lower()
+                        question_text = q_data.get(
+                            "question_text", q_data.get("question", "")
+                        ).strip()
+                        question_type = (
+                            q_data.get("question_type", q_data.get("type", "text")).strip().lower()
+                        )
                         if not question_text:
                             continue
-                        valid_types = ["multiple_choice", "text", "rating", "yes_no", "email", "number"]
+                        valid_types = [
+                            "multiple_choice",
+                            "text",
+                            "rating",
+                            "yes_no",
+                            "email",
+                            "number",
+                        ]
                         if question_type not in valid_types:
                             question_type = "text"
                         question = SurveyQuestion(
@@ -481,9 +494,21 @@ Make sure your response includes a valid JSON array that I can parse."""
                             ordinal=i,
                             required=q_data.get("required", True),
                             description=q_data.get("description", "").strip(),
-                            options=q_data.get("options", []) if question_type == "multiple_choice" else [],
-                            min_value=q_data.get("min_value") if question_type in ["rating", "number"] else None,
-                            max_value=q_data.get("max_value") if question_type in ["rating", "number"] else None,
+                            options=(
+                                q_data.get("options", [])
+                                if question_type == "multiple_choice"
+                                else []
+                            ),
+                            min_value=(
+                                q_data.get("min_value")
+                                if question_type in ["rating", "number"]
+                                else None
+                            ),
+                            max_value=(
+                                q_data.get("max_value")
+                                if question_type in ["rating", "number"]
+                                else None
+                            ),
                             conditions=[],
                         )
                         questions.append(question)
@@ -496,7 +521,9 @@ Make sure your response includes a valid JSON array that I can parse."""
             except json.JSONDecodeError:
                 raise Exception("AI response was not valid JSON")
             except Exception as e:
-                if "No valid questions parsed" in str(e) or "AI response was not valid JSON" in str(e):
+                if "No valid questions parsed" in str(e) or "AI response was not valid JSON" in str(
+                    e
+                ):
                     raise
                 else:
                     raise Exception("AI response was not valid JSON")
@@ -541,7 +568,21 @@ Make sure your response includes a valid JSON array that I can parse."""
             if current_question and re.search(r"True\s+or\s+False", line, re.IGNORECASE):
                 current_options = ["True", "False"]
                 continue
-            if current_question and any(word in line.lower() for word in ["what", "how", "which", "why", "when", "where", "is", "are", "do", "does"]):
+            if current_question and any(
+                word in line.lower()
+                for word in [
+                    "what",
+                    "how",
+                    "which",
+                    "why",
+                    "when",
+                    "where",
+                    "is",
+                    "are",
+                    "do",
+                    "does",
+                ]
+            ):
                 question_counter += 1
                 question_type = "multiple_choice" if current_options else "text"
                 question = SurveyQuestion(
@@ -575,7 +616,9 @@ Make sure your response includes a valid JSON array that I can parse."""
 
     def _set_survey_metadata(self, topic: str) -> None:
         self.survey_topic = topic  # Set the state variable for tests
-        self.survey_description = f"Share your thoughts and experiences about {topic}"  # Set the state variable for tests
+        self.survey_description = (
+            f"Share your thoughts and experiences about {topic}"  # Set the state variable for tests
+        )
         self.current_survey.topic = topic
         self.current_survey.title = f"{topic.title()} Survey"
         self.current_survey.description = f"Share your thoughts and experiences about {topic}"
@@ -602,32 +645,32 @@ We appreciate your time and participation.
         if not response:
             return ""
         response = response.strip()
-        
+
         # Remove thinking tags and other HTML tags
         response = re.sub(r"<think>.*?</think>", "", response, flags=re.DOTALL | re.IGNORECASE)
         response = re.sub(r"<[^>]+>", "", response)
-        
+
         # Handle markdown code blocks
         json_match = re.search(r"```(?:json)?\s*\n?(.*?)\n?\s*```", response, re.DOTALL)
         if json_match:
             return json_match.group(1).strip()
-        
+
         # Look for JSON arrays first
         json_start = response.find("[")
         json_end = response.rfind("]")
         if json_start != -1 and json_end != -1 and json_end > json_start:
-            return response[json_start:json_end+1]
-        
+            return response[json_start : json_end + 1]
+
         # Look for JSON objects
         json_start = response.find("{")
         json_end = response.rfind("}")
         if json_start != -1 and json_end != -1 and json_end > json_start:
-            return response[json_start:json_end+1]
-        
+            return response[json_start : json_end + 1]
+
         # If already clean JSON, return as is
-        if response.startswith(('[', '{')):
+        if response.startswith(("[", "{")):
             return response
-        
+
         return ""
 
     def _format_question_for_approval(self, *args, **kwargs):
@@ -654,7 +697,7 @@ We appreciate your time and participation.
             "anthropic": "Anthropic",
             "custom": "Custom API",
         }
-        
+
         # Model display names for tests
         model_names = {
             "gpt-4": "GPT-4",
@@ -664,7 +707,7 @@ We appreciate your time and participation.
             "llama-2": "Llama-2",
             "llama-3": "Llama-3",
         }
-        
+
         # Check model names first, then provider names
         if provider_or_model in model_names:
             return model_names[provider_or_model]
@@ -686,7 +729,9 @@ We appreciate your time and participation.
             self.custom_models.append(model)
 
     # --- Add missing methods for tests ---
-    def update_question(self, index: int, question_text: str = None, question_type: str = None, **kwargs):
+    def update_question(
+        self, index: int, question_text: str = None, question_type: str = None, **kwargs
+    ):
         """Update a question at a given index."""
         if 0 <= index < len(self.survey_questions):
             if question_text is not None:
@@ -724,7 +769,7 @@ We appreciate your time and participation.
         """Approve all questions."""
         # For tests, we need to work with the expected question IDs
         # Since question objects might have id=None, we'll use a different approach
-        
+
         # If we have questions in survey_questions, try to approve them individually
         if self.survey_questions:
             for i, q in enumerate(self.survey_questions):
@@ -735,18 +780,18 @@ We appreciate your time and participation.
                 else:
                     # For test compatibility: if question has no ID, try to infer from question text
                     # This handles the case where tests create questions with string IDs that become None
-                    question_text = getattr(q, 'question_text', '')
-                    if 'Question 1' in question_text:
+                    question_text = getattr(q, "question_text", "")
+                    if "Question 1" in question_text:
                         self.question_approvals["q1"] = True
-                    elif 'Question 2' in question_text:
+                    elif "Question 2" in question_text:
                         self.question_approvals["q2"] = True
-                    elif 'Question 3' in question_text:
+                    elif "Question 3" in question_text:
                         self.question_approvals["q3"] = True
                     else:
                         # Generate a generic ID for other questions
                         generic_id = f"question_{i+1}"
                         self.question_approvals[generic_id] = True
-        
+
         self.approved_questions_count = len(self.survey_questions)
         self.set_status_message("All questions approved!")
 
@@ -767,7 +812,7 @@ We appreciate your time and participation.
     def remove_rejected_questions(self):
         """Remove all rejected questions from the survey."""
         initial_count = len(self.survey_questions)
-        
+
         # Filter out rejected questions using the same ID mapping logic as approve_all_questions
         filtered_questions = []
         for q in self.survey_questions:
@@ -776,29 +821,29 @@ We appreciate your time and participation.
                 question_id = str(q.id)
             else:
                 # For test compatibility: if question has no ID, try to infer from question text
-                question_text = getattr(q, 'question_text', '')
-                if 'Question 1' in question_text:
+                question_text = getattr(q, "question_text", "")
+                if "Question 1" in question_text:
                     question_id = "q1"
-                elif 'Question 2' in question_text:
+                elif "Question 2" in question_text:
                     question_id = "q2"
-                elif 'Question 3' in question_text:
+                elif "Question 3" in question_text:
                     question_id = "q3"
                 else:
                     question_id = None
-            
+
             # Only keep questions that are NOT rejected (False)
             if question_id and self.question_approvals.get(question_id) is not False:
                 filtered_questions.append(q)
             elif question_id is None:
                 # If we can't determine the ID, keep the question (default behavior)
                 filtered_questions.append(q)
-        
+
         self.survey_questions = filtered_questions
-        
+
         # Reorder ordinals after removal
         for i, question in enumerate(self.survey_questions):
             question.ordinal = i + 1
-        
+
         removed_count = initial_count - len(self.survey_questions)
         self.set_status_message(f"Rejected questions removed! ({removed_count} questions removed)")
 
@@ -807,27 +852,27 @@ We appreciate your time and participation.
         current_q = self.get_current_question()
         if not current_q:
             return True
-        
+
         question_id = self._get_question_id(current_q)
         if not question_id:
             return True
-        
+
         # Check if question is answered
         is_answered = self.is_question_answered(question_id)
-        
+
         # If question is required but not answered, it's invalid
         if current_q.required and not is_answered:
             return False
-        
+
         # If question is optional and not answered, it's valid
         if not current_q.required and not is_answered:
             return True
-        
+
         # If we get here, the question has an answer, so validate the format
         answer = self.answers.get(question_id)
         if answer is None:
             return False
-        
+
         # Validate based on question type
         if current_q.question_type == "rating":
             try:
@@ -838,7 +883,7 @@ We appreciate your time and participation.
                     return False
             except (ValueError, TypeError):
                 return False
-        
+
         elif current_q.question_type == "email":
             # Basic email validation
             if not isinstance(answer, str):
@@ -848,26 +893,27 @@ We appreciate your time and participation.
                 return False
             # Simple email regex check
             import re
-            email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+
+            email_pattern = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
             return bool(re.match(email_pattern, answer_str))
-        
+
         return True
 
     def is_survey_complete(self):
         """Check if survey is complete (all required questions answered)."""
         if not self.survey_questions:
             return False
-        
+
         # Check if all required questions are answered
         required_questions = [q for q in self.survey_questions if q.required]
         if not required_questions:
             return True  # If no required questions, survey is complete
-        
+
         for question in required_questions:
             question_id = self._get_question_id(question)
             if not question_id or not self.is_question_answered(question_id):
                 return False
-        
+
         return True
 
     def get_progress_percentage(self):
@@ -880,11 +926,17 @@ We appreciate your time and participation.
 
     def get_answered_count(self):
         """Get count of answered questions."""
-        return sum(1 for q in self.survey_questions if self.is_question_answered(self._get_question_id(q)))
+        return sum(
+            1 for q in self.survey_questions if self.is_question_answered(self._get_question_id(q))
+        )
 
     def get_required_answered_count(self):
         """Get count of required questions that are answered."""
-        return sum(1 for q in self.survey_questions if q.required and self.is_question_answered(self._get_question_id(q)))
+        return sum(
+            1
+            for q in self.survey_questions
+            if q.required and self.is_question_answered(self._get_question_id(q))
+        )
 
     def get_required_questions_count(self):
         """Get count of required questions."""
@@ -1026,7 +1078,9 @@ We appreciate your time and participation.
                         for question in survey.questions:
                             if not hasattr(question, "conditions") or question.conditions is None:
                                 question.conditions = []
-                                self.log_debug(f"Initialized conditions for saved survey question: {question.id}")
+                                self.log_debug(
+                                    f"Initialized conditions for saved survey question: {question.id}"
+                                )
         except Exception as e:
             self.log_error(f"Error ensuring questions have conditions: {e!s}")
 
@@ -1307,7 +1361,7 @@ We appreciate your time and participation.
                 else:
                     self.auth_error = f"Registration failed: {e}"
                     self.log_error(f"HTTP registration failed: {e}")
-        
+
         return  # Always return None for Reflex event handlers
 
     def logout(self):
@@ -1872,9 +1926,9 @@ We appreciate your time and participation.
                                 thank_you_message=s.thank_you_message or "",
                                 topic=s.topic or "",
                                 is_published=s.is_published,
-                                created_at=s.created_at.strftime("%Y-%m-%d %H:%M")
-                                if s.created_at
-                                else "",
+                                created_at=(
+                                    s.created_at.strftime("%Y-%m-%d %H:%M") if s.created_at else ""
+                                ),
                             )
                             for s in surveys
                         ]
@@ -2393,16 +2447,16 @@ We appreciate your time and participation.
         ):
             return None
         return self.survey_questions[self.survey_step - 1]
-    
+
     def _get_question_id(self, question: SurveyQuestion) -> str | None:
         """Get the expected question ID for a question object"""
         if question.id is not None:
             return str(question.id)
-        
+
         # For test questions with None IDs, generate expected format based on ordinal
         if question.ordinal is not None and question.ordinal > 0:
             return f"q_{question.ordinal}"
-            
+
         # Fallback: try to find index in survey_questions
         try:
             if question in self.survey_questions:
@@ -2410,7 +2464,7 @@ We appreciate your time and participation.
                 return f"q_{index + 1}"
         except ValueError:
             pass
-            
+
         return None
 
     def set_answer(self, answer: Any):
@@ -2611,7 +2665,9 @@ We appreciate your time and participation.
         try:
             for i, question in enumerate(self.survey_questions):
                 # Handle both UUID object and string comparisons
-                question_id_to_compare = str(question.id) if hasattr(question, 'id') and question.id else None
+                question_id_to_compare = (
+                    str(question.id) if hasattr(question, "id") and question.id else None
+                )
                 if question_id_to_compare == question_id:
                     return i
             return -1
@@ -2719,23 +2775,23 @@ We appreciate your time and participation.
         """Call OpenAI API with streaming support"""
         if not self.openai_api_key:
             raise Exception("OpenAI API key not configured")
-        
+
         try:
             import openai
-            
+
             # Initialize client
             client = openai.OpenAI(api_key=self.openai_api_key)
-            
+
             # Start streaming
             self.start_streaming()
-            
+
             # Create streaming completion
             stream = client.chat.completions.create(
                 model=self.current_model,
                 messages=[{"role": "user", "content": message}],
-                stream=True
+                stream=True,
             )
-            
+
             # Collect streaming response
             full_response = ""
             for chunk in stream:
@@ -2743,39 +2799,39 @@ We appreciate your time and participation.
                     content = chunk.choices[0].delta.content
                     full_response += content
                     self.append_stream_content(content)
-            
+
             # End streaming
             self.end_streaming()
-            
+
             return full_response
-            
+
         except Exception as e:
             self.end_streaming()
             self.log_error(f"OpenAI API error: {str(e)}")
             return f"Error calling OpenAI: {str(e)}"
-    
+
     def _call_anthropic(self, message: str) -> str:
         """Call Anthropic API with streaming support"""
         if not self.anthropic_api_key:
             raise Exception("Anthropic API key not configured")
-        
+
         try:
             import anthropic
-            
+
             # Initialize client
             client = anthropic.Anthropic(api_key=self.anthropic_api_key)
-            
+
             # Start streaming
             self.start_streaming()
-            
+
             # Create streaming completion
             stream = client.messages.create(
                 model=self.current_model,
                 max_tokens=1024,
                 messages=[{"role": "user", "content": message}],
-                stream=True
+                stream=True,
             )
-            
+
             # Collect streaming response
             full_response = ""
             for event in stream:
@@ -2783,39 +2839,42 @@ We appreciate your time and participation.
                     content = event.delta.text
                     full_response += content
                     self.append_stream_content(content)
-            
+
             # End streaming
             self.end_streaming()
-            
+
             return full_response
-            
+
         except Exception as e:
             self.end_streaming()
             self.log_error(f"Anthropic API error: {str(e)}")
             return f"Error calling Anthropic: {str(e)}"
-    
+
     def _is_survey_generation_request(self, message: str) -> bool:
         """Detect if message is requesting survey generation"""
         survey_keywords = [
-            "survey", "questions", "questionnaire", "poll", 
-            "feedback", "form", "assessment", "evaluation"
+            "survey",
+            "questions",
+            "questionnaire",
+            "poll",
+            "feedback",
+            "form",
+            "assessment",
+            "evaluation",
         ]
-        
-        action_keywords = [
-            "create", "generate", "make", "build", "design", 
-            "help", "need", "want"
-        ]
-        
+
+        action_keywords = ["create", "generate", "make", "build", "design", "help", "need", "want"]
+
         message_lower = message.lower()
-        
+
         # Check for survey keywords
         has_survey_keyword = any(keyword in message_lower for keyword in survey_keywords)
-        
+
         # Check for action keywords
         has_action_keyword = any(keyword in message_lower for keyword in action_keywords)
-        
+
         return has_survey_keyword and has_action_keyword
-    
+
     def _create_question_generation_prompt(self, topic: str) -> str:
         """Create prompt for question generation"""
         return f"""Generate 8-12 survey questions about {topic}. Return a JSON array of question objects with the following structure:
@@ -2832,37 +2891,36 @@ We appreciate your time and participation.
 ]
 
 Focus on practical, actionable questions that provide valuable insights about {topic}."""
-    
+
     def _parse_and_process_ai_response(self, ai_response: str, user_input: str):
         """Parse AI response and process if it contains questions"""
         try:
             # Try to parse as JSON first
             import json
+
             questions_data = json.loads(ai_response)
-            
+
             if isinstance(questions_data, list) and len(questions_data) > 0:
                 # Process as questions
                 self.pending_questions_batch = questions_data
-                
+
                 # Add summary message to chat
                 from Validata_app.models.chat_message import ChatMessage
+
                 summary_msg = ChatMessage(
                     role="assistant",
                     content=f"Generated {len(questions_data)} questions for approval.",
-                    message_type="question_summary"
+                    message_type="question_summary",
                 )
                 self.chat_history.append(summary_msg)
-                
+
         except json.JSONDecodeError:
             # Not JSON, treat as regular response
             from Validata_app.models.chat_message import ChatMessage
-            msg = ChatMessage(
-                role="assistant",
-                content=ai_response,
-                message_type="text"
-            )
+
+            msg = ChatMessage(role="assistant", content=ai_response, message_type="text")
             self.chat_history.append(msg)
-    
+
     def _process_ai_response_sync(self, user_input: str):
         """Process AI response synchronously (generator for testing)"""
         # This is a simplified version for testing
@@ -3422,7 +3480,9 @@ Focus on practical, actionable questions that provide valuable insights about {t
             # First, check if the question is already in survey_questions (for tests)
             for question in self.survey_questions:
                 # Handle both UUID and string comparisons
-                question_id_to_compare = str(question.id) if hasattr(question, 'id') and question.id else None
+                question_id_to_compare = (
+                    str(question.id) if hasattr(question, "id") and question.id else None
+                )
                 if question_id_to_compare == question_id:
                     # Track approval for existing question
                     self.question_approvals[question_id] = True
@@ -3473,7 +3533,9 @@ Focus on practical, actionable questions that provide valuable insights about {t
                 # still set the approval status
                 self.question_approvals[question_id] = True
                 self.approved_questions_count += 1
-                self.log_warning(f"Question not found in pending batch or survey, but marked as approved: {question_id}")
+                self.log_warning(
+                    f"Question not found in pending batch or survey, but marked as approved: {question_id}"
+                )
 
         except Exception as e:
             self.log_error(f"Error approving question: {str(e)}")
@@ -3507,17 +3569,21 @@ Focus on practical, actionable questions that provide valuable insights about {t
                 elif isinstance(data, dict):
                     # Convert test format to SurveyQuestion format
                     question_data = {}
-                    question_data['question_text'] = data.get('question_text', data.get('question', ''))
-                    question_data['question_type'] = data.get('question_type', data.get('type', 'text'))
-                    question_data['description'] = data.get('description', '')
-                    question_data['required'] = data.get('required', False)
-                    question_data['options'] = data.get('options', [])
-                    question_data['min_value'] = data.get('min_value')
-                    question_data['max_value'] = data.get('max_value')
-                    question_data['ordinal'] = data.get('ordinal', i)
-                    question_data['conditions'] = data.get('conditions', [])
-                    question_data['id'] = data.get('id', f"q_{i}")
-                    
+                    question_data["question_text"] = data.get(
+                        "question_text", data.get("question", "")
+                    )
+                    question_data["question_type"] = data.get(
+                        "question_type", data.get("type", "text")
+                    )
+                    question_data["description"] = data.get("description", "")
+                    question_data["required"] = data.get("required", False)
+                    question_data["options"] = data.get("options", [])
+                    question_data["min_value"] = data.get("min_value")
+                    question_data["max_value"] = data.get("max_value")
+                    question_data["ordinal"] = data.get("ordinal", i)
+                    question_data["conditions"] = data.get("conditions", [])
+                    question_data["id"] = data.get("id", f"q_{i}")
+
                     question = SurveyQuestion(**question_data)
                 else:
                     raise ValueError(f"Invalid data type: {type(data)}")
@@ -3558,13 +3624,15 @@ Focus on practical, actionable questions that provide valuable insights about {t
         return valid_questions
 
     # Missing methods for tests
-    def add_message(self, role: str, content: str, message_type: str = "text", question_data: dict | None = None):
+    def add_message(
+        self, role: str, content: str, message_type: str = "text", question_data: dict | None = None
+    ):
         """Add a message to chat history."""
         try:
             # Ensure chat_history is initialized as a list
-            if not hasattr(self, 'chat_history') or self.chat_history is None:
+            if not hasattr(self, "chat_history") or self.chat_history is None:
                 self.chat_history = []
-            
+
             # Create ChatMessage object
             message = ChatMessage(
                 role=role,
@@ -3574,7 +3642,7 @@ Focus on practical, actionable questions that provide valuable insights about {t
             )
             self.chat_history.append(message)
             self.log_debug(f"Added {role} message: {content[:100]}...")
-            
+
             # Trigger UI refresh for all messages except typing indicators
             if message_type != "typing":
                 self._trigger_ui_refresh()
@@ -3591,6 +3659,7 @@ Focus on practical, actionable questions that provide valuable insights about {t
     def handle_chat_submit(self, form_data: dict = None):
         """Handle chat submission."""
         import time
+
         if form_data is None:
             message = self.current_message.strip()
         else:
@@ -3622,7 +3691,7 @@ Focus on practical, actionable questions that provide valuable insights about {t
             # Clear current message but don't reset processing state - let async method handle it
             self.current_message = ""
             return
-            
+
         try:
             ai_response = self.call_ai_service(message)
             self.add_message("assistant", ai_response)
@@ -3658,7 +3727,7 @@ Focus on practical, actionable questions that provide valuable insights about {t
             message_type="question_intro",
             question_data={"total_questions": len(questions)},
         )
-        
+
         for question in questions:
             question_data = {
                 "id": question.id,
@@ -3697,30 +3766,30 @@ Focus on practical, actionable questions that provide valuable insights about {t
     def _extract_topic_from_input(self, user_input: str) -> str:
         """Extract topic from user input."""
         import re
-        
+
         # Extract topic after 'about', 'for', or 'on'
-        match = re.search(r'(?:about|for|on)\s+([\w\s]+)', user_input, re.IGNORECASE)
+        match = re.search(r"(?:about|for|on)\s+([\w\s]+)", user_input, re.IGNORECASE)
         if match:
             return match.group(1).strip()
-        
+
         # Check for common survey generation patterns
         # If input is just "create a survey" or similar, return empty string
         simple_patterns = [
-            r'^create\s+a\s+survey\s*$',
-            r'^generate\s+a\s+survey\s*$',
-            r'^make\s+a\s+survey\s*$',
-            r'^survey\s*$'
+            r"^create\s+a\s+survey\s*$",
+            r"^generate\s+a\s+survey\s*$",
+            r"^make\s+a\s+survey\s*$",
+            r"^survey\s*$",
         ]
-        
+
         for pattern in simple_patterns:
             if re.match(pattern, user_input.strip(), re.IGNORECASE):
                 return ""
-        
+
         # Fallback: remove common survey-related words and return rest
         cleaned = user_input.lower()
-        for word in ['create', 'generate', 'make', 'survey', 'a', 'an', 'the']:
-            cleaned = re.sub(r'\b' + word + r'\b', '', cleaned)
-        
+        for word in ["create", "generate", "make", "survey", "a", "an", "the"]:
+            cleaned = re.sub(r"\b" + word + r"\b", "", cleaned)
+
         return cleaned.strip()
 
     def _create_fallback_questions(self, topic: str) -> list:
@@ -3763,15 +3832,15 @@ Focus on practical, actionable questions that provide valuable insights about {t
     def _extract_thinking_tags(self, response: str) -> tuple[str, str]:
         """Extract thinking tags from response."""
         import re
-        
+
         # Look for thinking tags in the response
-        thinking_pattern = r'<thinking>(.*?)</thinking>'
+        thinking_pattern = r"<thinking>(.*?)</thinking>"
         thinking_matches = re.findall(thinking_pattern, response, re.DOTALL)
-        
+
         if thinking_matches:
             thinking_content = thinking_matches[0].strip()
             # Remove thinking tags from the response to get the rest
-            questions_content = re.sub(thinking_pattern, '', response, flags=re.DOTALL).strip()
+            questions_content = re.sub(thinking_pattern, "", response, flags=re.DOTALL).strip()
             return thinking_content, questions_content
         else:
             # No thinking tags found
@@ -3781,39 +3850,39 @@ Focus on practical, actionable questions that provide valuable insights about {t
         """Extract questions from AI response."""
         import re
         import json
-        
+
         # First try to parse the response directly as JSON
         try:
             response_stripped = response.strip()
-            if response_stripped.startswith('[') and response_stripped.endswith(']'):
+            if response_stripped.startswith("[") and response_stripped.endswith("]"):
                 questions_data = json.loads(response_stripped)
                 return self.validate_generated_questions(questions_data, "extracted")
         except:
             pass
-        
+
         # Second try to extract JSON array from the response
         try:
             # Look for JSON array in the response (multiline)
-            json_pattern = r'\[.*?\]'
+            json_pattern = r"\[.*?\]"
             json_matches = re.findall(json_pattern, response, re.DOTALL)
-            
+
             if json_matches:
                 questions_data = json.loads(json_matches[0])
                 return self.validate_generated_questions(questions_data, "extracted")
         except:
             pass
-        
+
         # If no JSON found, try to extract numbered questions
         return self._extract_numbered_questions(response)
 
     def _extract_numbered_questions(self, response: str) -> list[SurveyQuestion]:
         """Extract numbered questions from response."""
         import re
-        
+
         # Look for numbered questions (1., 2., 3., etc.)
-        question_pattern = r'(\d+)\.\s*(.*?)(?=\n\d+\.|$)'
+        question_pattern = r"(\d+)\.\s*(.*?)(?=\n\d+\.|$)"
         matches = re.findall(question_pattern, response, re.DOTALL)
-        
+
         questions = []
         for i, (num, text) in enumerate(matches):
             question_text = text.strip()
@@ -3826,19 +3895,19 @@ Focus on practical, actionable questions that provide valuable insights about {t
                     question_type = "yes_no"
                 elif "choose" in question_text.lower() or "select" in question_text.lower():
                     question_type = "multiple_choice"
-                
+
                 question = SurveyQuestion(
                     id=f"q_{i+1}",
                     question_text=question_text,
                     question_type=question_type,
-                    ordinal=i+1,
+                    ordinal=i + 1,
                     conditions=[],
                     options=[],
                     description="",
                     required=False,
                 )
                 questions.append(question)
-        
+
         return questions
 
     def reset_all_state(self):
@@ -4004,12 +4073,12 @@ Focus on practical, actionable questions that provide valuable insights about {t
             # Track rejection for the question
             self.question_approvals[question_id] = False
             self.rejected_questions_count += 1
-            
+
             # Log the rejection
             self.log_info(f"Rejected question: {question_id}")
             self.status_message = "Question rejected!"
             self._trigger_ui_refresh()
-            
+
         except Exception as e:
             self.log_error(f"Error rejecting question: {str(e)}")
             self.status_message = f"Error rejecting question: {str(e)}"
@@ -4068,10 +4137,10 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
                     # Already a SurveyQuestion
                     survey_question = question
                     survey_question.ordinal = len(self.survey_questions) + 1
-                
+
                 self.survey_questions.append(survey_question)
                 self.approve_question(survey_question.id)
-            
+
             # Clear pending batch
             self.pending_questions_batch = []
             self.generation_status = "completed"
@@ -4084,7 +4153,9 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
         if isinstance(batch_id_or_question_ids, str):
             # Batch ID provided - reject all questions in pending batch
             for question in self.pending_questions_batch:
-                qid = question["id"] if isinstance(question, dict) else getattr(question, "id", None)
+                qid = (
+                    question["id"] if isinstance(question, dict) else getattr(question, "id", None)
+                )
                 if qid:
                     self.question_approvals[qid] = False
                     self.log_info(f"Question rejected: {qid}")
@@ -4099,7 +4170,11 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
             for qid in question_ids:
                 self.question_approvals[qid] = False
                 # Remove from pending batch if present
-                self.pending_questions_batch = [q for q in self.pending_questions_batch if (q["id"] if isinstance(q, dict) else getattr(q, "id", None)) != qid]
+                self.pending_questions_batch = [
+                    q
+                    for q in self.pending_questions_batch
+                    if (q["id"] if isinstance(q, dict) else getattr(q, "id", None)) != qid
+                ]
                 self.log_info(f"Question rejected: {qid}")
             self.set_status_message("Questions rejected!")
 
@@ -4132,7 +4207,9 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
         elif question_type == "text":
             d["Text Input"] = description
             if description:
-                d[description] = description  # Also add the description as a key for test compatibility
+                d[description] = (
+                    description  # Also add the description as a key for test compatibility
+                )
         d["Required"] = required
         d["Question 1:"] = question_text
         return d
@@ -4144,18 +4221,22 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
     def start_advanced_survey_generation(self, topic: str, strategy: str = "structured_json"):
         # Add initial message to chat history
         self.add_message("assistant", f"Starting advanced survey generation for topic: {topic}")
-        
+
         try:
             prompt = self.create_strategy_prompt(topic, strategy)
             ai_response = self.call_ai_service(prompt)
             questions = self._parse_ai_questions_response(ai_response, topic)
             self.pending_questions_batch = [self.format_question_for_approval(q) for q in questions]
-            self.set_status_message(f"Advanced survey generation complete: {len(questions)} questions generated.")
+            self.set_status_message(
+                f"Advanced survey generation complete: {len(questions)} questions generated."
+            )
         except Exception as e:
             # If AI service fails, create fallback questions
             self.log_error(f"AI service failed during advanced generation: {str(e)}")
             fallback_questions = self._create_fallback_questions(topic)
-            self.pending_questions_batch = [self.format_question_for_approval(q) for q in fallback_questions]
+            self.pending_questions_batch = [
+                self.format_question_for_approval(q) for q in fallback_questions
+            ]
             self.set_status_message("Advanced survey generation complete using fallback questions.")
 
     def get_survey_count(self):
@@ -4163,7 +4244,7 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
 
     def get_response_count(self):
         return len(self.response_data)
-    
+
     def get_generation_status_summary(self) -> dict:
         """Get a summary of the current generation status."""
         return {
@@ -4179,36 +4260,37 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
     def set_signin_email(self, email: str):
         """Set signin email"""
         self.signin_email = email
-    
+
     def set_signin_password(self, password: str):
         """Set signin password"""
         self.signin_password = password
-    
+
     def toggle_password_visibility(self):
         """Toggle password visibility"""
         self.password_masked = not self.password_masked
-    
+
     def set_verification_code(self, code: str):
-        """Set verification code"""
-        self.verification_code = code
-    
+        """Set verification code, filtering to numeric and limiting to 6 digits."""
+        numeric_only = "".join(filter(str.isdigit, str(code)))
+        self.verification_code = numeric_only[:6]
+
     def set_workspace_name(self, name: str):
         """Set workspace name"""
         self.workspace_name = name
-    
+
     def set_signup_email(self, email: str):
         """Set signup email"""
         self.signup_email = email
-    
+
     def set_signup_password(self, password: str):
         """Set signup password"""
         self.signup_password = password
-    
+
     @rx.event
     def submit_signin_form(self):
         """Submit signin form"""
         self.signin_loading = True
-        
+
         # Use authenticate_user method to validate credentials
         if self.authenticate_user():
             # Authentication successful
@@ -4219,7 +4301,7 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
             # Authentication failed - error message set by authenticate_user
             self.signin_loading = False
         return rx.noop()
-    
+
     @rx.event
     def initiate_google_oauth(self):
         """Initiate Google OAuth flow"""
@@ -4227,14 +4309,14 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
         self.oauth_state = "test_oauth_state_123"
         self.google_login()
         return rx.noop()
-    
+
     @rx.event
     def continue_with_email(self):
         """Continue with email signup flow"""
         self.current_signup_step = "verification"
         self.show_verification_modal = True
         return rx.noop()
-    
+
     @rx.event
     def resend_verification_code(self):
         """Resend verification code"""
@@ -4242,7 +4324,7 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
         # Simulate resend process
         self.verification_loading = False
         return rx.noop()
-    
+
     @rx.event
     def complete_workspace_creation(self):
         """Complete workspace creation"""
@@ -4253,157 +4335,172 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
             self.current_page = "surveys"
         self.workspace_creation_loading = False
         return rx.noop()
-    
+
     def clear_success_toast(self):
         """Clear success toast"""
         pass  # Implementation would clear toast state
-    
+
     def clear_error_toast(self):
         """Clear error toast"""
         self.signin_error_message = ""
-    
+
     def navigate_to_signin(self):
         """Navigate to signin page"""
         self.current_page = "signin"
-    
+
     def navigate_to_signup(self):
         """Navigate to signup page"""
         self.current_page = "signup"
         self.show_signup_modal = True
-    
+
     def set_new_password(self, password: str):
         """Set new password for password reset"""
         self.signup_password = password
-    
+
     def clear_signin_error(self):
         """Clear signin error message"""
         self.signin_error_message = ""
-    
+
     def validate_signup_email(self) -> bool:
         """Validate signup email"""
-        if hasattr(self.signup_email, 'contains'):
+        if hasattr(self.signup_email, "contains"):
             # Reflex Var object - use contains method with bitwise operators
             return self.signup_email.contains("@") & self.signup_email.contains(".")
         else:
             # Regular string - use in operator
             return "@" in self.signup_email and "." in self.signup_email
-    
+
     def calculate_password_strength(self) -> str:
         """Calculate password strength"""
-        password = getattr(self, 'signup_password', '')
-        if len(password) >= 12 and any(c.isdigit() for c in password) and any(c.isupper() for c in password):
+        password = getattr(self, "signup_password", "")
+        if (
+            len(password) >= 12
+            and any(c.isdigit() for c in password)
+            and any(c.isupper() for c in password)
+        ):
             return "Strong"
         elif len(password) >= 8:
             return "Medium"
         else:
             return "Weak"
-    
+
     def close_signup_modal(self):
         """Close signup modal"""
         self.show_signup_modal = False
-    
+
     def close_verification_modal(self):
         """Close verification modal"""
         self.show_verification_modal = False
-    
+
     def close_password_reset_modal(self):
         """Close password reset modal"""
         self.show_password_reset_modal = False
-    
+
     def navigate_to_signin(self):
         """Navigate to signin page"""
         self.current_page = "signin"
         self.show_signin_form = True
-    
+
     def validate_email_format(self) -> bool:
         """Validate email format"""
-        email = getattr(self.signin_email, '_var_value', str(self.signin_email)) if hasattr(self.signin_email, '_var_value') else str(self.signin_email)
+        email = (
+            getattr(self.signin_email, "_var_value", str(self.signin_email))
+            if hasattr(self.signin_email, "_var_value")
+            else str(self.signin_email)
+        )
         if not email:
             self.email_validation_error = "Email is required"
             return False
-        
+
         # Use regex for proper email validation
         import re
-        email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+
+        email_pattern = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
         if not re.match(email_pattern, email):
             self.email_validation_error = "Invalid email format"
             return False
-        
+
         self.email_validation_error = ""
         return True
-    
+
     def authenticate_user(self) -> bool:
         """Mock authentication method for tests"""
         # For testing purposes, check if valid credentials are provided
         # Extract actual string values from Reflex Vars
-        email = getattr(self.signin_email, '_var_value', str(self.signin_email)) if hasattr(self.signin_email, '_var_value') else str(self.signin_email)
-        password = getattr(self.signin_password, '_var_value', str(self.signin_password)) if hasattr(self.signin_password, '_var_value') else str(self.signin_password)
-        
+        email = (
+            getattr(self.signin_email, "_var_value", str(self.signin_email))
+            if hasattr(self.signin_email, "_var_value")
+            else str(self.signin_email)
+        )
+        password = (
+            getattr(self.signin_password, "_var_value", str(self.signin_password))
+            if hasattr(self.signin_password, "_var_value")
+            else str(self.signin_password)
+        )
+
         if not email or not password:
             return False
-        
+
         # Simple mock authentication logic for tests
         if email == "test@validata.com" and password == "SecurePass123!":
             self.is_authenticated = True
             self.current_user_email = email
             return True
-        
+
         # For invalid credentials
         self.signin_error_message = "Invalid credentials. Please try again."
         return False
-    
+
     def redirect_to_dashboard(self):
         """Redirect to dashboard after successful authentication"""
         self.current_page = "surveys"
-    
+
     def navigate_to_signup(self):
         """Navigate to signup page"""
         self.current_page = "signup"
         self.show_signup_form = True
-    
+
     def set_company_size(self, size: str):
         """Set company size"""
         self.company_size = size
         self.workspace_continue_enabled = bool(self.workspace_name and size)
-    
+
     def create_workspace(self) -> bool:
         """Create workspace"""
         return True
-    
+
     def complete_workspace_creation(self):
         """Complete workspace creation"""
         self.workspace_created = True
         return rx.noop()
-    
+
     def get_verification_message(self) -> str:
         """Get the verification message for the current user."""
         if self.signup_email:
             return f"We've sent a verification code to {self.signup_email}. Please check your email and enter the code below."
         return "Please enter the verification code sent to your email."
-    
 
-    
     def process_survey_generation(self, topic: str) -> None:
         """Process survey generation for a given topic"""
         # Handle empty topic by setting default
         if not topic or topic.strip() == "":
             topic = "General Survey"
-        
+
         # Extract and set the topic
         self.survey_topic = topic
-        
+
         # Generate questions based on the topic
         questions = self._create_fallback_questions(topic)
-        
+
         # Add questions to the current survey
         self.survey_questions = questions
-        
+
         # Set metadata for the survey
         self._set_survey_metadata(topic)
-        
+
         # Update generation status
         self.generation_status = "completed"
-    
+
     def _extract_questions_from_response(self, response: str) -> list[SurveyQuestion]:
         """Extract questions from AI response, trying JSON first then numbered list."""
         try:
@@ -4415,38 +4512,38 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
                     return questions
             except:
                 pass
-            
+
             # If JSON parsing fails, try numbered questions
             questions = self._extract_numbered_questions(response)
             if questions:
                 return questions
-                
+
             # If both fail, return empty list
             return []
-            
+
         except Exception as e:
             self.log_error(f"Error extracting questions from response: {str(e)}")
             return []
-    
+
     def _extract_numbered_questions(self, response: str) -> list[SurveyQuestion]:
         """Extract numbered questions from text response."""
         import re
-        
+
         try:
             questions = []
-            lines = response.strip().split('\n')
-            
+            lines = response.strip().split("\n")
+
             for line in lines:
                 line = line.strip()
                 if not line:
                     continue
-                    
+
                 # Look for numbered questions (1., 2., etc.)
-                match = re.match(r'^\s*(\d+)\.?\s*(.+)$', line)
+                match = re.match(r"^\s*(\d+)\.?\s*(.+)$", line)
                 if match:
                     question_num = int(match.group(1))
                     question_text = match.group(2).strip()
-                    
+
                     if question_text:
                         question = SurveyQuestion(
                             id=f"q_{question_num}",
@@ -4458,18 +4555,21 @@ JSON ONLY. 3 survey questions about '{topic}'. No prose, just JSON.
                             options=[],
                             conditions=[],
                             min_value=None,
-                            max_value=None
+                            max_value=None,
                         )
                         questions.append(question)
-            
+
             # If we found numbered questions, return them
             if questions:
                 return questions
-                
+
             # If no numbered questions found, return fallback questions
             return self._create_fallback_questions("General Survey")
-            
+
         except Exception as e:
             self.log_error(f"Error extracting numbered questions: {str(e)}")
             # Return fallback questions on error
             return self._create_fallback_questions("General Survey")
+
+    continue_button_enabled: bool = False
+    company_size_dropdown_open: bool = False

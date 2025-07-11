@@ -7,11 +7,11 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from starlette.requests import Request  # For OAuth
 
+from Validata_app.api.dependencies import get_current_user
 from Validata_app.core import security
 from Validata_app.core.config import settings  # For redirect URI
 from Validata_app.core.oauth import oauth  # Import oauth object
 from Validata_app.db.session import get_db
-from Validata_app.api.dependencies import get_current_user
 from Validata_app.models.user import User as UserModel
 from Validata_app.schemas.auth import Token
 from Validata_app.schemas.user import User as UserSchema
