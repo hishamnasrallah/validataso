@@ -8,9 +8,11 @@ from .survey import Survey, serialize_survey
 from .survey_question import SurveyQuestion, serialize_survey_question
 from .survey_response import SurveyResponse, serialize_survey_response
 from .user import User, serialize_user
+from .analytics_export import AnalyticsExport, serialize_analytics_export
 
 # This will make all models available when importing from app.models
 __all__ = [
+    "AnalyticsExport",
     "ChatMessage",
     "ChatSession",
     "EventLog",
@@ -22,6 +24,7 @@ __all__ = [
     "SurveyQuestion",
     "SurveyResponse",
     "User",
+    "serialize_analytics_export",
     "serialize_chat_message",
     "serialize_chat_session",
     "serialize_event_log",
