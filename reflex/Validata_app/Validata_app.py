@@ -33,6 +33,14 @@ logging.basicConfig(
 
 logger = logging.getLogger(__name__)
 
+# Log startup information
+logger.info("Starting Validata application...")
+logger.info(
+    f"Database URL: {settings.POSTGRES_HOST}:{settings.POSTGRES_PORT}/{settings.POSTGRES_DB}"
+)
+logger.info(f"Ollama URL: {settings.OLLAMA_BASE_URL}")
+logger.info(f"Ollama Model: {settings.OLLAMA_MODEL}")
+
 # Global OpenAI client
 client = None
 
@@ -137,6 +145,7 @@ fastapi_app.include_router(chat_router, prefix="/api/v1")
 def liveness():
     """Simple liveness check that doesn't depend on any external services"""
     try:
+        logger.info("Liveness check requested")
         return {"status": "alive", "message": "Service is running"}
     except Exception as e:
         logger.error(f"Liveness check failed: {str(e)}")
@@ -147,9 +156,12 @@ def liveness():
 def readiness():
     """Readiness check that verifies database connectivity"""
     try:
+        logger.info("Readiness check requested")
         is_healthy = check_db_health()
         if not is_healthy:
+            logger.error("Database health check failed")
             raise HTTPException(status_code=503, detail="Database is not ready")
+        logger.info("Readiness check passed")
         return {"status": "ready", "message": "Service is ready to handle requests"}
     except Exception as e:
         logger.error(f"Readiness check failed: {str(e)}")
@@ -257,7 +269,6 @@ def main_app() -> rx.Component:
     return rx.box(
         # Sidebar
         Sidebar(),
-        
         # Main content container
         rx.box(
             # Add TopNavigation at the top
@@ -265,19 +276,19 @@ def main_app() -> rx.Component:
                 # Top navigation area
                 rx.hstack(
                     Button(
-                        "Add Question Manually", 
+                        "Add Question Manually",
                         variant="secondary-outline",
                         size="2",
                         on_click=lambda: AppState.add_question("New question..."),
                     ),
                     Button(
-                        "Invite", 
+                        "Invite",
                         variant="secondary-outline",
                         size="2",
                         on_click=lambda: rx.noop(),  # TODO: Implement invite functionality
                     ),
                     Button(
-                        "Publish", 
+                        "Publish",
                         variant="primary",
                         size="2",
                         on_click=AppState.publish_survey,
@@ -293,7 +304,6 @@ def main_app() -> rx.Component:
                 display="flex",
                 align_items="center",
             ),
-            
             # Main content area
             rx.box(
                 # Content area based on current page
@@ -464,16 +474,12 @@ def main_app() -> rx.Component:
                 ),
                 height="calc(100vh - 64px)",
             ),
-            
             # Main content positioning with responsive margin for sidebar
             margin_left=rx.cond(AppState.sidebar_collapsed, "64px", "276px"),
             transition="margin-left 0.3s ease",
-            width=rx.cond(
-                AppState.sidebar_collapsed, "calc(100vw - 64px)", "calc(100vw - 276px)"
-            ),
+            width=rx.cond(AppState.sidebar_collapsed, "calc(100vw - 64px)", "calc(100vw - 276px)"),
             height="100vh",
         ),
-        
         class_name="preview",
         width="100vw",
         height="100vh",

@@ -1,4 +1,5 @@
 import datetime
+import logging
 import uuid
 from typing import List
 
@@ -12,6 +13,8 @@ from Validata_app.models.survey_question import (
 from Validata_app.models.user import User as UserModel
 from Validata_app.schemas.survey import SurveyCreate, SurveyMetaPromptRequest, SurveyUpdate
 from Validata_app.schemas.survey_question import SurveyQuestionCreate
+
+logger = logging.getLogger(__name__)
 
 
 def create_survey(db: Session, survey: SurveyCreate, user_id: uuid.UUID) -> SurveyModel:
@@ -79,14 +82,16 @@ def create_survey_meta_prompt(
     user: UserModel,
 ) -> SurveyModel:
     """Create a new Survey instance from a meta prompt request."""
-    db_survey = SurveyModel(
-        user_id=user.id,
-        meta_prompt=meta_prompt_request.meta_prompt,
-        status="draft",  # Default status
-        # Store model selection in questions field as metadata for now
-        # In a full implementation, you might want a separate field for this
-        questions=(
-            {
+    try:
+        logger.info(f"Creating survey meta-prompt for user {user.id}")
+        logger.info(f"Meta prompt: {meta_prompt_request.meta_prompt}")
+        logger.info(f"AI provider: {meta_prompt_request.ai_provider}")
+        logger.info(f"Model: {meta_prompt_request.model}")
+
+        # Prepare questions data
+        questions_data = None
+        if meta_prompt_request.ai_provider or meta_prompt_request.model:
+            questions_data = {
                 "ai_provider": meta_prompt_request.ai_provider,
                 "model": meta_prompt_request.model,
                 "generation_metadata": {
@@ -95,14 +100,33 @@ def create_survey_meta_prompt(
                     "created_at": datetime.datetime.now(datetime.UTC).isoformat(),
                 },
             }
-            if meta_prompt_request.ai_provider or meta_prompt_request.model
-            else None
-        ),
-    )
-    db.add(db_survey)
-    db.commit()
-    db.refresh(db_survey)
-    return db_survey
+            logger.info(f"Prepared questions data: {questions_data}")
+
+        db_survey = SurveyModel(
+            user_id=user.id,
+            meta_prompt=meta_prompt_request.meta_prompt,
+            status="draft",  # Default status
+            questions=questions_data,
+        )
+
+        logger.info(f"Survey model created, adding to database...")
+        db.add(db_survey)
+
+        logger.info(f"Committing to database...")
+        db.commit()
+
+        logger.info(f"Refreshing survey object...")
+        db.refresh(db_survey)
+
+        logger.info(f"Survey created successfully with ID: {db_survey.id}")
+        logger.info(f"Final questions field: {db_survey.questions}")
+
+        return db_survey
+
+    except Exception as e:
+        logger.error(f"Error in create_survey_meta_prompt: {str(e)}", exc_info=True)
+        db.rollback()
+        raise
 
 
 def update_question_conditions(
