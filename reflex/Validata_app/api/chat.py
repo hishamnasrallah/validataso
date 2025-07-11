@@ -4,6 +4,7 @@ import os
 import sys
 from typing import List
 
+import openai
 import requests
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
@@ -19,15 +20,14 @@ client = None
 
 
 def get_openai_client():
-    """Get the global OpenAI client."""
-    global client
+    """Get OpenAI client with mock configuration by default."""
     try:
-        from ..Validata_app import client as app_client
-
-        return app_client
-    except ImportError as e:
-        msg = f"Could not import client from Validata_app: {e | str}"
-        logger.warning(msg)
+        return openai.OpenAI(
+            api_key=settings.OPENAI_API_KEY,
+            base_url=settings.OPENAI_BASE_URL,
+        )
+    except Exception as e:
+        logger.error(f"Failed to create OpenAI client: {e!s}")
         return None
 
 
@@ -64,7 +64,7 @@ def call_ollama_directly(message: str, model: str) -> str:
         raise HTTPException(status_code=500, detail=f"Ollama API error: {str(e)}")
 
 
-def call_ollama_streaming(message: str, model: str = None):
+def call_ollama_streaming(message: str, model: str | None = None):
     """Stream responses from Ollama API, yielding each bit as it arrives."""
     if model is None:
         model = settings.OLLAMA_MODEL
@@ -154,9 +154,11 @@ def chat_completion(payload: ChatRequest):
     client = get_openai_client()
     if client is not None:
         try:
-            logger.info(f"Using OpenAI client with model {settings.OLLAMA_MODEL} at url {url}")
+            logger.info(
+                f"Using OpenAI client with model {settings.OPENAI_MODEL} at url {settings.OPENAI_BASE_URL}"
+            )
             response = client.chat.completions.create(
-                model=settings.OLLAMA_MODEL,
+                model=settings.OPENAI_MODEL,
                 messages=[{"role": "user", "content": payload.message}],
             )
             reply = response.choices[0].message.content
@@ -167,7 +169,9 @@ def chat_completion(payload: ChatRequest):
 
     # Fallback to direct Ollama API call
     try:
-        logger.info(f"Using direct Ollama API call with model {settings.OLLAMA_MODEL} at url {url}")
+        logger.info(
+            f"Using direct Ollama API call with model {settings.OLLAMA_MODEL} at url {settings.OLLAMA_BASE_URL}"
+        )
         reply = call_ollama_directly(payload.message, settings.OLLAMA_MODEL)
         logger.info(f"Direct Ollama success: {reply[:100] if reply else 'None'}... (truncated)")
         return ChatResponse(reply=reply or "No response generated")

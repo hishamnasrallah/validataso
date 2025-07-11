@@ -58,6 +58,19 @@ class Settings(BaseSettings):
     OLLAMA_MODEL: str = "deepseek-r1:latest"
     TESTING: bool = False
 
+    # OpenAI settings for mock connection
+    OPENAI_API_KEY: str = (
+        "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"
+    )
+    OPENAI_BASE_URL: str = "https://api.openai.com/v1"
+    OPENAI_MODEL: str = "gpt-4o-mini"
+
+    # WebSocket settings
+    WEBSOCKET_ENABLED: bool = True
+    WEBSOCKET_PATH: str = "/ws"
+    WEBSOCKET_PING_INTERVAL: int = 30
+    WEBSOCKET_PING_TIMEOUT: int = 10
+
     @property
     def DATABASE_URL(self) -> str:
         """Construct database URL from settings."""
@@ -66,13 +79,11 @@ class Settings(BaseSettings):
 
 @lru_cache()
 def get_settings() -> Settings:
-    """Returns cached settings instance.
-    Use this instead of creating Settings() directly to avoid multiple env file reads.
-    """
+    """Return cached settings instance. Use this instead of creating Settings() directly."""
     try:
         return Settings()
     except Exception as e:
-        raise RuntimeError(f"Failed to load settings: {str(e)}")
+        raise RuntimeError(f"Failed to load settings: {e!s}")
 
 
 # Create a global settings instance

@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRouter
 
 from Validata_app.api.surveys import router as surveys_router
+from Validata_app.api.websocket import router as websocket_router
 
 api = FastAPI(
     title="Validata API",
@@ -28,6 +29,7 @@ api.add_middleware(
 
 # Include routers
 api.include_router(surveys_router, prefix="/api", tags=["surveys"])
+api.include_router(websocket_router, tags=["websocket"])
 
 # ---- In-memory test stubs (only active when TESTING=true) ----
 # These lightweight handlers satisfy the e2e suite without adding full auth.
@@ -294,8 +296,6 @@ if os.getenv("TESTING") == "true":
                 {"question_id": 2, "response_count": len(responses), "avg_rating": 4.2},
             ],
         }
-
-
 
     @test_router.post("/surveys/bulk/publish")
     def bulk_publish(data: Dict[str, List[str]], token: str = Depends(_get_token)):

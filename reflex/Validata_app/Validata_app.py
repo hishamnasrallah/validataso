@@ -8,21 +8,22 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from starlette.middleware.sessions import SessionMiddleware
 
-from .api.chat import router as chat_router
-from .api.router import api_router
-from .api.surveys import router as surveys_router
-from .components import auth_page, survey_builder
-from .components.pages import (
+from Validata_app import design_system_demo_page
+from Validata_app.api.chat import router as chat_router
+from Validata_app.api.router import api_router
+from Validata_app.api.surveys import router as surveys_router
+from Validata_app.api.websocket import router as websocket_router
+from Validata_app.components import auth_page, survey_builder
+from Validata_app.components.design_system import Badge, BadgeVariant, Button, Chat, Sidebar
+from Validata_app.components.design_system.topnavigation import TopNavigation
+from Validata_app.components.pages import (
     analysis_page,
     profile_page,
     settings_page,
 )
-from .components.design_system import Button, Badge, BadgeVariant, Chat, Sidebar
-from .components.design_system.topnavigation import TopNavigation
-from .core.config import settings
-from .db.session import check_db_health, get_db, init_db
-from .state import AppState
-from . import design_system_demo_page
+from Validata_app.core.config import settings
+from Validata_app.db.session import check_db_health, get_db, init_db
+from Validata_app.state import AppState
 
 # Configure logging to stdout
 logging.basicConfig(
@@ -139,6 +140,8 @@ fastapi_app.include_router(api_router, prefix="/api/v1")
 # Add simple survey and chat endpoints for testing
 fastapi_app.include_router(surveys_router, prefix="/api/v1/simple")
 fastapi_app.include_router(chat_router, prefix="/api/v1")
+# Add WebSocket router for real-time functionality
+fastapi_app.include_router(websocket_router, tags=["websocket"])
 
 
 @fastapi_app.get("/liveness")
