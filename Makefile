@@ -1,6 +1,6 @@
 # Validata Testing Pipeline Makefile
 
-.PHONY: help test-all test-unit test-property test-integration test-e2e test-report test-clean test-comprehensive test-comprehensive-ui test-comprehensive-api test-comprehensive-properties test-list-suites
+.PHONY: help test-all test-unit test-property test-integration test-e2e test-report test-clean clean-pycache clean test-comprehensive test-comprehensive-ui test-comprehensive-api test-comprehensive-properties test-list-suites
 
 # Default target
 help:
@@ -19,6 +19,8 @@ help:
 	@echo "  make test-e2e         - Run e2e tests locally"
 	@echo "  make test-report      - View test report (after test-all)"
 	@echo "  make test-clean       - Clean test artifacts and containers"
+	@echo "  make clean-pycache    - Clean Python cache files (__pycache__, .pyc, .pyo)"
+	@echo "  make clean            - Quick cleanup (alias for clean-pycache)"
 	@echo ""
 	@echo "Playwright commands:"
 	@echo "  make test-playwright        - Run Playwright tests (headless)"
@@ -196,9 +198,24 @@ test-clean:
 	docker-compose --profile clean up test-cleanup --abort-on-container-exit
 	docker-compose --profile clean down -v --remove-orphans
 	find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
+	find . -name "*.pyc" -delete 2>/dev/null || true
+	find . -name "*.pyo" -delete 2>/dev/null || true
 	rm -rf .pytest_cache/
 	rm -rf .coverage
 	rm -rf htmlcov/
+
+# Clean Python cache files specifically
+clean-pycache:
+	@echo "🧹 Cleaning Python cache files..."
+	@echo "Removing __pycache__ directories..."
+	find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
+	@echo "Removing .pyc files..."
+	find . -name "*.pyc" -delete 2>/dev/null || true
+	@echo "Removing .pyo files..."
+	find . -name "*.pyo" -delete 2>/dev/null || true
+	@echo "Removing .pytest_cache..."
+	rm -rf .pytest_cache/ 2>/dev/null || true
+	@echo "✅ Python cache files cleaned"
 
 # Development shortcuts
 dev: up
@@ -211,6 +228,10 @@ dev: up
 
 dev-clean: docker-down docker-prune
 	@echo "🧹 Development environment cleaned"
+
+# Quick cache cleanup
+clean: clean-pycache
+	@echo "🧹 Quick cleanup completed"
 
 fresh-start: docker-prune-all docker-build docker-up
 	@echo "🎉 Fresh development environment started!"

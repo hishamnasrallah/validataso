@@ -18,21 +18,13 @@ depends_on = None
 
 
 def upgrade() -> None:
-    # Create enums first
-    op.execute("CREATE TYPE subscription_tier AS ENUM ('free', 'standard', 'pro')")
-    op.execute("CREATE TYPE subscription_status AS ENUM ('active', 'inactive', 'pending')")
-    op.execute("CREATE TYPE event_type_enum AS ENUM ('user_login', 'survey_created')")
-    op.execute(
-        "CREATE TYPE question_type_enum AS ENUM ('multiple_choice', 'text', 'rating', 'yes_no', 'email', 'number')"
-    )
-
     # Create event_logs table
     op.create_table(
         "event_logs",
         sa.Column("id", sa.UUID(), nullable=False),
         sa.Column(
             "event_type",
-            sa.Enum("user_login", "survey_created", name="event_type_enum"),
+            sa.Enum("user_login", "survey_created", name="event_type_enum", native_enum=False),
             nullable=False,
         ),
         sa.Column("payload", sa.JSON(), nullable=False),
@@ -182,6 +174,7 @@ def upgrade() -> None:
                 "email",
                 "number",
                 name="question_type_enum",
+                native_enum=False,
             ),
             nullable=False,
         ),
@@ -259,9 +252,3 @@ def downgrade() -> None:
     op.drop_table("oauth_accounts")
     op.drop_table("users")
     op.drop_table("event_logs")
-
-    # Drop enums
-    op.execute("DROP TYPE IF EXISTS question_type_enum")
-    op.execute("DROP TYPE IF EXISTS event_type_enum")
-    op.execute("DROP TYPE IF EXISTS subscription_status")
-    op.execute("DROP TYPE IF EXISTS subscription_tier")

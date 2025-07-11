@@ -4,11 +4,11 @@ import asyncio
 import json
 import logging
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import openai
 import requests
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 
 from Validata_app.core.config import settings
@@ -25,8 +25,8 @@ class ConnectionManager:
     """Manages WebSocket connections for real-time communication."""
 
     def __init__(self):
-        self.active_connections: Dict[str, WebSocket] = {}
-        self.session_connections: Dict[str, List[str]] = {}
+        self.active_connections: dict[str, WebSocket] = {}
+        self.session_connections: dict[str, list[str]] = {}
 
     async def connect(self, websocket: WebSocket, session_id: str) -> str:
         """Connect a new WebSocket client."""
@@ -54,7 +54,7 @@ class ConnectionManager:
 
         logger.info(f"WebSocket disconnected: {connection_id} from session: {session_id}")
 
-    async def send_personal_message(self, message: Dict[str, Any], connection_id: str):
+    async def send_personal_message(self, message: dict[str, Any], connection_id: str):
         """Send a message to a specific WebSocket connection."""
         if connection_id in self.active_connections:
             try:
@@ -63,7 +63,7 @@ class ConnectionManager:
                 logger.error(f"Error sending message to {connection_id}: {e}")
                 self.disconnect(connection_id, "")
 
-    async def broadcast_to_session(self, message: Dict[str, Any], session_id: str):
+    async def broadcast_to_session(self, message: dict[str, Any], session_id: str):
         """Broadcast a message to all connections in a session."""
         if session_id in self.session_connections:
             for connection_id in self.session_connections[session_id]:
@@ -75,7 +75,7 @@ manager = ConnectionManager()
 
 
 # OpenAI client for mock connections
-def get_openai_client() -> Optional[openai.OpenAI]:
+def get_openai_client() -> openai.OpenAI | None:
     """Get OpenAI client with mock configuration."""
     try:
         return openai.OpenAI(
@@ -92,7 +92,7 @@ class WebSocketMessage(BaseModel):
 
     type: str
     session_id: str
-    data: Optional[Dict[str, Any]] = None
+    data: dict[str, Any] | None = None
 
 
 class ChatMessageRequest(BaseModel):
@@ -100,7 +100,7 @@ class ChatMessageRequest(BaseModel):
 
     message: str
     session_id: str
-    model: Optional[str] = None
+    model: str | None = None
 
 
 class SurveyGenerationRequest(BaseModel):
@@ -108,7 +108,7 @@ class SurveyGenerationRequest(BaseModel):
 
     prompt: str
     session_id: str
-    model: Optional[str] = None
+    model: str | None = None
 
 
 async def stream_ai_response(message: str, model: str | None = None):
