@@ -12,6 +12,7 @@ import requests
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
+from sqlalchemy import desc
 
 from Validata_app.core.config import settings
 from Validata_app.db.session import get_db
@@ -37,6 +38,7 @@ class ConnectionManager:
         self.active_connections: dict[str, WebSocket] = {}
         self.session_connections: dict[str, list[str]] = {}
         self.user_connections: dict[str, list[str]] = {}  # user_id -> connection_ids
+        self.chat_sessions: dict[str, str] = {}  # connection_id -> chat_session_id
 
     async def connect(
         self, websocket: WebSocket, session_id: str, user_id: str | None = None
@@ -64,6 +66,9 @@ class ConnectionManager:
         """Disconnect a WebSocket client."""
         if connection_id in self.active_connections:
             del self.active_connections[connection_id]
+
+        if connection_id in self.chat_sessions:
+            del self.chat_sessions[connection_id]
 
         if session_id in self.session_connections:
             if connection_id in self.session_connections[session_id]:
@@ -100,6 +105,14 @@ class ConnectionManager:
             for connection_id in self.user_connections[user_id]:
                 await self.send_personal_message(message, connection_id)
 
+    def set_chat_session(self, connection_id: str, chat_session_id: str):
+        """Set chat session for a connection."""
+        self.chat_sessions[connection_id] = chat_session_id
+
+    def get_chat_session(self, connection_id: str) -> str | None:
+        """Get chat session for a connection."""
+        return self.chat_sessions.get(connection_id)
+
 
 # Global connection manager
 manager = ConnectionManager()
@@ -132,6 +145,21 @@ class ChatMessageRequest(BaseModel):
     message: str
     session_id: str
     model: str | None = None
+
+
+class ChatSessionCreateRequest(BaseModel):
+    """Chat session creation request model."""
+
+    survey_id: str | None = None
+    title: str | None = None
+
+
+class ChatHistoryRequest(BaseModel):
+    """Chat history request model."""
+
+    chat_session_id: str
+    limit: int = 50
+    offset: int = 0
 
 
 class SurveyGenerationRequest(BaseModel):
@@ -293,6 +321,95 @@ async def generate_survey_questions(prompt: str, model: str | None = None) -> Li
         return []
 
 
+def create_or_get_chat_session(
+    db: Session, user_id: str, survey_id: str | None = None
+) -> ChatSession:
+    """Create or get existing chat session for user."""
+    try:
+        # Look for existing session
+        query = db.query(ChatSession).filter(ChatSession.user_id == uuid.UUID(user_id))
+        if survey_id:
+            query = query.filter(ChatSession.survey_id == uuid.UUID(survey_id))
+        else:
+            query = query.filter(ChatSession.survey_id == None)
+
+        chat_session = query.first()
+
+        if not chat_session:
+            # Create new session
+            chat_session = ChatSession(
+                user_id=uuid.UUID(user_id),
+                survey_id=uuid.UUID(survey_id) if survey_id else None,
+            )
+            db.add(chat_session)
+            db.commit()
+            db.refresh(chat_session)
+            logger.info(f"Created new chat session: {chat_session.id}")
+        else:
+            logger.info(f"Using existing chat session: {chat_session.id}")
+
+        return chat_session
+    except Exception as e:
+        logger.error(f"Error creating/getting chat session: {e}")
+        db.rollback()
+        raise
+
+
+def save_chat_message(
+    db: Session,
+    chat_session_id: str,
+    role: str,
+    content: str,
+    message_type: str = "text",
+    question_data: dict | None = None,
+) -> ChatMessage:
+    """Save chat message to database."""
+    try:
+        # Simple token count estimation (rough approximation)
+        token_count = len(content.split()) + len(content) // 4
+
+        chat_message = ChatMessage(
+            session_id=uuid.UUID(chat_session_id),
+            role=role,
+            content=content,
+            message_type=message_type,
+            question_data=question_data or {},
+            token_count=token_count,
+        )
+
+        db.add(chat_message)
+        db.commit()
+        db.refresh(chat_message)
+
+        logger.info(f"Saved chat message: {chat_message.id}")
+        return chat_message
+    except Exception as e:
+        logger.error(f"Error saving chat message: {e}")
+        db.rollback()
+        raise
+
+
+def get_chat_history(
+    db: Session, chat_session_id: str, limit: int = 50, offset: int = 0
+) -> List[ChatMessage]:
+    """Get chat history for a session."""
+    try:
+        messages = (
+            db.query(ChatMessage)
+            .filter(ChatMessage.session_id == uuid.UUID(chat_session_id))
+            .order_by(desc(ChatMessage.created_at))
+            .offset(offset)
+            .limit(limit)
+            .all()
+        )
+
+        # Return in chronological order
+        return list(reversed(messages))
+    except Exception as e:
+        logger.error(f"Error getting chat history: {e}")
+        return []
+
+
 @router.websocket("/ws/{session_id}")
 async def websocket_endpoint(websocket: WebSocket, session_id: str):
     """WebSocket endpoint for real-time chat and survey functionality."""
@@ -330,7 +447,11 @@ async def websocket_endpoint(websocket: WebSocket, session_id: str):
                 logger.info(f"Received WebSocket message: {message.type} for session {session_id}")
 
                 if message.type == "chat_message":
-                    await handle_chat_message(message, connection_id, session_id)
+                    await handle_chat_message(message, connection_id, session_id, user_id)
+                elif message.type == "chat_session_create":
+                    await handle_chat_session_create(message, connection_id, session_id, user_id)
+                elif message.type == "chat_history":
+                    await handle_chat_history(message, connection_id, session_id, user_id)
                 elif message.type == "survey_generation":
                     await handle_survey_generation(message, connection_id, session_id)
                 elif message.type == "survey_create":
@@ -399,12 +520,138 @@ async def websocket_endpoint(websocket: WebSocket, session_id: str):
             manager.disconnect(connection_id, session_id, user_id)
 
 
-async def handle_chat_message(message: WebSocketMessage, connection_id: str, session_id: str):
-    """Handle chat message via WebSocket."""
+async def handle_chat_session_create(
+    message: WebSocketMessage, connection_id: str, session_id: str, user_id: str | None
+):
+    """Handle chat session creation via WebSocket."""
+    try:
+        if not user_id:
+            await manager.send_personal_message(
+                {"type": "error", "session_id": session_id, "error": "Authentication required"},
+                connection_id,
+            )
+            return
+
+        chat_data = message.data or {}
+        chat_request = ChatSessionCreateRequest(**chat_data)
+
+        # Get database session
+        db = next(get_db())
+        try:
+            # Create or get chat session
+            chat_session = create_or_get_chat_session(
+                db=db, user_id=user_id, survey_id=chat_request.survey_id
+            )
+
+            # Set chat session for this connection
+            manager.set_chat_session(connection_id, str(chat_session.id))
+
+            await manager.send_personal_message(
+                {
+                    "type": "chat_session_created",
+                    "session_id": session_id,
+                    "chat_session": {
+                        "id": str(chat_session.id),
+                        "user_id": str(chat_session.user_id),
+                        "survey_id": (
+                            str(chat_session.survey_id) if chat_session.survey_id else None
+                        ),
+                    },
+                    "timestamp": asyncio.get_event_loop().time(),
+                },
+                connection_id,
+            )
+
+        finally:
+            db.close()
+
+    except Exception as e:
+        logger.error(f"Error handling chat session creation: {e}")
+        await manager.send_personal_message(
+            {
+                "type": "error",
+                "session_id": session_id,
+                "error": f"Chat session creation error: {str(e)}",
+            },
+            connection_id,
+        )
+
+
+async def handle_chat_history(
+    message: WebSocketMessage, connection_id: str, session_id: str, user_id: str | None
+):
+    """Handle chat history retrieval via WebSocket."""
+    try:
+        if not user_id:
+            await manager.send_personal_message(
+                {"type": "error", "session_id": session_id, "error": "Authentication required"},
+                connection_id,
+            )
+            return
+
+        chat_data = message.data or {}
+        chat_request = ChatHistoryRequest(**chat_data)
+
+        # Get database session
+        db = next(get_db())
+        try:
+            # Get chat history
+            messages = get_chat_history(
+                db=db,
+                chat_session_id=chat_request.chat_session_id,
+                limit=chat_request.limit,
+                offset=chat_request.offset,
+            )
+
+            message_list = []
+            for msg in messages:
+                message_list.append(
+                    {
+                        "id": str(msg.id),
+                        "role": msg.role,
+                        "content": msg.content,
+                        "message_type": msg.message_type,
+                        "question_data": msg.question_data,
+                        "token_count": msg.token_count,
+                        "created_at": msg.created_at.isoformat() if msg.created_at else None,
+                    }
+                )
+
+            await manager.send_personal_message(
+                {
+                    "type": "chat_history",
+                    "session_id": session_id,
+                    "messages": message_list,
+                    "total_count": len(message_list),
+                    "timestamp": asyncio.get_event_loop().time(),
+                },
+                connection_id,
+            )
+
+        finally:
+            db.close()
+
+    except Exception as e:
+        logger.error(f"Error handling chat history: {e}")
+        await manager.send_personal_message(
+            {
+                "type": "error",
+                "session_id": session_id,
+                "error": f"Chat history error: {str(e)}",
+            },
+            connection_id,
+        )
+
+
+async def handle_chat_message(
+    message: WebSocketMessage, connection_id: str, session_id: str, user_id: str | None
+):
+    """Handle chat message via WebSocket with database persistence."""
     try:
         chat_data = message.data or {}
         user_message = chat_data.get("message", "")
         model = chat_data.get("model", settings.OPENAI_MODEL)
+        chat_session_id = chat_data.get("chat_session_id")
 
         if not user_message:
             await manager.send_personal_message(
@@ -413,50 +660,96 @@ async def handle_chat_message(message: WebSocketMessage, connection_id: str, ses
             )
             return
 
-        # Send typing indicator
-        await manager.send_personal_message(
-            {
-                "type": "typing_start",
-                "session_id": session_id,
-                "timestamp": asyncio.get_event_loop().time(),
-            },
-            connection_id,
-        )
+        # Get database session
+        db = next(get_db())
+        try:
+            # Create or get chat session if not provided
+            if not chat_session_id:
+                if not user_id:
+                    await manager.send_personal_message(
+                        {
+                            "type": "error",
+                            "session_id": session_id,
+                            "error": "Authentication required for chat",
+                        },
+                        connection_id,
+                    )
+                    return
 
-        # Stream AI response
-        full_response = ""
-        async for chunk in stream_ai_response(user_message, model):
-            full_response += chunk
+                chat_session = create_or_get_chat_session(db=db, user_id=user_id)
+                chat_session_id = str(chat_session.id)
+                manager.set_chat_session(connection_id, chat_session_id)
+
+            # Save user message to database
+            user_chat_message = save_chat_message(
+                db=db,
+                chat_session_id=chat_session_id,
+                role="user",
+                content=user_message,
+                message_type="text",
+            )
+
+            # Send typing indicator
             await manager.send_personal_message(
                 {
-                    "type": "chat_token",
+                    "type": "typing_start",
                     "session_id": session_id,
-                    "token": chunk,
+                    "chat_session_id": chat_session_id,
                     "timestamp": asyncio.get_event_loop().time(),
                 },
                 connection_id,
             )
 
-        # Send completion message
-        await manager.send_personal_message(
-            {
-                "type": "chat_complete",
-                "session_id": session_id,
-                "response": full_response,
-                "timestamp": asyncio.get_event_loop().time(),
-            },
-            connection_id,
-        )
+            # Stream AI response
+            full_response = ""
+            async for chunk in stream_ai_response(user_message, model):
+                full_response += chunk
+                await manager.send_personal_message(
+                    {
+                        "type": "chat_token",
+                        "session_id": session_id,
+                        "chat_session_id": chat_session_id,
+                        "token": chunk,
+                        "timestamp": asyncio.get_event_loop().time(),
+                    },
+                    connection_id,
+                )
 
-        # Send typing end
-        await manager.send_personal_message(
-            {
-                "type": "typing_end",
-                "session_id": session_id,
-                "timestamp": asyncio.get_event_loop().time(),
-            },
-            connection_id,
-        )
+            # Save AI response to database
+            ai_chat_message = save_chat_message(
+                db=db,
+                chat_session_id=chat_session_id,
+                role="assistant",
+                content=full_response,
+                message_type="text",
+            )
+
+            # Send completion message
+            await manager.send_personal_message(
+                {
+                    "type": "chat_complete",
+                    "session_id": session_id,
+                    "chat_session_id": chat_session_id,
+                    "response": full_response,
+                    "message_id": str(ai_chat_message.id),
+                    "timestamp": asyncio.get_event_loop().time(),
+                },
+                connection_id,
+            )
+
+            # Send typing end
+            await manager.send_personal_message(
+                {
+                    "type": "typing_end",
+                    "session_id": session_id,
+                    "chat_session_id": chat_session_id,
+                    "timestamp": asyncio.get_event_loop().time(),
+                },
+                connection_id,
+            )
+
+        finally:
+            db.close()
 
     except Exception as e:
         logger.error(f"Error handling chat message: {e}")

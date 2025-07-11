@@ -1,10 +1,8 @@
 """Unit tests for WebSocket functionality."""
 
-import asyncio
 import json
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
-from fastapi import WebSocketDisconnect
 
 from Validata_app.api.websocket import (
     ConnectionManager,

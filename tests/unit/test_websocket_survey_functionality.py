@@ -8,29 +8,28 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
-
 from Validata_app.api.websocket import (
     ConnectionManager,
-    WebSocketMessage,
-    SurveyCreateRequest,
-    SurveyUpdateRequest,
     QuestionCreateRequest,
+    SurveyCreateRequest,
     SurveyResponseRequest,
+    SurveyUpdateRequest,
+    WebSocketMessage,
     generate_survey_questions,
-    handle_survey_create,
-    handle_survey_update,
-    handle_survey_delete,
-    handle_survey_list,
-    handle_survey_get,
     handle_question_create,
-    handle_question_update,
     handle_question_delete,
+    handle_question_update,
+    handle_survey_analytics,
+    handle_survey_create,
+    handle_survey_delete,
+    handle_survey_get,
+    handle_survey_list,
     handle_survey_response_submit,
     handle_survey_responses_get,
-    handle_survey_analytics,
+    handle_survey_update,
 )
-from Validata_app.models.survey import Survey, StatusEnum
-from Validata_app.models.survey_question import SurveyQuestion, QuestionTypeEnum
+from Validata_app.models.survey import StatusEnum, Survey
+from Validata_app.models.survey_question import QuestionTypeEnum, SurveyQuestion
 from Validata_app.models.survey_response import SurveyResponse
 from Validata_app.models.user import User
 
