@@ -12,7 +12,18 @@ sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 # Import your models and settings
 from Validata_app.core.config import settings
 from Validata_app.db.session import Base
-from Validata_app.models import User  # Import all models here
+from Validata_app.models import (
+    User,
+    OAuthAccount,
+    Subscription,
+    Invoice,
+    Survey,
+    SurveyQuestion,
+    SurveyResponse,
+    ChatSession,
+    ChatMessage,
+    EventLog,
+)  # Import all models here
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -69,7 +80,6 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
         context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():

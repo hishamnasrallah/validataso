@@ -51,9 +51,11 @@ else:
 # Create engine with timeout protection
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"connect_timeout": 10, "application_name": "Validata_app"}
-    if "postgresql" in DATABASE_URL
-    else {"check_same_thread": False},
+    connect_args=(
+        {"connect_timeout": 10, "application_name": "Validata_app"}
+        if "postgresql" in DATABASE_URL
+        else {"check_same_thread": False}
+    ),
 )
 
 # Create session maker
@@ -120,7 +122,7 @@ def init_db() -> None:
                         OAuthAccount,
                         Subscription,
                         Invoice,
-                        DBSurvey,
+                        Survey,
                         SurveyQuestion,
                         SurveyResponse,
                         ChatSession,
@@ -130,9 +132,45 @@ def init_db() -> None:
                 except ImportError as ie:
                     logger.warning(f"Could not import some models: {ie}")
 
-                # Create all tables
-                Base.metadata.create_all(bind=engine)
-                logger.info("Database tables created successfully")
+                # Run Alembic migrations instead of create_all()
+                try:
+                    import subprocess
+                    import sys
+                    import os
+
+                    # Get the alembic directory path
+                    current_dir = os.path.dirname(os.path.abspath(__file__))
+                    alembic_dir = os.path.join(current_dir, "..", "..", "alembic")
+
+                    logger.info(f"Running Alembic migrations from {alembic_dir}")
+
+                    # Run alembic upgrade head
+                    result = subprocess.run(
+                        [sys.executable, "-m", "alembic", "upgrade", "head"],
+                        cwd=alembic_dir,
+                        capture_output=True,
+                        text=True,
+                        env=os.environ.copy(),
+                    )
+
+                    if result.returncode == 0:
+                        logger.info("Alembic migrations completed successfully")
+                        if result.stdout:
+                            logger.info(f"Alembic output: {result.stdout}")
+                    else:
+                        logger.warning(f"Alembic migration failed: {result.stderr}")
+                        logger.info("Falling back to create_all()")
+                        # Fall back to create_all if migrations fail
+                        Base.metadata.create_all(bind=engine)
+                        logger.info("Database tables created using create_all()")
+
+                except Exception as migration_error:
+                    logger.warning(f"Failed to run Alembic migrations: {str(migration_error)}")
+                    logger.info("Falling back to create_all()")
+                    # Fall back to create_all if migrations fail
+                    Base.metadata.create_all(bind=engine)
+                    logger.info("Database tables created using create_all()")
+
                 _db_initialized = True
                 return
 

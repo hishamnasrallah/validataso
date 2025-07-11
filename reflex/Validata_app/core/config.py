@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     # Database Settings
     POSTGRES_USER: str = "postgres"
     POSTGRES_PASSWORD: str = "postgres"
-    POSTGRES_DB: str = "db"
+    POSTGRES_DB: str = "Validata"
     POSTGRES_HOST: str = "localhost"
     POSTGRES_PORT: str = "5432"
 
