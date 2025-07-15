@@ -2,6 +2,8 @@ import pytest
 from playwright.async_api import Page, expect
 
 
+@pytest.mark.playwright
+@pytest.mark.e2e
 @pytest.mark.asyncio
 async def test_page_loads(page: Page):
     """Test that the main page loads successfully"""
@@ -14,13 +16,15 @@ async def test_page_loads(page: Page):
     # Check page title for Reflex
     title = await page.title()
     print(f"📄 Page title: {title}")
-    assert "Reflex" in title or "SurveyChat" in title or "surveychat_app" in title
+    assert "Reflex" in title or "Validata" in title or "Validata_app" in title
 
     # Take screenshot
     await page.screenshot(path="/app/screenshots/page_load.png")
     print("📸 Screenshot saved: page_load.png")
 
 
+@pytest.mark.playwright
+@pytest.mark.e2e
 @pytest.mark.asyncio
 async def test_reflex_elements_present(page: Page):
     """Test that Reflex elements are present"""
@@ -47,6 +51,8 @@ async def test_reflex_elements_present(page: Page):
     print("📸 Screenshot saved: reflex_elements.png")
 
 
+@pytest.mark.playwright
+@pytest.mark.e2e
 @pytest.mark.asyncio
 async def test_authentication_form(page: Page):
     """Test authentication form functionality"""
@@ -90,6 +96,8 @@ async def test_authentication_form(page: Page):
         await page.screenshot(path="/app/screenshots/auth_error.png")
 
 
+@pytest.mark.playwright
+@pytest.mark.e2e
 @pytest.mark.asyncio
 async def test_api_health_check(page: Page):
     """Test API health endpoints"""
@@ -113,6 +121,8 @@ async def test_api_health_check(page: Page):
     await page.screenshot(path="/app/screenshots/health_check.png")
 
 
+@pytest.mark.playwright
+@pytest.mark.e2e
 @pytest.mark.asyncio
 async def test_network_requests(page: Page):
     """Test network requests and responses"""
@@ -172,6 +182,8 @@ async def test_network_requests(page: Page):
         ), f"Main page returned {main_page_response['status']}"
 
 
+@pytest.mark.playwright
+@pytest.mark.e2e
 @pytest.mark.asyncio
 async def test_console_errors(page: Page):
     """Test for JavaScript console errors"""

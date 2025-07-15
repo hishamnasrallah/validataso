@@ -1,0 +1,23 @@
+.tab {
+  background-color: #F7F7F8;
+  transition: .3s;
+  &-number{
+    color: #6A6A7E;
+    display: inline-flex;
+    border: 1px solid #DFE1E6;
+    width: 20px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 16px;
+
+  }
+  &-disabled{
+    opacity: .3;
+  }
+  &:hover{
+    background-color: #edeef2;
+  }
+}

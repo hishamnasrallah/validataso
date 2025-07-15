@@ -1,83 +1,58 @@
-reflex/
-├── api/                           # FastAPI application
-│   ├── endpoints/                 # API route handlers
-│   │   ├── __init__.py
-│   │   ├── auth.py               # Authentication endpoints (OAuth, JWT)
-│   │   ├── surveys.py            # Survey generation & management
-│   │   ├── chat.py               # Chat completion endpoints
-│   │   └── admin.py              # Admin-only endpoints
-│   ├── __init__.py
-│   └── router.py                 # Main router configuration
-│
-├── core/                         # Core application code
-│   ├── __init__.py
-│   ├── config.py                 # Environment & app settings
-│   └── security.py               # JWT & OAuth security
-│
-├── db/                          # Database configuration
-│   ├── __init__.py
-│   └── session.py               # SQLAlchemy base / Database session management
-│
-├── models/                      # SQLAlchemy models
-│   ├── __init__.py
-│   ├── user.py                  # User & OAuth accounts
-│   ├── survey.py                # Survey & questions
-│   ├── chat.py                  # Chat sessions & messages
-│   └── subscription.py          # Subscription & billing
-│
-├── schemas/                     # Pydantic schemas
-│   ├── __init__.py
-│   ├── user.py                  # User request/response models
-│   ├── survey.py                # Survey request/response models
-│   ├── chat.py                  # Chat request/response models
-│   └── subscription.py          # Subscription models
-│
-├── services/                    # Business logic
-│   ├── __init__.py
-│   ├── auth.py                  # Authentication service
-│   ├── survey.py                # Survey generation service
-│   ├── chat.py                  # Chat completion service
-│   └── billing.py               # Subscription & billing service
-│
-├── utils/                       # Utility functions
-│   ├── __init__.py
-│   └── logging.py               # Logging configuration
-│
-├── tests/                       # Test files
-│   ├── __init__.py
-│   ├── conftest.py              # Test configuration
-│   ├── test_api/                # API tests
-│   └── test_services/           # Service tests
-│
-├── web-ui/                      # Streamlit frontend
-│   ├── pages/                   # Streamlit pages
-│   │   ├── __init__.py
-│   │   ├── auth.py              # Authentication page
-│   │   ├── survey.py            # Survey creation/management
-│   │   ├── chat.py              # Chat interface
-│   │   └── billing.py           # Subscription management
-│   ├── components/              # Reusable UI components
-│   │   ├── __init__.py
-│   │   ├── header.py
-│   │   ├── sidebar.py
-│   │   └── forms.py
-│   ├── utils/                   # Frontend utilities
-│   │   ├── __init__.py
-│   │   └── api.py               # API client
-│   ├── __init__.py
-│   ├── main.py                  # Streamlit entry point
-│   └── requirements.txt         # Frontend dependencies
-│
-├── scripts/                     # Utility scripts
-│   ├── helmize.sh              # Helm chart conversion
-│   └── alembic/                 # Database migrations
-│       ├── versions/
-│       ├── env.py
-│       └── script.py.mako
-│
-├── main.py                     # FastAPI application entry point
-├── config.py                   # Application configuration
-├── requirements.txt            # Backend dependencies
-├── Dockerfile                  # API container definition
-├── docker-compose.yml          # Multi-container setup
-└── README.md                   # Project documentation
+# Project Structure
+This document describes the structure of the project repository and the purpose of key files and directories.
+
+## Root Directory `./`
+
+### Project Configuration & Setup
+ - `.dockerignore`, `docker-compose.yml`: Docker configuration for development and deployment.
+ - `.env`, `.env.example`: Environment variable definitions for local and shared configuration.
+ - `pyproject.toml`, `pytest.ini`, `pytest.ini.backup`: Python project and testing configuration.
+ - `requirements.txt`, `requirements.md`: Dependency management and documentation.
+ - `uv.lock`: Lockfile for uv, a Python package manager.
+
+### Scripts & Utilities
+ - `deploy-prod.sh`: Deployment helper.
+ - `scripts/run-e2e-tests.sh`: Script to execute end-to-end tests.
+
+### Documentation & Metadata
+ - `README.md`: Project overview.
+ - `instructions.txt`: Manual instructions (likely for local or production setup).
+ - `structure.md`: This document.
+ - `.pre-commit-config.yaml`: Configuration for code quality pre-commit hooks.
+
+## Application Code: `reflex/`
+
+This is the main application directory.
+
+### Core App Configuration
+ - `rxconfig.py`: `Reflex application configuration.
+ - `start.sh`: Entrypoint script for launching the app.
+ - `Dockerfile`: Docker configuration specific to the Reflex backend.
+
+### App Module: `Validata_app/`
+The central application logic, organized modularly.
+ - `api/`: FastAPI routes, split into logical endpoints (auth, users, surveys, etc.).
+ - `components/`: Reflex UI component definitions.
+ - `core/`: Core logic such as OAuth, security, and config management.
+ - `db/`: Database session handling.
+ - `models/`: SQLAlchemy models for users, surveys, responses, etc.
+ - `pages/`: Reflex page definitions.
+ - `schemas/`: Pydantic data validation and serialization schemas.
+ - `services/`: Business logic and service layers (e.g., user and survey management).
+ - `main.py`, `state.py`, `Validata_app.py`: Application entrypoint and state management.
+
+### Tests (Local to `reflex/`)
+ - `tests/`: Additional unit tests related to Reflex and app behavior.
+ - Multiple `test_*.py` files focus on reflex integration, auth, and core features.
+
+### Integration Tests
+ - `integration_tests/`: Tests for end-to-end backend/frontend communication and WebSocket behavior.
+ 
+
+## Global Tests: `tests/`
+ - Top-level testing directory separate from the application.
+ - `conftest.py`: Test fixtures and configuration.
+ - `test_*.py`: Additional general-purpose tests (API, branding, navigation).
+ - `e2e/`: End-to-end tests using tools like Playwright.
+ - Includes `Dockerfile`, config, and tests like `test_playwright.py`, `test_e2e.py`.
+

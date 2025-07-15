@@ -1,0 +1,24 @@
+
+
+.upgradeInfo{
+    background-size: 210%;
+    background: url("/upgrade.png") lightgray 50% / cover no-repeat;
+    &-text{
+        font-size: 13px;
+        font-family: Inter;
+        line-height: 20px;
+            letter-spacing: -0.26px;
+        &-gray{
+            color: var(--Gray-500, #9999AD);
+            font-style: normal;
+            font-weight: 500;
+            
+        }
+        &-gradient{
+            background: linear-gradient(90deg, rgba(255, 78, 255, 0.70) 0%, rgba(255, 143, 30, 0.70) 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    }
+}

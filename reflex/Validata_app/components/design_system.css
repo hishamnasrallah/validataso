@@ -1,0 +1,489 @@
+/* Design System CSS - Extracted from Storybook Components */
+
+/* Button Styles */
+.btn{
+  letter-spacing: -0.24px;
+  transition: all 0.2s ease;
+}
+
+.btn-xs svg, .btn-s svg{
+  height: 14px !important;
+  width: 14px !important;
+  object-fit: contain;
+}
+
+.btn-xs .btn-text, .btn-s .btn-text{
+  font-size: 12px;
+}
+
+.btn-sm svg, .btn-md svg, .btn-xl svg{
+  height: 16px !important;
+  width: 16px !important;
+  object-fit: contain;
+}
+
+.btn-sm .btn-text, .btn-md .btn-text, .btn-xl .btn-text{
+  font-size: 14px;
+}
+
+.btn-xl .btn-text{
+  font-size: 16px;
+}
+
+.btn:disabled{
+  opacity: .3;
+}
+
+.btn span{
+  position: relative;
+  z-index: 5;
+}
+
+.btn:hover:not(:disabled){
+  cursor: pointer;
+}
+
+.btn-text{
+  font-family: 'Inter', sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 24px;
+  letter-spacing: -0.24px;
+}
+
+.btn-primary-blue:hover{
+  background-color: #2b7fff;
+}
+
+.btn-secondary-blue{
+  background: #eff6ff;
+  color: #1447E6;
+}
+
+.btn-secondary-blue:hover{
+  background-color: #dae7ff;
+}
+
+.btn-secondary-outline{
+  border: 1px solid #dfe1e6;
+  background-color: #fff;
+  box-shadow: 0px 1px 2px 0px rgba(6, 5, 16, 0.04);
+}
+
+.btn-secondary-outline:hover{
+  background-color: #f7f7f7;
+}
+
+.btn-secondary-gray{
+  background: rgba(6, 5, 16, 0.03);
+}
+
+.btn-destructive{
+  background: #F0001C;
+}
+
+.btn-destructive:hover{
+  background-color: #C80016;
+}
+
+.btn-tertiary-outline:hover{
+  border: 1px solid #DFE1E6;
+}
+
+.btn-link-gray{
+  text-decoration: underline;
+}
+
+.btn-link-color{
+  text-decoration: underline;
+}
+
+.btn-primary-glow:not(.btn-destructive) {
+  position: relative;
+  background: #060510;
+  box-shadow: 0px 0px 32px 8px rgba(6, 5, 16, 0.16);
+}
+
+.btn-primary-glow:not(.btn-destructive)::before {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  background-image: linear-gradient(to right, #FF1AFF, #0C30D7, #00D4FF);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.btn-primary-glow:not(.btn-destructive):disabled{
+  position: relative;
+}
+
+.btn-primary-glow:not(.btn-destructive):disabled::before{
+  z-index: 1;
+}
+
+.btn-primary-glow:not(.btn-destructive):disabled::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  width: calc(100% - 16px);
+  height: calc(100% - 8px);
+  border-radius: 12px;
+  background: linear-gradient(90deg, #FF1AFF 0%, #0C30D7 50%, #00D4FF 100%);
+  filter: blur(8px);
+}
+
+.btn-primary-glow.rounded-md::before, .btn-primary-glow.rounded-\[10px\]::before{
+  border-radius: 10px;
+}
+
+.btn-primary-glow.rounded-xl::before{
+  border-radius: 0.75rem;
+}
+
+.btn-primary-glow:not(.btn-destructive)::after{
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 8px;
+  border-bottom: 1px solid #FF1AFF;
+  background: var(--Gray-950, #060510);
+  box-shadow: 0px 0px 32px 8px rgba(6, 5, 16, 0.16);
+}
+
+/* CopyButton Styles */
+.copy-button{
+  transition: .3s;
+  align-items: center;
+  display: inline-flex;
+}
+
+.copy-button-text{
+  position: relative;
+  height: 24px;
+  overflow: hidden;
+  transition: width .4s ease;
+}
+
+.copy-button-text-copy, .copy-button-text-copied{
+  transition: opacity .4s ease;
+  letter-spacing: -0.28px;
+  font-weight: 500;
+  line-height: 24px;
+  white-space: nowrap;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.copy-button-text-copy::first-letter, .copy-button-text-copied::first-letter{
+  text-transform: capitalize;
+}
+
+.copy-button-text-copy{
+  opacity: 1;
+  position: static;
+}
+
+.copy-button-text-copied{
+  opacity: 0;
+}
+
+.copy-button-icon{
+  position: relative;
+}
+
+.copy-button-icon-copy, .copy-button-icon-copied{
+  transition: .3s;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.copy-button-icon-copied{
+  opacity: 0;
+}
+
+.copy-button:hover{
+  cursor: pointer;
+}
+
+.copy-button.copied{
+  background-color: #f0fdf4;
+}
+
+.copy-button.copied .copy-button-text-copy{
+  opacity: 0;
+  position: absolute;
+}
+
+.copy-button.copied .copy-button-text-copied{
+  opacity: 1;
+  position: static;
+}
+
+.copy-button.copied .copy-button-icon-copy{
+  opacity: 0;
+}
+
+.copy-button.copied .copy-button-icon-copied{
+  opacity: 1;
+}
+
+/* FileUpload Styles */
+.file-upload{
+  width: 100%;
+  max-width: 495px;
+}
+
+.file-upload-icon{
+  width: 100%;
+  max-width: 90px;
+  aspect-ratio: 1/1;
+  background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.03) 0%, rgba(0, 0, 0, 0.00) 82.22%);
+  border-radius: 50%;
+}
+
+.file-upload-icon-docs{
+  width: 125%;
+  max-width: 125%;
+  position: relative;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  filter: brightness(1.05);
+}
+
+.file-upload-icon-plus{
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 24px;
+  z-index: 3;
+  bottom: 12px;
+  background-color: #000;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Loading Styles */
+.loading-spinner{
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Tooltip Styles */
+.tooltip{
+  width: auto;
+}
+
+.tooltip-item{
+  opacity: 0;
+  transition: .3s;
+  position: absolute;
+  background-color: rgba(18, 18, 23, 0.70);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: -0.24px;
+  backdrop-filter: blur(4px);
+  display: inline-flex;
+}
+
+.tooltip-item::before{
+  content: '';
+  position: absolute;
+  top: 50%;
+  fill: rgba(18, 18, 23, 0.70);
+}
+
+.tooltip-item-arrow{
+  position: absolute;
+  fill: rgba(18, 18, 23, 0.70);
+  width: 5px;
+  height: 10px;
+}
+
+.tooltip:hover .tooltip-item{
+  opacity: 1;
+  display: block;
+  font-family: 'Inter', sans-serif;
+}
+
+.tooltip-top .tooltip-item{
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.tooltip-top .tooltip-item-arrow{
+  left: 50%;
+  bottom: -7px;
+  transform: translateX(-50%) rotate(90deg);
+}
+
+.tooltip-top:hover .tooltip-item{
+  bottom: calc(100% + 10px);
+}
+
+.tooltip-bottom .tooltip-item{
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.tooltip-bottom .tooltip-item-arrow{
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-90deg);
+}
+
+.tooltip-bottom:hover .tooltip-item{
+  top: calc(100% + 10px);
+}
+
+.tooltip-left .tooltip-item{
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.tooltip-left .tooltip-item-arrow{
+  left: -7px;
+  top: 50%;
+  transform: translateY(-50%) rotate(0deg);
+}
+
+.tooltip-left:hover .tooltip-item{
+  right: calc(100% + 10px);
+}
+
+.tooltip-right .tooltip-item{
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.tooltip-right .tooltip-item-arrow{
+  right: -7px;
+  top: 50%;
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.tooltip-right:hover .tooltip-item{
+  left: calc(100% + 10px);
+}
+
+/* Alert Styles */
+.alert-info{
+  background-color: #eff6ff;
+  border: 1px solid #dbeafe;
+  color: #1e40af;
+}
+
+.alert-success{
+  background-color: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+}
+
+.alert-warning{
+  background-color: #fffbeb;
+  border: 1px solid #fed7aa;
+  color: #d97706;
+}
+
+.alert-error{
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+}
+
+/* Avatar Styles */
+.avatar-sm{
+  width: 32px;
+  height: 32px;
+}
+
+.avatar-md{
+  width: 40px;
+  height: 40px;
+}
+
+.avatar-lg{
+  width: 48px;
+  height: 48px;
+}
+
+.avatar-xl{
+  width: 64px;
+  height: 64px;
+}
+
+/* Badge Styles */
+.badge-default{
+  background-color: #f3f4f6;
+  color: #374151;
+}
+
+.badge-primary{
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.badge-success{
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.badge-warning{
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.badge-error{
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+/* Icon Styles */
+.icon-sm{
+  width: 16px;
+  height: 16px;
+}
+
+.icon-md{
+  width: 20px;
+  height: 20px;
+}
+
+.icon-lg{
+  width: 24px;
+  height: 24px;
+}
+
+.icon-xl{
+  width: 32px;
+  height: 32px;
+} 

@@ -1,0 +1,23 @@
+.invite-button{
+    border: 1px solid var(--Gray-200, #DFE1E6);
+    &-avatar{
+        display: flex;
+        border-right: 1px solid var(--Gray-200, #DFE1E6);
+        .avatar{
+            border: 1px solid #fff;
+        }
+        .avatar:nth-child(2){
+            margin-left: -6px;
+        }
+    }
+    &-text{
+        color: var(--Gray-950, #060510);
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 20px;
+        letter-spacing: -0.28px;
+    }
+    &:hover{
+        cursor: pointer;
+    }
+}

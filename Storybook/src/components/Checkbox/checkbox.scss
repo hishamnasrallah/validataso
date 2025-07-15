@@ -1,0 +1,33 @@
+.checkbox {
+    
+    input {
+        display: none;
+    }
+    &-icon{
+        opacity: 0;
+        transition: .3s;
+    }
+    &-container{
+        border: 1px solid #DFE1E6;
+        border-radius: 5px;
+        transition: .3s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        &-checked{
+            background-color: #060510;
+            .checkbox-icon{
+                opacity: 1;
+            }
+        }
+    }
+    
+    &.disabled{
+        .checkbox-container{
+            opacity: .3;
+        }
+    }
+    &:hover{
+        cursor: pointer;
+    }
+}

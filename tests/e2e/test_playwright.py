@@ -3,8 +3,10 @@ from playwright.sync_api import Page, expect
 import time
 
 
-class TestSurveyChat:
-    """End-to-end tests for SurveyChat application using sync API"""
+@pytest.mark.playwright
+@pytest.mark.e2e
+class TestValidata:
+    """End-to-end tests for Validata application using sync API"""
 
     @pytest.fixture(autouse=True)
     def setup(self, page: Page):
@@ -22,7 +24,7 @@ class TestSurveyChat:
         # Check page title
         title = page.title()
         print(f"📄 Page title: {title}")
-        assert "Streamlit" in title or "SurveyChat" in title
+        assert "Streamlit" in title or "Validata" in title
 
         # Take screenshot
         page.screenshot(path="/app/screenshots/page_load.png")

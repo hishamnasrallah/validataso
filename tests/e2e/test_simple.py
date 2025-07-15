@@ -16,7 +16,7 @@ def test_docker_network():
 
 
 def test_application_connectivity():
-    """Test basic connectivity to the SurveyChat application"""
+    """Test basic connectivity to the Validata application"""
     print("🧪 Testing application connectivity...")
 
     base_url = "https://caddy:8000"

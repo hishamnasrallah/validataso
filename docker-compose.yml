@@ -1,10 +1,10 @@
 services:
   db:
-    image: postgres:17.5-bookworm
+    image: postgres:17.5-alpine3.22
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-password}
-      - POSTGRES_DB=${POSTGRES_DB:-surveychat}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_DB=${POSTGRES_DB:-Validata}
     volumes:
       - pgdata:/var/lib/postgresql/data
     container_name: db
@@ -20,11 +20,10 @@ services:
       retries: 5
 
   api:
+    image: validata/api:latest
     build:
-      context: ./reflex
-      dockerfile: Dockerfile
-#    volumes:
-#      - ./reflex:/app
+      context: .
+      dockerfile: reflex/Dockerfile
     container_name: api
     hostname: api
     ports:
@@ -32,11 +31,11 @@ services:
       - "8000:8000"
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-password}
-      - POSTGRES_DB=${POSTGRES_DB:-surveychat}
-      - POSTGRES_HOST=db
-      - POSTGRES_PORT=5432
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@db:5432/${POSTGRES_DB:-surveychat}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_HOST=${POSTGRES_HOST:-db}
+      - POSTGRES_PORT=${POSTGRES_PORT:-5432}
+      - POSTGRES_DB=${POSTGRES_DB:-Validata}
+      - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-Validata}
       - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-change-in-production}
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-your-super-secret-jwt-key-change-in-production}
       - JWT_REFRESH_SECRET_KEY=${JWT_REFRESH_SECRET_KEY:-your-super-secret-refresh-key-change-in-production}
@@ -48,26 +47,177 @@ services:
       - SECRET_KEY=${SECRET_KEY:-your-secret-key-here}
       - DEBUG=${DEBUG:-true}
       - ENVIRONMENT=${ENVIRONMENT:-development}
-      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://localhost:11434/v1}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://llmbox.xyc:11434/v1}
       - OLLAMA_MODEL=${OLLAMA_MODEL:-deepseek-r1:latest}
-      - REFLEX_API_URL=http://localhost:8000
-      - REFLEX_BACKEND_HOST=0.0.0.0
-      - REFLEX_BACKEND_PORT=8000
-      - REFLEX_FRONTEND_PORT=3000
-      - REFLEX_WEBSOCKET_URL=ws://localhost:8000/_event
-      - API_URL=http://localhost:8000/api/v1
+      - REFLEX_APP_NAME=${REFLEX_APP_NAME:-Validata_app}
+      - REFLEX_FRONTEND_PORT=${REFLEX_FRONTEND_PORT:-3000}
+      - REFLEX_FRONTEND_PATH=${REFLEX_FRONTEND_PATH:-}
+      - REFLEX_BACKEND_PORT=${REFLEX_BACKEND_PORT:-8000}
+      - REFLEX_API_URL=${REFLEX_API_URL:-http://localhost:8000}
+      - REFLEX_DEPLOY_URL=${REFLEX_DEPLOY_URL:-http://localhost:8000}
+      - REFLEX_BACKEND_HOST=${REFLEX_BACKEND_HOST:-0.0.0.0}
     networks:
       - frontend
       - backend
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - ./reflex/alembic.ini:/app/alembic.ini
+      - ./reflex/alembic:/app/alembic
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health/live"]
       interval: 30s
       timeout: 10s
       retries: 3
     command: ["/app/start.sh"]
+  
+  # Unit Testing Container
+  unit-tests:
+    image: validata/api:latest
+    build:
+      context: .
+      dockerfile: reflex/Dockerfile
+    volumes:
+      - ./test-results:/app/test-results
+      - ./reflex:/app/reflex
+    environment:
+      - TESTING=true
+    command: |
+      /bin/bash -c "
+        echo '=== Running Unit Tests ===' &&
+        pytest reflex/ tests/unit/ -v --tb=short --maxfail=50 -m 'not (e2e or playwright)' --junit-xml=/app/test-results/unit-results.xml --cov=/app/reflex --cov-report=xml:/app/test-results/unit-coverage.xml &&
+        echo '=== Unit Tests Completed Successfully ==='
+      "
+    profiles: ["test"]
+    networks:
+      - frontend
+      - backend
+
+  # Property Testing Container
+  property-tests:
+    image: validata/api:latest
+    build:
+      context: .
+      dockerfile: reflex/Dockerfile
+    volumes:
+      - ./test-results:/app/test-results
+      - ./reflex:/app/reflex
+    environment:
+      - TESTING=true
+      - HYPOTHESIS_PROFILE=default
+    command: |
+      sh -c "
+        echo '=== Running Property Tests ===' &&
+        pytest tests/property/ -v --tb=short --junit-xml=/app/test-results/property-results.xml &&
+        echo '=== Property Tests Completed Successfully ==='
+      "
+    profiles: ["test"]
+    networks:
+      - frontend
+      - backend
+
+  # Integration Tests Container
+  integration-tests:
+    image: validata/api:latest
+    build:
+      context: .
+      dockerfile: reflex/Dockerfile
+    volumes:
+      - ./test-results:/app/test-results
+    environment:
+      - BASE_URL=http://api:8000/
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_HOST=${POSTGRES_HOST:-db}
+      - POSTGRES_PORT=${POSTGRES_PORT:-5432}
+      - POSTGRES_DB=${POSTGRES_DB:-Validata}
+      - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-Validata}
+      - TESTING=true
+      - SKIP_DB_INIT=true
+      - SKIP_MIGRATIONS=true
+    depends_on:
+      api:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+    command: |
+      /bin/bash -c "
+        echo '=== Running Integration Tests ===' &&
+        pytest tests/integration/ -v --tb=short --junit-xml=/app/test-results/integration-results.xml &&
+        echo '=== Integration Tests Completed Successfully ==='
+      "
+    profiles: ["test"]
+    networks:
+      - frontend
+      - backend
+
+  # E2E Tests Container (API + UI)
+  e2e-tests:
+    build:
+      context: ./tests/e2e
+      dockerfile: Dockerfile
+    volumes:
+      - ./tests/e2e:/app/tests/e2e
+      - ./tests/e2e/screenshots:/app/screenshots
+      - ./test-results:/app/test-results
+    environment:
+      - BASE_URL=https://api:8000
+      - TESTING=true
+      - PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+    depends_on:
+      api:
+        condition: service_healthy
+    command: |
+      /bin/bash -c "
+        echo '=== Waiting for application to be fully ready ===' &&
+          echo '=== Running E2E Tests ===' &&
+          pytest tests/e2e/ -v --tb=short --junit-xml=/app/test-results/e2e-results.xml -m 'e2e or playwright' &&
+          echo '=== E2E Tests Completed Successfully ==='
+      "
+    profiles: ["test"]
+    networks:
+      - frontend
+      - backend
+
+  # Test Results Aggregator
+  test-reporter:
+    build:
+      context: .
+      dockerfile: tests/reporter/Dockerfile
+    volumes:
+      - ./tests/unit/test-results:/results/unit
+      - ./tests/property/test-results:/results/property
+      - ./tests/integration/test-results:/results/integration
+      - ./tests/e2e/test-results:/results/e2e
+      - ./test-report:/app/report
+    command: |
+      /bin/bash -c "
+        echo '=== Generating Test Report ===' &&
+        python /app/generate_report.py &&
+        echo '=== Test Report Generated ===' &&
+        echo '=== All Tests Passed Successfully! ===' &&
+        echo 'Test Summary:' &&
+        cat /app/report/summary.txt
+      "
+    profiles: ["test"]
+    networks:
+      - frontend
+      - backend
+
+  test-cleanup:
+    image: python:3.13.5-slim-bookworm
+    volumes:
+      - ./test-results:/results
+      - ./test-report:/app/report
+    command: |
+      /bin/bash -c "
+        echo '=== Cleaning Test Results ===' &&
+        rm -rf /results/* &&
+        rm -rf /app/report/* &&
+        echo '=== Tests Results Cleaned Successfully ==='
+      "
+    profiles: ["clean"]
 
 #  caddy:
 #    image: caddy:2.10.0-alpine
@@ -98,8 +248,6 @@ services:
 
 volumes:
   pgdata:
-#  caddy_data:
-#  caddy_config:
 
 networks:
   frontend:

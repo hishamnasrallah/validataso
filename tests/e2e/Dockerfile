@@ -1,16 +1,25 @@
-FROM mcr.microsoft.com/playwright/python:v1.40.0-jammy
+# Use official Python image with Playwright dependencies
+FROM mcr.microsoft.com/playwright/python:v1.44.0-jammy
 
+# Set working directory
 WORKDIR /app
 
-# Copy requirements
+# Copy requirements and install dependencies
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Install Playwright browsers (already included in the base image)
+RUN playwright install --with-deps
 
 # Copy test files
 COPY . .
 
-# Install browsers
-RUN playwright install
+# Set environment variables
+ENV PYTHONPATH=/app:/app/../..
+ENV PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
 
-# Default command - run all tests
-CMD ["python", "-m", "pytest", "-v", "--tb=short", "-s"] 
+# Create screenshots directory
+RUN mkdir -p /app/screenshots
+
+# Run tests by default
+CMD ["pytest", "-v", "--tb=short", "--maxfail=3"] 

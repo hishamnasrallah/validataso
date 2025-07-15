@@ -1,0 +1,60 @@
+services:
+  e2e-tests:
+    build:
+      context: ./tests/e2e
+      dockerfile: Dockerfile
+    volumes:
+      - ./tests/e2e:/app
+      - ./tests/e2e/screenshots:/app/screenshots
+      - ./reflex:/app/reflex
+      - ./shared:/app/shared
+    environment:
+      - PYTHONPATH=/app:/app/../..
+      - PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+      - PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+    networks:
+      - e2e-network
+    depends_on:
+      - app-under-test
+    command: ["sh", "-c", "apt-get update -qq && apt-get install -yqq socat && socat TCP-LISTEN:8000,reuseaddr,fork TCP:app-under-test:8000 & for i in $(seq 1 20); do echo 'waiting for backend' && sleep 1 && curl -k https://localhost:8000/health/live && [ $? -eq 0 ] && break; done && playwright install --with-deps && pytest -v -p pytest_playwright.plugin --tb=short --maxfail=3 -m 'playwright or e2e'"]
+
+  app-under-test:
+    # Your actual application service for testing
+    build:
+      context: ./reflex
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=testdb
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - JWT_SECRET=devsecret
+      - TESTING=true
+    networks:
+      e2e-network:
+        aliases:
+          - caddy
+    depends_on:
+      - postgres
+    command: ["/app/start.sh"]
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=testdb
+    networks:
+      - e2e-network
+    volumes:
+      - postgres_test_data:/var/lib/postgresql/data
+
+networks:
+  e2e-network:
+    driver: bridge
+
+volumes:
+  postgres_test_data: 
